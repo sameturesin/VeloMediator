@@ -1,9 +1,12 @@
 # VeloMediator
 
 [![CI](https://github.com/sameturesin/VeloMediator/actions/workflows/ci.yml/badge.svg)](https://github.com/sameturesin/VeloMediator/actions/workflows/ci.yml)
+[![.NET](https://img.shields.io/badge/.NET-10%20%7C%2011-512bd4)](#getting-started)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 A mediator for .NET that finds your handlers at compile time. Commands and queries are part of the type system, mistakes are build errors, and a scoped request costs less time and memory than with the libraries we measured.
+
+[Guide](docs/guide/README.md) · [Türkçe kılavuz](docs/tr/README.md) · [Samples](samples) · [Coming from MediatR](docs/guide/migrating-from-mediatr.md) · [Changelog](CHANGELOG.md)
 
 > [!IMPORTANT]
 > **In development.** There is no package on nuget.org yet, and the API may still change. [What works today](#status) lists what is finished. The numbers below were measured with the code in this repository.
@@ -13,10 +16,13 @@ A mediator for .NET that finds your handlers at compile time. Commands and queri
 - [Getting started](#getting-started)
 - [Messages and handlers](#messages-and-handlers)
 - [Pipeline behaviors](#pipeline-behaviors)
+- [Notifications](#notifications)
+- [Streams](#streams)
 - [Several projects](#several-projects)
 - [Failing without exceptions](#failing-without-exceptions)
 - [Lifetimes](#lifetimes)
 - [Build errors instead of run-time surprises](#build-errors-instead-of-run-time-surprises)
+- [Traces, metrics and a map of your messages](#traces-metrics-and-a-map-of-your-messages)
 - [Testing your code](#testing-your-code)
 - [Coming from MediatR](#coming-from-mediatr)
 - [How it works](#how-it-works)
@@ -30,6 +36,8 @@ A mediator for .NET that finds your handlers at compile time. Commands and queri
 - **Forgotten and duplicate handlers do not compile.** So do handlers with the wrong response type.
 - **A pipeline without closures.** `next` is a 16-byte value. A synchronous send through a singleton pipeline allocates nothing, with any number of behaviors.
 - **Safe with scoped services.** Handlers are scoped by default, so a `DbContext` can be injected directly. Sending a scoped request from the root provider fails with an explanation instead of leaking.
+- **Notifications without surprises.** Each notification type says how its handlers run: in order, all in spite of errors, in parallel, or in the background. Handlers that run at the same time never share a `DbContext`.
+- **You can see what happens.** Traces and metrics are built in, and the build can write a map of all messages, handlers and behaviors.
 - **Easy to debug.** The generated code is ordinary C# that you can open, and it contains no logic of your application.
 
 ## Benchmarks
@@ -104,7 +112,14 @@ builder.Services.AddMediator(m => m.AddModule<OrdersModule>());
 app.MapGet("/orders/{id:int}", (int id, ISender sender, CancellationToken ct) => sender.Send(new GetOrder(id), ct));
 ```
 
-A complete program is in [samples/CoreSample](samples/CoreSample).
+Templates write the message and the handler for you:
+
+```shell
+dotnet new install VeloMediator.Templates
+dotnet new velo-query -n GetOrder --response "Order?"
+```
+
+[Step by step, with a program to copy](docs/guide/getting-started.md) · Samples: [a small console program](samples/CoreSample), [three modules](samples/ModularSample), [a web API with EF Core in Clean Architecture](samples/CleanArchitecture)
 
 ## Messages and handlers
 
@@ -113,8 +128,10 @@ A complete program is in [samples/CoreSample](samples/CoreSample).
 | `ICommand<TResponse>` | Something that changes state |
 | `IQuery<TResponse>` | Something that only reads |
 | `IRequest<TResponse>` | Requests that are neither; the base of the other two |
+| `INotification` | Something that happened; any number of handlers |
+| `IStreamQuery<T>` | Many items, one at a time |
 
-All of them are handled by `IRequestHandler<TRequest, TResponse>`. Messages can be classes, records or structs, and handlers can be internal.
+The first three are handled by `IRequestHandler<TRequest, TResponse>`. Messages can be classes, records or structs, and handlers can be internal.
 
 For a request without a result, use `Unit`:
 
@@ -162,6 +179,40 @@ builder.Services.AddMediator(m =>
 - The constraint decides which messages a behavior sees. Your own interfaces work too, for example `where TRequest : IAuditable`.
 - `next` can be invoked more than once, so a behavior can retry.
 - Behaviors and the handler are created when the pipeline reaches them. A behavior that answers early never creates the handler or its dependencies.
+
+## Notifications
+
+```csharp
+[NotificationStrategy(PublishStrategy.Parallel)] // optional
+public sealed record OrderPlaced(int OrderId) : INotification;
+
+internal sealed class SendReceipt(IMailer mailer) : INotificationHandler<OrderPlaced>
+{
+    public async ValueTask Handle(OrderPlaced notification, CancellationToken cancellationToken) =>
+        await mailer.SendReceipt(notification.OrderId, cancellationToken);
+}
+
+await publisher.Publish(new OrderPlaced(order.Id), cancellationToken);
+```
+
+| Strategy | Handlers run | In the scope of | When one fails |
+|---|---|---|---|
+| `Sequential` (default) | one after the other | the publisher | the rest does not run |
+| `SequentialContinueOnError` | one after the other | the publisher | the rest runs, then `AggregateException` |
+| `Parallel` | at the same time | their own | the rest runs, then `AggregateException` |
+| `Background` | after `Publish` returned | their own | it is logged |
+
+Background work waits in a bounded queue in memory. It is drained at shutdown, but **lost if the process crashes**. [More about notifications](docs/guide/notifications.md)
+
+## Streams
+
+```csharp
+public sealed record ExportOrders(int Year) : IStreamQuery<OrderRow>;
+
+await foreach (var row in sender.Stream(new ExportOrders(2026), cancellationToken)) { ... }
+```
+
+The handler implements `IStreamQueryHandler<ExportOrders, OrderRow>` and returns an `IAsyncEnumerable<OrderRow>`. Notifications and streams have behaviors of their own, `INotificationBehavior<T>` and `IStreamBehavior<TQuery, T>`, registered with the same `AddBehavior`. [More about streams](docs/guide/streams.md)
 
 ## Several projects
 
@@ -230,23 +281,50 @@ A transient behavior may use scoped services, and it is cheaper than a scoped on
 | [VMED013](docs/diagnostics/VMED013.md) | something that is not a request is sent |
 | [VMED014](docs/diagnostics/VMED014.md) | a singleton takes a scoped service, such as a `DbContext` |
 | [VMED020](docs/diagnostics/VMED020.md) | a behavior cannot reach an internal message of a module |
+| [VMED021](docs/diagnostics/VMED021.md) | something that is not a notification is published |
+| [VMED024](docs/diagnostics/VMED024.md) | one type is a request and a notification at once |
 
 There are also warnings, for example when a handler does not pass on its `CancellationToken`, when a query calls `SaveChanges`, or when a referenced module is not added. [All codes](docs/diagnostics/README.md)
 
 Every code links to a page with an example and its fix. The messages are also available in Turkish.
 
-## Testing your code
-
-Handlers and behaviors are plain classes, so create them with `new`. `RequestPipeline.From` supplies the rest of the pipeline to a behavior under test:
+## Traces, metrics and a map of your messages
 
 ```csharp
-var behavior = new TransactionBehavior<PlaceOrder, int>(database);
-var next = RequestPipeline<PlaceOrder, int>.From((request, ct) => ValueTask.FromResult(42));
-
-Assert.Equal(42, await behavior.Handle(new PlaceOrder("keyboard"), next, CancellationToken.None));
+builder.Services.AddOpenTelemetry()
+    .WithTracing(t => t.AddSource("VeloMediator"))
+    .WithMetrics(m => m.AddMeter("VeloMediator"));
 ```
 
-Code that sends messages depends on the `ISender` interface, which any mocking library can replace.
+Every message gets an activity and a duration. The content of messages and the text of exceptions are never recorded. Nothing is allocated while nobody listens.
+
+With `<VeloMediatorMessageMap>true</VeloMediatorMessageMap>` the build also writes a table of all messages, for people and as JSON for tools. A part of [the one of a sample](samples/ModularSample/App/message-map.md):
+
+| Message | Response | Handler | Behaviors | Publishes |
+|---|---|---|---|---|
+| `PlaceOrder` | `Result<int>` | `PlaceOrderHandler` | LoggingBehavior<br>ValidationBehavior | `OrderPlaced` |
+
+Commit it, and a review shows how the flow of messages changes. [More](docs/guide/observing.md)
+
+## Testing your code
+
+Handlers and behaviors are plain classes, so create them with `new`. For everything else there is `VeloMediator.Testing`:
+
+```csharp
+// A class that sends messages, with answers that you choose
+var mediator = new FakeMediator();
+mediator.Setup((GetOrder query) => new Order(query.Id, "keyboard"));
+await new OrdersController(mediator).Get(7);
+mediator.ShouldHaveSent<GetOrder>(q => q.Id == 7);
+
+// The real pipeline, with a recorder
+services.AddMediator(m => m.AddModule<OrdersModule>());
+services.RecordMessages();
+await provider.SendInScope(new PlaceOrder("keyboard"));
+provider.GetRequiredService<MessageRecorder>().ShouldHavePublished<OrderPlaced>();
+```
+
+[More, also with `WebApplicationFactory`](docs/guide/testing.md)
 
 ## Coming from MediatR
 
@@ -259,7 +337,7 @@ Code that sends messages depends on the `ISender` interface, which any mocking l
 | `AddOpenBehavior(typeof(X<,>))` | `AddBehavior(typeof(X<,>))` |
 | Handlers are transient | Handlers are scoped |
 
-A longer guide comes with version 1.0. This table comes from public documentation and from the behavior of version 12.5.0.
+[The migration guide](docs/guide/migrating-from-mediatr.md) goes through it step by step. This table comes from public documentation and from the behavior of version 12.5.0.
 
 ## How it works
 
@@ -275,16 +353,20 @@ To read the generated code, set `EmitCompilerGeneratedFiles` to `true` in your p
 |---|---|
 | Commands, queries, requests, `Send(object)` | Works |
 | Behaviors, including constraints | Works |
-| Build errors and warnings VMED001 to VMED020 | Works |
+| Notifications with four strategies, streams, behaviors for both | Works |
+| Build errors and warnings VMED001 to VMED024 | Works |
 | Native AOT and trimming | Works |
 | Several projects with internal messages in one application | Works |
 | Failures without exceptions for your own `Result` type | Works |
 | Code fixes: partial module, missing module, missing token | Works |
-| Notifications, streams, telemetry, test helpers | Planned for 1.0 |
-| Ready-made logging, validation, authorization, caching, resilience | Planned for 1.1 |
+| Traces, metrics, message map | Works |
+| Opt-in interceptors for the shortest path | Works |
+| Test helpers and `dotnet new` templates | Works |
+| A tool that rewrites MediatR handlers and behaviors | Planned right after 1.0 |
+| Ready-made logging, validation, authorization, caching, resilience, audit; ProblemDetails for ASP.NET Core | Planned for 1.1 |
 | EF Core transactions, outbox, inbox, idempotency | Planned for 1.2 |
 
-Details are in the [plan](docs/PLAN.md) and the [public API draft](docs/api/PUBLIC-API.md).
+Details are in the [plan](docs/PLAN.md) and the [overview of the public API](docs/api/PUBLIC-API.md).
 
 ## Building the repository
 
@@ -295,7 +377,7 @@ dotnet build VeloMediator.slnx
 dotnet test --solution VeloMediator.slnx
 ```
 
-Issues and questions are welcome. External pull requests are not merged until a contributor agreement is in place.
+Issues and questions are welcome. Pull requests from outside are not merged until a contributor agreement is in place, see [CONTRIBUTING](CONTRIBUTING.md). Report security problems [privately](SECURITY.md).
 
 ## License
 

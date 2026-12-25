@@ -33,17 +33,17 @@ Accepted when: 0 B allocated for a singleton, synchronous send with 0, 3 and 6 b
 Accepted when: a three-module sample with internal handlers runs on JIT and AOT; no behavior is skipped silently in any tested combination; concurrency, cancellation and constructor failure tests pass.
 
 ## Stage 3: v1.0
-- [ ] Diagnostics about notifications: published request, sent notification, notification without a listener
-- [ ] Notifications with all strategies, streams, behaviors for both (ADR 0006)
-- [ ] `dotnet new` templates for a module, a command and a query
-- [ ] Telemetry without allocation when nobody listens
-- [ ] Message map, `see cref` documentation on partial messages
-- [ ] `VeloMediator.Testing`
-- [ ] Opt-in interceptor for `Send` (ADR 0004)
+- [x] Diagnostics about notifications: published request, sent notification, notification without a listener
+- [x] Notifications with all strategies, streams, behaviors for both (ADR 0006)
+- [x] `dotnet new` templates for a module, a command and a query
+- [x] Telemetry without allocation when nobody listens
+- [x] Message map, `see cref` documentation on partial messages
+- [x] `VeloMediator.Testing`
+- [x] Opt-in interceptor for `Send` (ADR 0004)
 - [ ] Full benchmark matrix of the brief, memory targets guarded in CI
-- [ ] Documentation in English and Turkish, migration guide, sample API. The README is as complete as that of established mediator libraries, in our own words, and shows only measured numbers
-- [ ] Package metadata, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, templates, SBOM, release workflow with trusted publishing, prefix reservation text
-- [ ] Packages tried from a local feed in an empty project
+- [x] Documentation in English and Turkish, migration guide, sample API. The README is as complete as that of established mediator libraries, in our own words, and shows only measured numbers
+- [x] Package metadata, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, templates, SBOM, release workflow with trusted publishing, prefix reservation text
+- [x] Packages tried from a local feed in an empty project
 
 Accepted when: core line coverage is at least 90 %, the mutation score is measured and its survivors reviewed, performance results are published as measured. **Stop for approval.**
 

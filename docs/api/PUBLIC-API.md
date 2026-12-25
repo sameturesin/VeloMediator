@@ -1,6 +1,6 @@
-# Public API draft
+# Public API
 
-Signatures marked (P) are implemented; the exact list is in the `PublicAPI.*.txt` file of each project. The others are designs.
+An overview. The exact list is in the `PublicAPI.*.txt` file of each project, and the build fails when it is not current.
 
 ## VeloMediator.Abstractions (no dependencies)
 
@@ -8,15 +8,15 @@ Signatures marked (P) are implemented; the exact list is in the `PublicAPI.*.txt
 namespace VeloMediator;
 
 // Messages
-public interface IRequest<TResponse>;                          // (P) invariant, see ADR 0003
-public interface ICommand<TResponse> : IRequest<TResponse>;    // (P)
-public interface IQuery<TResponse> : IRequest<TResponse>;      // (P)
+public interface IRequest<TResponse>;                          // invariant, see ADR 0003
+public interface ICommand<TResponse> : IRequest<TResponse>;
+public interface IQuery<TResponse> : IRequest<TResponse>;
 public interface IStreamQuery<T>;
 public interface INotification;
-public readonly struct Unit;                                   // (P) for requests without a response
+public readonly struct Unit;                                   // for requests without a response
 
 // Handlers
-public interface IRequestHandler<in TRequest, TResponse> where TRequest : IRequest<TResponse>              // (P)
+public interface IRequestHandler<in TRequest, TResponse> where TRequest : IRequest<TResponse>
 { ValueTask<TResponse> Handle(TRequest request, CancellationToken cancellationToken); }
 public interface IStreamQueryHandler<in TQuery, T> where TQuery : IStreamQuery<T>
 { IAsyncEnumerable<T> Handle(TQuery query, CancellationToken cancellationToken); }
@@ -24,7 +24,7 @@ public interface INotificationHandler<in TNotification> where TNotification : IN
 { ValueTask Handle(TNotification notification, CancellationToken cancellationToken); }
 
 // Behaviors: one shape for all three kinds of message
-public interface IPipelineBehavior<TRequest, TResponse> where TRequest : IRequest<TResponse>               // (P)
+public interface IPipelineBehavior<TRequest, TResponse> where TRequest : IRequest<TResponse>
 { ValueTask<TResponse> Handle(TRequest request, RequestPipeline<TRequest, TResponse> next, CancellationToken cancellationToken); }
 public interface IStreamBehavior<TQuery, T> where TQuery : IStreamQuery<T>
 { IAsyncEnumerable<T> Handle(TQuery query, StreamPipeline<TQuery, T> next, CancellationToken cancellationToken); }
@@ -33,16 +33,16 @@ public interface INotificationBehavior<TNotification> where TNotification : INot
 
 public readonly struct RequestPipeline<TRequest, TResponse> where TRequest : IRequest<TResponse>
 {
-    public ValueTask<TResponse> Invoke(TRequest request, CancellationToken cancellationToken);             // (P)
-    public TResponse Fail(Failure failure);     // (P) builds a failed response, or throws RequestFailedException
-    public static RequestPipeline<TRequest, TResponse> From(Func<TRequest, CancellationToken, ValueTask<TResponse>> next, Func<Failure, TResponse>? fail = null); // (P) for unit tests
+    public ValueTask<TResponse> Invoke(TRequest request, CancellationToken cancellationToken);
+    public TResponse Fail(Failure failure);     // builds a failed response, or throws RequestFailedException
+    public static RequestPipeline<TRequest, TResponse> From(Func<TRequest, CancellationToken, ValueTask<TResponse>> next, Func<Failure, TResponse>? fail = null); // for unit tests
 }
 
 // Senders
 public interface ISender
 {
-    ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default); // (P)
-    ValueTask<object?> Send(object request, CancellationToken cancellationToken = default);                           // (P)
+    ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default);
+    ValueTask<object?> Send(object request, CancellationToken cancellationToken = default);
     IAsyncEnumerable<T> Stream<T>(IStreamQuery<T> query, CancellationToken cancellationToken = default);
 }
 public interface IPublisher
@@ -52,7 +52,7 @@ public interface IPublisher
 }
 public interface IMediator : ISender, IPublisher;
 
-// (P) Failure without exceptions; the project keeps its own Result type
+// Failure without exceptions; the project keeps its own Result type
 public interface IFailureResult<TSelf> where TSelf : IFailureResult<TSelf> { static abstract TSelf FromFailure(Failure failure); }
 public sealed record Failure(FailureKind Kind, string Code, string Message, IReadOnlyList<FailureDetail>? Details = null);
 public sealed record FailureDetail(string? Member, string Code, string Message);
@@ -60,37 +60,41 @@ public enum FailureKind { Unexpected, Validation, Unauthorized, Forbidden, NotFo
 public class RequestFailedException : Exception { public Failure Failure { get; } }
 
 // Declarations
-[HandlerLifetime(Lifetime.Singleton)]                         // (P) enum of our own: this package has no dependencies
+[HandlerLifetime(Lifetime.Singleton)]                         // enum of our own: this package has no dependencies
 [NotificationStrategy(PublishStrategy.Parallel)]              // Sequential (default), SequentialContinueOnError, Parallel, Background
 ```
 
 ## VeloMediator (runtime, generator and analyzer)
 
 ```csharp
-[MediatorModule] public sealed partial class OrdersModule;    // (P) one per project that has handlers
-[ModuleBehavior(typeof(AuditBehavior<,>))]                    // (P) only for constrained behaviors on internal messages
+[MediatorModule] public sealed partial class OrdersModule;    // one per project that has handlers
+[ModuleBehavior(typeof(AuditBehavior<,>))]                    // only for constrained behaviors on internal messages
 
-services.AddMediator(m =>                                     // (P)
+services.AddMediator(m =>
 {
-    m.AddModule<OrdersModule>();                              // (P)
-    m.AddBehavior(typeof(LoggingBehavior<,>));                // (P) order of calls = order of execution, outermost first; transient
+    m.AddModule<OrdersModule>();
+    m.AddBehavior(typeof(LoggingBehavior<,>));                // order of calls = order of execution, outermost first; transient
     m.AddBehavior(typeof(CacheClockBehavior<,>), ServiceLifetime.Singleton);
-    m.AddStreamBehavior(typeof(LoggingStreamBehavior<,>));
-    m.AddNotificationBehavior(typeof(LoggingNotificationBehavior<>));
-    m.Background(o => { o.Capacity = 1000; o.ShutdownTimeout = TimeSpan.FromSeconds(30); });
+    m.AddBehavior(typeof(LoggingStreamBehavior<,>));          // behaviors for streams and notifications too
+    m.AddBehavior(typeof(LoggingNotificationBehavior<>));
+    m.ConfigureBackground(o => { o.Capacity = 1000; o.ShutdownTimeout = TimeSpan.FromSeconds(30); });
 });
 ```
 
 Telemetry names: `ActivitySource` and `Meter` are both called `VeloMediator`. Tags carry the message type name, kind and outcome, never message content.
 
+MSBuild properties, all off by default: `VeloMediatorInterceptors`, `VeloMediatorMessageMap`, `VeloMediatorMessageMapFolder`.
+
 ## VeloMediator.Testing
 
 ```csharp
-var mediator = new FakeMediator();
-mediator.Setup<GetOrderQuery, Result<OrderDto>>((query, ct) => ValueTask.FromResult(expected));
-mediator.ShouldHaveSent<GetOrderQuery>(q => q.Id == id);
+var mediator = new FakeMediator();                             // an IMediator with canned responses; it is a MessageLog
+mediator.Setup((GetOrder query) => new Order(query.Id));       // also with a token, and async
+mediator.SetupStream((ExportOrders query) => rows);
+mediator.ShouldHaveSent<GetOrder>(q => q.Id == id);            // ShouldNotHaveSent, ShouldHavePublished, ShouldNotHavePublished
 
-await using var host = PipelineHost.For<GetOrderHandler>(services => ..., m => m.AddBehavior(typeof(LoggingBehavior<,>)));
+services.RecordMessages();                                     // after AddMediator; adds a MessageRecorder, which is a MessageLog
+await provider.SendInScope(new PlaceOrder("keyboard"));        // PublishInScope, StreamInScope
 ```
 
 ## Differences that a MediatR user will notice
