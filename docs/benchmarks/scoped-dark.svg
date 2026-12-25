@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 340" role="img" aria-label="Time and memory of one scoped request with 0, 3 and 6 behaviors" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
+<rect width="860" height="340" fill="#191919"/>
+<rect x="24" y="18" width="12" height="12" rx="2" fill="#338ced"/><text x="42" y="28.5" font-size="13" fill="#efefef">VeloMediator</text>
+<rect x="174" y="18" width="12" height="12" rx="2" fill="#e76624"/><text x="192" y="28.5" font-size="13" fill="#efefef">Mediator 3.0.2</text>
+<rect x="324" y="18" width="12" height="12" rx="2" fill="#00a888"/><text x="342" y="28.5" font-size="13" fill="#efefef">MediatR 12.5.0</text>
+<text x="24" y="62" font-size="14" font-weight="600" fill="#efefef">Time per request<tspan font-weight="400" fill="#9c9c9c"> (ns, lower is better)</tspan></text>
+<path d="M30 280V236.3q0 -4 4 -4h16q4 0 4 4V280z" fill="#338ced"/><text x="42" y="226.3" font-size="12" text-anchor="middle" fill="#efefef">192</text>
+<path d="M68 280V213.4q0 -4 4 -4h16q4 0 4 4V280z" fill="#e76624"/><text x="80" y="203.4" font-size="12" text-anchor="middle" fill="#efefef">284</text>
+<path d="M106 280V200.0q0 -4 4 -4h16q4 0 4 4V280z" fill="#00a888"/><text x="118" y="190.0" font-size="12" text-anchor="middle" fill="#efefef">338</text>
+<text x="80" y="300" font-size="12" text-anchor="middle" fill="#9c9c9c">0 behaviors</text>
+<path d="M162 280V218.4q0 -4 4 -4h16q4 0 4 4V280z" fill="#338ced"/><text x="174" y="208.4" font-size="12" text-anchor="middle" fill="#efefef">264</text>
+<path d="M200 280V181.4q0 -4 4 -4h16q4 0 4 4V280z" fill="#e76624"/><text x="212" y="171.4" font-size="12" text-anchor="middle" fill="#efefef">412</text>
+<path d="M238 280V141.6q0 -4 4 -4h16q4 0 4 4V280z" fill="#00a888"/><text x="250" y="131.6" font-size="12" text-anchor="middle" fill="#efefef">572</text>
+<text x="212" y="300" font-size="12" text-anchor="middle" fill="#9c9c9c">3 behaviors</text>
+<path d="M294 280V199.6q0 -4 4 -4h16q4 0 4 4V280z" fill="#338ced"/><text x="306" y="189.6" font-size="12" text-anchor="middle" fill="#efefef">339</text>
+<path d="M332 280V155.1q0 -4 4 -4h16q4 0 4 4V280z" fill="#e76624"/><text x="344" y="145.1" font-size="12" text-anchor="middle" fill="#efefef">518</text>
+<path d="M370 280V100.0q0 -4 4 -4h16q4 0 4 4V280z" fill="#00a888"/><text x="382" y="90.0" font-size="12" text-anchor="middle" fill="#efefef">740</text>
+<text x="344" y="300" font-size="12" text-anchor="middle" fill="#9c9c9c">6 behaviors</text>
+<path d="M24 280.5h388" stroke="#333333"/>
+<text x="448" y="62" font-size="14" font-weight="600" fill="#efefef">Memory per request<tspan font-weight="400" fill="#9c9c9c"> (bytes, lower is better)</tspan></text>
+<path d="M454 280V239.0q0 -4 4 -4h16q4 0 4 4V280z" fill="#338ced"/><text x="466" y="229.0" font-size="12" text-anchor="middle" fill="#efefef">368</text>
+<path d="M492 280V230.2q0 -4 4 -4h16q4 0 4 4V280z" fill="#e76624"/><text x="504" y="220.2" font-size="12" text-anchor="middle" fill="#efefef">440</text>
+<path d="M530 280V217.4q0 -4 4 -4h16q4 0 4 4V280z" fill="#00a888"/><text x="542" y="207.4" font-size="12" text-anchor="middle" fill="#efefef">544</text>
+<text x="504" y="300" font-size="12" text-anchor="middle" fill="#9c9c9c">0 behaviors</text>
+<path d="M586 280V230.2q0 -4 4 -4h16q4 0 4 4V280z" fill="#338ced"/><text x="598" y="220.2" font-size="12" text-anchor="middle" fill="#efefef">440</text>
+<path d="M624 280V180.3q0 -4 4 -4h16q4 0 4 4V280z" fill="#e76624"/><text x="636" y="170.3" font-size="12" text-anchor="middle" fill="#efefef">848</text>
+<path d="M662 280V152.9q0 -4 4 -4h16q4 0 4 4V280z" fill="#00a888"/><text x="674" y="142.9" font-size="12" text-anchor="middle" fill="#efefef">1072</text>
+<text x="636" y="300" font-size="12" text-anchor="middle" fill="#9c9c9c">3 behaviors</text>
+<path d="M718 280V221.4q0 -4 4 -4h16q4 0 4 4V280z" fill="#338ced"/><text x="730" y="211.4" font-size="12" text-anchor="middle" fill="#efefef">512</text>
+<path d="M756 280V133.3q0 -4 4 -4h16q4 0 4 4V280z" fill="#e76624"/><text x="768" y="123.3" font-size="12" text-anchor="middle" fill="#efefef">1232</text>
+<path d="M794 280V100.0q0 -4 4 -4h16q4 0 4 4V280z" fill="#00a888"/><text x="806" y="90.0" font-size="12" text-anchor="middle" fill="#efefef">1504</text>
+<text x="768" y="300" font-size="12" text-anchor="middle" fill="#9c9c9c">6 behaviors</text>
+<path d="M448 280.5h388" stroke="#333333"/>
+<text x="24" y="326" font-size="11" fill="#9c9c9c">Create a scope, resolve the sender, send, dispose. .NET 10, median of 9 processes. All libraries: scoped handler, transient behaviors.</text></svg>

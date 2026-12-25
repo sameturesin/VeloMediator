@@ -30,6 +30,16 @@ internal static class Interleaved
         Compare("singleton 500 messages,0", 20_000, only,
             ("VeloMediator", n => Velo500(velo500, n)), ("Mediator 3.0.2", n => Mediator500(mediator500, n)), ("MediatR 12.5.0", n => MediatR500(mediatr500, n)));
 
+        {
+            var direct = new Contenders.VeloSingleton10.PingAsyncHandler();
+            var velo = Contenders.VeloSingleton10.Setup.Build(3, ServiceLifetime.Singleton).GetRequiredService<ISender>();
+            var mediator = Contenders.MediatorSingleton10.Setup.Build(3, ServiceLifetime.Singleton).GetRequiredService<Mediator.ISender>();
+            var mediatr = Contenders.MediatR10.Setup.Build(3, ServiceLifetime.Singleton, ServiceLifetime.Singleton).GetRequiredService<MediatR.ISender>();
+            Compare("async singleton,3", 1_000, only,
+                ("Direct", n => DirectAsync(direct, n).Wait()), ("VeloMediator", n => VeloAsync(velo, n).Wait()),
+                ("Mediator 3.0.2", n => MediatorAsync(mediator, n).Wait()), ("MediatR 12.5.0", n => MediatRAsync(mediatr, n).Wait()));
+        }
+
         foreach (var behaviors in new[] { 0, 3, 6 })
         {
             var velo = Contenders.VeloScoped10.Setup.Build(behaviors, ServiceLifetime.Transient);
@@ -77,9 +87,9 @@ internal static class Interleaved
         for (var c = 0; c < contenders.Length; c++)
         {
             Array.Sort(times[c]);
-            var before = GC.GetAllocatedBytesForCurrentThread();
+            var before = GC.GetTotalAllocatedBytes(precise: true);
             contenders[c].Run(1000);
-            var bytes = (GC.GetAllocatedBytesForCurrentThread() - before) / 1000;
+            var bytes = (GC.GetTotalAllocatedBytes(precise: true) - before) / 1000;
             Console.WriteLine(FormattableString.Invariant($"{scenario},{contenders[c].Name},{times[c][Rounds / 2]:F2},{times[c][Rounds / 10]:F2},{bytes}"));
         }
     }
@@ -100,6 +110,11 @@ internal static class Interleaved
     [MethodImpl(MethodImplOptions.NoInlining)] private static void Mediator500(Mediator.ISender s, int n) { var p = MediatorPing500; for (var i = 0; i < n; i++) { _ = s.Send(p).Result; } }
     [MethodImpl(MethodImplOptions.NoInlining)] private static void MediatR(MediatR.ISender s, int n) { var p = MediatRPing; for (var i = 0; i < n; i++) { _ = s.Send(p).Result; } }
     [MethodImpl(MethodImplOptions.NoInlining)] private static void MediatR500(MediatR.ISender s, int n) { var p = MediatRPing500; for (var i = 0; i < n; i++) { _ = s.Send(p).Result; } }
+
+    private static async Task DirectAsync(Contenders.VeloSingleton10.PingAsyncHandler h, int n) { var p = new Contenders.VeloSingleton10.PingAsync(); for (var i = 0; i < n; i++) { await h.Handle(p, default); } }
+    private static async Task VeloAsync(ISender s, int n) { var p = new Contenders.VeloSingleton10.PingAsync(); for (var i = 0; i < n; i++) { await s.Send(p); } }
+    private static async Task MediatorAsync(Mediator.ISender s, int n) { var p = new Contenders.MediatorSingleton10.PingAsync(); for (var i = 0; i < n; i++) { await s.Send(p); } }
+    private static async Task MediatRAsync(MediatR.ISender s, int n) { var p = new Contenders.MediatR10.PingAsync(); for (var i = 0; i < n; i++) { await s.Send(p); } }
 
     [MethodImpl(MethodImplOptions.NoInlining)] private static void ScopedDirect(ServiceProvider p, int n) { for (var i = 0; i < n; i++) { using var s = p.CreateScope(); _ = s.ServiceProvider.GetRequiredService<Contenders.VeloScoped10.PingHandler>().Handle(VeloPingScoped, default).Result; } }
     [MethodImpl(MethodImplOptions.NoInlining)] private static void ScopedVelo(ServiceProvider p, int n) { for (var i = 0; i < n; i++) { using var s = p.CreateScope(); _ = s.ServiceProvider.GetRequiredService<ISender>().Send(VeloPingScoped).Result; } }
