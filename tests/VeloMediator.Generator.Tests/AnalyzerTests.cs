@@ -66,7 +66,29 @@ public sealed class AnalyzerTests
         { "VMED024", "public sealed record Both : IQuery<int>, INotification;" },
         { "VMED024", "public sealed record Both : IQuery<int>, IStreamQuery<int>;" },
         { "VMED018", Query("await Task.Yield(); db.SaveChanges();") + Db },
+        { "VMED025", Marked("[RequirePermission(\"x\")]") + Host("m.AddModule<AppModule>();") },
+        { "VMED025", Marked("[RequirePermission(\"x\")]") + Host("m.AddModule<AppModule>().AddBehavior(typeof(Check<,>));") + Honoring("Check", "RequirePermission", "ICommand<R>") + Command },
+        { "VMED025", Module + "[RequirePermission(\"x\")] public abstract record Base; public sealed record Get : Base, IQuery<int>; public sealed class GetHandler : IRequestHandler<Get, int> " + Handle + Host("m.AddModule<AppModule>();") },
+        { "VMED025", Module + "[RequirePermission(\"x\")] " + Event + Listener("Placed") + Host("m.AddModule<AppModule>();") },
+        { "VMED026", Marked(CachedWell, Key) + Host("m.AddModule<AppModule>();") },
+        { "VMED026", Marked("[InvalidatesCache(\"x\")]").Replace("IQuery", "ICommand", StringComparison.Ordinal) + Host("m.AddModule<AppModule>();") },
+        { "VMED026", Marked("[Resilience(Retries = 1)]") + Host("m.AddModule<AppModule>();") },
+        { "VMED027", "[Cached(CacheScope.User)] public sealed record Get : IQuery<int>;" },
+        { "VMED027", "[Cached(CacheScope.User)] public sealed record Get : ICommand<int>, ICacheKey { public string CacheKey => \"\"; }" },
+        { "VMED027", "[Cached(CacheScope.User)] public sealed record Get : IStreamQuery<int>, ICacheKey { public string CacheKey => \"\"; }" },
+        { "VMED028", "[Cached(CacheScope.User)] public sealed record Get(int A, int B) : IQuery<int>, ICacheKey { public string CacheKey => $\"{A}\"; }" },
+        { "VMED028", "[Cached(CacheScope.User)] public sealed class Get : IQuery<int>, ICacheKey { public int A { get; init; } string ICacheKey.CacheKey { get { return \"\"; } } }" },
+        { "VMED029", Marked("[RequirePermission(\"x\")] " + CachedWell, Key) + Honoring("Check", "RequirePermission") + Honoring("Cache", "Cached") + Host("m.AddModule<AppModule>().AddBehavior(typeof(Cache<,>)).AddBehavior(typeof(Check<,>));") },
+        { "VMED031", "public sealed class Result : IFailureResult<Result> { public static Result FromFailure(Failure f) => new(); }" },
     };
+
+    private const string CachedWell = "[Cached(CacheScope.Everyone)]";
+    private const string Key = " { public string CacheKey => \"\"; }";
+    private const string Command = " public sealed record Do : ICommand<int>; public sealed class DoHandler : IRequestHandler<Do, int> { public ValueTask<int> Handle(Do q, CancellationToken c) => default; }";
+
+    private static string Marked(string attributes, string body = "") => Valid.Replace("public sealed record Get : IQuery<int>;", $"{attributes} public sealed record Get : IQuery<int>{(body.Length > 0 ? ", ICacheKey" + body : ";")}", StringComparison.Ordinal);
+
+    private static string Honoring(string name, string attribute, string constraint = "IRequest<R>") => $" [Honors(typeof({attribute}Attribute))]" + Behavior(name, constraint);
 
     private const string Event = "public sealed record Placed : INotification;";
     private const string Listen = "{ public ValueTask Handle(Placed n, CancellationToken c) => default; }";
@@ -118,6 +140,13 @@ public sealed class AnalyzerTests
         "public record Message; public class Publisher { public ValueTask Go(IPublisher p, Message m, object o) { _ = p.Publish(o); return p.Publish(m); } }",
         "public class Elsewhere { public async Task Run(CancellationToken c) => await Task.Delay(1); }",
         Query("await db.SaveChangesAsync(c);").Replace("IQuery", "ICommand", StringComparison.Ordinal) + Db,
+        Marked("[RequirePermission(\"x\")] " + CachedWell, Key) + Honoring("Check", "RequirePermission") + Honoring("Cache", "Cached") + Host("m.AddModule<AppModule>().AddBehavior(typeof(Check<,>)).AddBehavior(typeof(Cache<,>));"),
+        Marked("[RequirePermission(\"x\")]"),
+        "[RequirePermission(\"x\"), InvalidatesCache(\"x\")] public sealed record Elsewhere : ICommand<int>;",
+        "[Cached(CacheScope.User)] public sealed record Get(int A, int B) : IQuery<int>, ICacheKey { public string CacheKey => $\"{A}|{B}\"; public int Sum => A + B; public static int Count { get; set; } internal int Hidden { get; init; } }",
+        "[Cached(CacheScope.User)] public sealed record Get(int A) : IQuery<int>, ICacheKey { public string CacheKey => ToString(); }",
+        "[Cached(CacheScope.User)] public sealed record Get(int A) : IQuery<int>, ICacheKey { public string CacheKey => $\"{this}\"; }",
+        "public sealed class Result : IFailureResult<Result>, IHasFailure { public Failure? Failure => null; public static Result FromFailure(Failure f) => new(); }",
         "public class Unrelated { public void AddBehavior(int x) { } void M(Unrelated u) => u.AddBehavior(1); }",
     ];
 
@@ -128,6 +157,20 @@ public sealed class AnalyzerTests
     [Theory]
     [MemberData(nameof(Right))]
     public async Task Correct_use_is_not_reported(string source) => Assert.Empty(await Compiler.Analyze(source));
+
+    [Fact]
+    public void A_cache_scope_must_be_chosen()
+        => Assert.Contains(Compiler.Create("Test", [], ["[Cached] public sealed record Get : IQuery<int>;"]).GetDiagnostics(TestContext.Current.CancellationToken), static d => d is { Id: "CS7036", Severity: DiagnosticSeverity.Error });
+
+    [Fact]
+    public async Task A_missing_permission_is_reported_only_when_asked_for()
+    {
+        const string Commands = "public sealed record Open : ICommand<int>; [AllowEveryone] public sealed record Known : ICommand<int>; [RequirePermission(\"x\")] public sealed record Closed : ICommand<int>; public sealed record Get : IQuery<int>;";
+        var application = Compiler.Create("Test", [], [Commands]);
+        Assert.Empty(await Compiler.Analyze(application));
+        var strict = application.WithOptions(application.Options.WithSpecificDiagnosticOptions([new("VMED030", ReportDiagnostic.Error)]));
+        Assert.Contains("'Open'", Assert.Single(await Compiler.Analyze(strict)).GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
 
     [Fact]
     public async Task A_circle_of_sends_is_reported_once()

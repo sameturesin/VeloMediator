@@ -26,5 +26,12 @@
 | [VMED022](VMED022.md) | Info | Nobody listens to a notification |
 | [VMED023](VMED023.md) | Warning | Notification handler is never called |
 | [VMED024](VMED024.md) | Error | Message is of several kinds |
+| [VMED025](VMED025.md) | Error | Permission is never checked |
+| [VMED026](VMED026.md) | Warning | Attribute has no effect |
+| [VMED027](VMED027.md) | Error | Message cannot be cached |
+| [VMED028](VMED028.md) | Warning | Cache key leaves out a property |
+| [VMED029](VMED029.md) | Error | Cache answers before the permission is checked |
+| [VMED030](VMED030.md) | Warning, off by default | Command does not say who may use it |
+| [VMED031](VMED031.md) | Warning | Failure of a result type is hidden |
 
 Messages appear in Turkish when the build tools run in Turkish.

@@ -52,4 +52,18 @@
   <data name="VMED023_Message" xml:space="preserve"><value>'{0}' listens to '{1}', which is abstract or an interface. Only handlers of the exact type are called; listen to the concrete notifications or write a behavior.</value></data>
   <data name="VMED024_Title" xml:space="preserve"><value>Message is of several kinds</value></data>
   <data name="VMED024_Message" xml:space="preserve"><value>'{0}' is more than one of request, stream query and notification. Choose one.</value></data>
+  <data name="VMED025_Title" xml:space="preserve"><value>Permission is never checked</value></data>
+  <data name="VMED025_Message" xml:space="preserve"><value>'{0}' requires a permission, but no added behavior checks it, so everyone could use it. Add AuthorizationBehavior&lt;,&gt;, or StreamAuthorizationBehavior&lt;,&gt; for a stream query.</value></data>
+  <data name="VMED026_Title" xml:space="preserve"><value>Attribute has no effect</value></data>
+  <data name="VMED026_Message" xml:space="preserve"><value>'{0}' has [{1}], but no added behavior that applies to it honors this attribute</value></data>
+  <data name="VMED027_Title" xml:space="preserve"><value>Message cannot be cached</value></data>
+  <data name="VMED027_Message" xml:space="preserve"><value>'{0}' has [Cached], so it must be a query (IQuery&lt;T&gt;) that implements ICacheKey</value></data>
+  <data name="VMED028_Title" xml:space="preserve"><value>Cache key leaves out a property</value></data>
+  <data name="VMED028_Message" xml:space="preserve"><value>The CacheKey of '{0}' does not use '{1}'. Two different queries would get the same response.</value></data>
+  <data name="VMED029_Title" xml:space="preserve"><value>Cache answers before the permission is checked</value></data>
+  <data name="VMED029_Message" xml:space="preserve"><value>'{0}' is added before '{1}'. A cached response would be returned without checking the permission. Add it afterwards.</value></data>
+  <data name="VMED030_Title" xml:space="preserve"><value>Command does not say who may use it</value></data>
+  <data name="VMED030_Message" xml:space="preserve"><value>Command '{0}' has neither [RequirePermission] nor [AllowEveryone]</value></data>
+  <data name="VMED031_Title" xml:space="preserve"><value>Failure of a result type is hidden</value></data>
+  <data name="VMED031_Message" xml:space="preserve"><value>'{0}' can hold a failure but does not implement IHasFailure. Logging, audit and caching would take its failures for successes.</value></data>
 </root>

@@ -52,4 +52,18 @@
   <data name="VMED023_Message" xml:space="preserve"><value>'{0}', soyut sınıf veya arayüz olan '{1}' tipini dinliyor. Yalnız tam tipin handler'ları çağrılır; somut bildirimleri dinleyin veya behavior yazın.</value></data>
   <data name="VMED024_Title" xml:space="preserve"><value>Mesaj birden fazla türde</value></data>
   <data name="VMED024_Message" xml:space="preserve"><value>'{0}' aynı anda istek, stream sorgusu veya bildirim. Birini seçin.</value></data>
+  <data name="VMED025_Title" xml:space="preserve"><value>İzin hiç denetlenmiyor</value></data>
+  <data name="VMED025_Message" xml:space="preserve"><value>'{0}' izin istiyor, ama eklenen hiçbir behavior bunu denetlemiyor; yani herkes kullanabilir. AuthorizationBehavior&lt;,&gt; ekleyin; akış sorgusu için StreamAuthorizationBehavior&lt;,&gt;.</value></data>
+  <data name="VMED026_Title" xml:space="preserve"><value>Özniteliğin etkisi yok</value></data>
+  <data name="VMED026_Message" xml:space="preserve"><value>'{0}' üzerinde [{1}] var, ama ona uygulanan hiçbir behavior bu özniteliği dikkate almıyor</value></data>
+  <data name="VMED027_Title" xml:space="preserve"><value>Mesaj önbelleğe alınamaz</value></data>
+  <data name="VMED027_Message" xml:space="preserve"><value>'{0}' üzerinde [Cached] var; bu yüzden ICacheKey uygulayan bir sorgu (IQuery&lt;T&gt;) olmalı</value></data>
+  <data name="VMED028_Title" xml:space="preserve"><value>Önbellek anahtarında eksik özellik var</value></data>
+  <data name="VMED028_Message" xml:space="preserve"><value>'{0}' için CacheKey, '{1}' özelliğini kullanmıyor. Farklı iki sorgu aynı yanıtı alır.</value></data>
+  <data name="VMED029_Title" xml:space="preserve"><value>Önbellek, izin denetiminden önce yanıt veriyor</value></data>
+  <data name="VMED029_Message" xml:space="preserve"><value>'{0}', '{1}' eklenmeden önce ekleniyor. Önbellekteki yanıt, izin denetlenmeden döner. Sonra ekleyin.</value></data>
+  <data name="VMED030_Title" xml:space="preserve"><value>Komutu kimin kullanabileceği belli değil</value></data>
+  <data name="VMED030_Message" xml:space="preserve"><value>'{0}' komutunda ne [RequirePermission] ne de [AllowEveryone] var</value></data>
+  <data name="VMED031_Title" xml:space="preserve"><value>Sonuç tipinin hatası görünmüyor</value></data>
+  <data name="VMED031_Message" xml:space="preserve"><value>'{0}' hata taşıyabiliyor ama IHasFailure uygulamıyor. Log, denetim ve önbellek onun hatalarını başarı sanır.</value></data>
 </root>

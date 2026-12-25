@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>true</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <Title>VeloMediator.Behaviors: ready-made behaviors for the VeloMediator mediator</Title>
+    <Description>Mediator pipeline behaviors for VeloMediator: logging, validation, authorization, audit, caching, timeouts and retries.</Description>
+    <PackageTags>mediator pipeline behaviors validation caching authorization audit resilience cqrs velomediator dotnet</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Resilience" />
+    <ProjectReference Include="../VeloMediator.Abstractions/VeloMediator.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

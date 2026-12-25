@@ -26,3 +26,10 @@ VMED021 | VeloMediator | Error | Published object is not a notification
 VMED022 | VeloMediator | Info | Nobody listens to a notification
 VMED023 | VeloMediator | Warning | Notification handler is never called
 VMED024 | VeloMediator | Error | Message is of several kinds
+VMED025 | VeloMediator | Error | Permission is never checked
+VMED026 | VeloMediator | Warning | Attribute has no effect
+VMED027 | VeloMediator | Error | Message cannot be cached
+VMED028 | VeloMediator | Warning | Cache key leaves out a property
+VMED029 | VeloMediator | Error | Cache answers before the permission is checked
+VMED030 | VeloMediator | Disabled | Command does not say who may use it
+VMED031 | VeloMediator | Warning | Failure of a result type is hidden

@@ -34,6 +34,13 @@ internal static class Diagnostics
     public static readonly DiagnosticDescriptor NoListener = Create("VMED022", DiagnosticSeverity.Info, atEnd: true);
     public static readonly DiagnosticDescriptor NeverCalled = Create("VMED023", DiagnosticSeverity.Warning);
     public static readonly DiagnosticDescriptor SeveralKinds = Create("VMED024", DiagnosticSeverity.Error);
+    public static readonly DiagnosticDescriptor PermissionNotChecked = Create("VMED025", DiagnosticSeverity.Error, atEnd: true);
+    public static readonly DiagnosticDescriptor AttributeWithoutBehavior = Create("VMED026", DiagnosticSeverity.Warning, atEnd: true);
+    public static readonly DiagnosticDescriptor CannotBeCached = Create("VMED027", DiagnosticSeverity.Error);
+    public static readonly DiagnosticDescriptor KeyIsIncomplete = Create("VMED028", DiagnosticSeverity.Warning);
+    public static readonly DiagnosticDescriptor CacheBeforePermission = Create("VMED029", DiagnosticSeverity.Error, atEnd: true);
+    public static readonly DiagnosticDescriptor NoPermissionDeclared = Create("VMED030", DiagnosticSeverity.Warning, isEnabled: false);
+    public static readonly DiagnosticDescriptor FailureIsHidden = Create("VMED031", DiagnosticSeverity.Warning);
 #pragma warning restore RS2008
 
     public static ImmutableArray<DiagnosticDescriptor> All { get; } =
@@ -41,15 +48,16 @@ internal static class Diagnostics
         NoHandler, SeveralHandlers, WrongResponse, SeveralResponses, UnusableHandler, InvalidModule, SeveralModules, BehaviorNotLiteral, UnsupportedBehavior,
         HandlersWithoutModule, ModuleNotAdded, BehaviorAppliesToNothing, NotARequest, SingletonUsesScoped, SendInHandler, SendCircle, TokenNotPassed,
         QueryChangesData, NeverSent, BehaviorNeedsModule, NotANotification, NoListener, NeverCalled, SeveralKinds,
+        PermissionNotChecked, AttributeWithoutBehavior, CannotBeCached, KeyIsIncomplete, CacheBeforePermission, NoPermissionDeclared, FailureIsHidden,
     ];
 
-    private static DiagnosticDescriptor Create(string id, DiagnosticSeverity severity, bool atEnd = false) => new(
+    private static DiagnosticDescriptor Create(string id, DiagnosticSeverity severity, bool atEnd = false, bool isEnabled = true) => new(
         id,
         Text(id + "_Title"),
         Text(id + "_Message"),
         "VeloMediator",
         severity,
-        isEnabledByDefault: true,
+        isEnabledByDefault: isEnabled,
         helpLinkUri: $"https://github.com/sameturesin/VeloMediator/blob/main/docs/diagnostics/{id}.md",
         customTags: atEnd ? [WellKnownDiagnosticTags.CompilationEnd] : []);
 

@@ -47,6 +47,17 @@ public sealed class ProjectTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task A_permission_of_an_internal_message_in_another_project_must_be_checked(bool asReference)
+    {
+        const string Check = " [Honors(typeof(RequirePermissionAttribute))] public sealed class Check<Q, R> : IPipelineBehavior<Q, R> where Q : IRequest<R> { public ValueTask<R> Handle(Q q, RequestPipeline<Q, R> next, CancellationToken c) => next.Invoke(q, c); }";
+        var orders = Orders().Replace("internal sealed record Secret", "[RequirePermission(\"x\")] internal sealed record Secret", StringComparison.Ordinal);
+        Assert.Equal(["VMED025"], await Analyze(asReference, Host("m.AddModule<Orders.OrdersModule>();"), orders));
+        Assert.Empty(await Analyze(asReference, Host("m.AddModule<Orders.OrdersModule>().AddBehavior(typeof(Check<,>));") + Check, orders));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task A_behavior_without_constraints_needs_nothing_from_the_module(bool asReference)
         => Assert.Empty(await Analyze(asReference, Host("m.AddModule<Orders.OrdersModule>().AddBehavior(typeof(Kernel.Log<,>));"), Orders()));
 

@@ -1,4 +1,19 @@
 #nullable enable
+VeloMediator.AllowEveryoneAttribute
+VeloMediator.AllowEveryoneAttribute.AllowEveryoneAttribute() -> void
+VeloMediator.CacheScope
+VeloMediator.CacheScope.Everyone = 0 -> VeloMediator.CacheScope
+VeloMediator.CacheScope.Group = 2 -> VeloMediator.CacheScope
+VeloMediator.CacheScope.User = 1 -> VeloMediator.CacheScope
+VeloMediator.CachedAttribute
+VeloMediator.CachedAttribute.CachedAttribute(VeloMediator.CacheScope scope) -> void
+VeloMediator.CachedAttribute.ExpirationSeconds.get -> int
+VeloMediator.CachedAttribute.ExpirationSeconds.set -> void
+VeloMediator.CachedAttribute.LocalExpirationSeconds.get -> int
+VeloMediator.CachedAttribute.LocalExpirationSeconds.set -> void
+VeloMediator.CachedAttribute.Scope.get -> VeloMediator.CacheScope
+VeloMediator.CachedAttribute.Tags.get -> string![]!
+VeloMediator.CachedAttribute.Tags.set -> void
 VeloMediator.Failure
 VeloMediator.Failure.<Clone>$() -> VeloMediator.Failure!
 VeloMediator.Failure.Code.get -> string!
@@ -34,9 +49,18 @@ VeloMediator.FailureKind.Validation = 1 -> VeloMediator.FailureKind
 VeloMediator.HandlerLifetimeAttribute
 VeloMediator.HandlerLifetimeAttribute.HandlerLifetimeAttribute(VeloMediator.Lifetime lifetime) -> void
 VeloMediator.HandlerLifetimeAttribute.Lifetime.get -> VeloMediator.Lifetime
+VeloMediator.HonorsAttribute
+VeloMediator.HonorsAttribute.AttributeType.get -> System.Type!
+VeloMediator.HonorsAttribute.HonorsAttribute(System.Type! attributeType) -> void
+VeloMediator.ICacheKey
+VeloMediator.ICacheKey.CacheKey.get -> string!
+VeloMediator.ICacheTags
+VeloMediator.ICacheTags.CacheTags.get -> System.Collections.Generic.IEnumerable<string!>!
 VeloMediator.ICommand<TResponse>
 VeloMediator.IFailureResult<TSelf>
 VeloMediator.IFailureResult<TSelf>.FromFailure(VeloMediator.Failure! failure) -> TSelf
+VeloMediator.IHasFailure
+VeloMediator.IHasFailure.Failure.get -> VeloMediator.Failure?
 VeloMediator.IMediator
 VeloMediator.INotification
 VeloMediator.INotificationBehavior<TNotification>
@@ -61,6 +85,9 @@ VeloMediator.IStreamBehavior<TQuery, T>.Handle(TQuery query, VeloMediator.Stream
 VeloMediator.IStreamQuery<T>
 VeloMediator.IStreamQueryHandler<TQuery, T>
 VeloMediator.IStreamQueryHandler<TQuery, T>.Handle(TQuery query, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<T>!
+VeloMediator.InvalidatesCacheAttribute
+VeloMediator.InvalidatesCacheAttribute.InvalidatesCacheAttribute(params string![]! tags) -> void
+VeloMediator.InvalidatesCacheAttribute.Tags.get -> string![]!
 VeloMediator.Lifetime
 VeloMediator.Lifetime.Scoped = 0 -> VeloMediator.Lifetime
 VeloMediator.Lifetime.Singleton = 1 -> VeloMediator.Lifetime
@@ -96,6 +123,17 @@ VeloMediator.RequestPipeline<TRequest, TResponse>.Fail(VeloMediator.Failure! fai
 VeloMediator.RequestPipeline<TRequest, TResponse>.Invoke(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 VeloMediator.RequestPipeline<TRequest, TResponse>.RequestPipeline() -> void
 VeloMediator.RequestPipeline<TRequest, TResponse>.RequestPipeline(VeloMediator.PipelineNode<TRequest, TResponse>! node, System.IServiceProvider! services) -> void
+VeloMediator.RequirePermissionAttribute
+VeloMediator.RequirePermissionAttribute.Permission.get -> string!
+VeloMediator.RequirePermissionAttribute.RequirePermissionAttribute(string! permission) -> void
+VeloMediator.ResilienceAttribute
+VeloMediator.ResilienceAttribute.Pipeline.get -> string?
+VeloMediator.ResilienceAttribute.Pipeline.set -> void
+VeloMediator.ResilienceAttribute.ResilienceAttribute() -> void
+VeloMediator.ResilienceAttribute.Retries.get -> int
+VeloMediator.ResilienceAttribute.Retries.set -> void
+VeloMediator.ResilienceAttribute.TimeoutSeconds.get -> double
+VeloMediator.ResilienceAttribute.TimeoutSeconds.set -> void
 VeloMediator.StreamNode<T>
 VeloMediator.StreamNode<T>.StreamNode() -> void
 VeloMediator.StreamNode<TQuery, T>

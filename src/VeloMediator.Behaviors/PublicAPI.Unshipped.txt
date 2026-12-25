@@ -1,0 +1,94 @@
+#nullable enable
+VeloMediator.Behaviors.AuditBehavior<TRequest, TResponse>
+VeloMediator.Behaviors.AuditBehavior<TRequest, TResponse>.AuditBehavior(VeloMediator.Behaviors.IAuditWriter! writer, VeloMediator.Behaviors.IRequestUser! user, Microsoft.Extensions.Logging.ILogger<VeloMediator.Behaviors.AuditLog!>! logger, System.TimeProvider? time = null) -> void
+VeloMediator.Behaviors.AuditBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.Behaviors.AuditEntry
+VeloMediator.Behaviors.AuditEntry.<Clone>$() -> VeloMediator.Behaviors.AuditEntry!
+VeloMediator.Behaviors.AuditEntry.AuditEntry(string! Command, string? UserId, string? GroupId, System.DateTimeOffset StartedAt, System.TimeSpan Duration, VeloMediator.Behaviors.AuditOutcome Outcome, string? Reason, string? TraceId) -> void
+VeloMediator.Behaviors.AuditEntry.Command.get -> string!
+VeloMediator.Behaviors.AuditEntry.Command.init -> void
+VeloMediator.Behaviors.AuditEntry.Deconstruct(out string! Command, out string? UserId, out string? GroupId, out System.DateTimeOffset StartedAt, out System.TimeSpan Duration, out VeloMediator.Behaviors.AuditOutcome Outcome, out string? Reason, out string? TraceId) -> void
+VeloMediator.Behaviors.AuditEntry.Duration.get -> System.TimeSpan
+VeloMediator.Behaviors.AuditEntry.Duration.init -> void
+VeloMediator.Behaviors.AuditEntry.Equals(VeloMediator.Behaviors.AuditEntry? other) -> bool
+VeloMediator.Behaviors.AuditEntry.GroupId.get -> string?
+VeloMediator.Behaviors.AuditEntry.GroupId.init -> void
+VeloMediator.Behaviors.AuditEntry.Outcome.get -> VeloMediator.Behaviors.AuditOutcome
+VeloMediator.Behaviors.AuditEntry.Outcome.init -> void
+VeloMediator.Behaviors.AuditEntry.Reason.get -> string?
+VeloMediator.Behaviors.AuditEntry.Reason.init -> void
+VeloMediator.Behaviors.AuditEntry.StartedAt.get -> System.DateTimeOffset
+VeloMediator.Behaviors.AuditEntry.StartedAt.init -> void
+VeloMediator.Behaviors.AuditEntry.TraceId.get -> string?
+VeloMediator.Behaviors.AuditEntry.TraceId.init -> void
+VeloMediator.Behaviors.AuditEntry.UserId.get -> string?
+VeloMediator.Behaviors.AuditEntry.UserId.init -> void
+VeloMediator.Behaviors.AuditLog
+VeloMediator.Behaviors.AuditOutcome
+VeloMediator.Behaviors.AuditOutcome.Canceled = 2 -> VeloMediator.Behaviors.AuditOutcome
+VeloMediator.Behaviors.AuditOutcome.Failed = 1 -> VeloMediator.Behaviors.AuditOutcome
+VeloMediator.Behaviors.AuditOutcome.Succeeded = 0 -> VeloMediator.Behaviors.AuditOutcome
+VeloMediator.Behaviors.AuthorizationBehavior<TRequest, TResponse>
+VeloMediator.Behaviors.AuthorizationBehavior<TRequest, TResponse>.AuthorizationBehavior(VeloMediator.Behaviors.IPermissionChecker! checker) -> void
+VeloMediator.Behaviors.AuthorizationBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.Behaviors.CacheLog
+VeloMediator.Behaviors.CachedResponse<TResponse>
+VeloMediator.Behaviors.CachedResponse<TResponse>.<Clone>$() -> VeloMediator.Behaviors.CachedResponse<TResponse>!
+VeloMediator.Behaviors.CachedResponse<TResponse>.CachedResponse(TResponse Response) -> void
+VeloMediator.Behaviors.CachedResponse<TResponse>.Deconstruct(out TResponse Response) -> void
+VeloMediator.Behaviors.CachedResponse<TResponse>.Equals(VeloMediator.Behaviors.CachedResponse<TResponse>? other) -> bool
+VeloMediator.Behaviors.CachedResponse<TResponse>.Response.get -> TResponse
+VeloMediator.Behaviors.CachedResponse<TResponse>.Response.init -> void
+VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>
+VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>.CachingBehavior(Microsoft.Extensions.Caching.Hybrid.HybridCache! cache, Microsoft.Extensions.Logging.ILogger<VeloMediator.Behaviors.CacheLog!>! logger, VeloMediator.Behaviors.IRequestUser? user = null) -> void
+VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.Behaviors.IAuditWriter
+VeloMediator.Behaviors.IAuditWriter.Write(VeloMediator.Behaviors.AuditEntry! entry, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+VeloMediator.Behaviors.IPermissionChecker
+VeloMediator.Behaviors.IPermissionChecker.Check(string! permission, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<VeloMediator.Behaviors.PermissionResult>
+VeloMediator.Behaviors.IRequestUser
+VeloMediator.Behaviors.IRequestUser.GroupId.get -> string?
+VeloMediator.Behaviors.IRequestUser.UserId.get -> string?
+VeloMediator.Behaviors.LoggingBehavior<TRequest, TResponse>
+VeloMediator.Behaviors.LoggingBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.Behaviors.LoggingBehavior<TRequest, TResponse>.LoggingBehavior(Microsoft.Extensions.Logging.ILogger<VeloMediator.Behaviors.RequestLog!>! logger, Microsoft.Extensions.Options.IOptions<VeloMediator.Behaviors.RequestLoggingOptions!>! options) -> void
+VeloMediator.Behaviors.PermissionResult
+VeloMediator.Behaviors.PermissionResult.Denied = 0 -> VeloMediator.Behaviors.PermissionResult
+VeloMediator.Behaviors.PermissionResult.Granted = 2 -> VeloMediator.Behaviors.PermissionResult
+VeloMediator.Behaviors.PermissionResult.NotSignedIn = 1 -> VeloMediator.Behaviors.PermissionResult
+VeloMediator.Behaviors.RequestLog
+VeloMediator.Behaviors.RequestLoggingOptions
+VeloMediator.Behaviors.RequestLoggingOptions.RequestLoggingOptions() -> void
+VeloMediator.Behaviors.RequestLoggingOptions.SlowThreshold.get -> System.TimeSpan
+VeloMediator.Behaviors.RequestLoggingOptions.SlowThreshold.set -> void
+VeloMediator.Behaviors.RequestResilienceOptions
+VeloMediator.Behaviors.RequestResilienceOptions.Delay.get -> System.TimeSpan
+VeloMediator.Behaviors.RequestResilienceOptions.Delay.set -> void
+VeloMediator.Behaviors.RequestResilienceOptions.QueryRetries.get -> int
+VeloMediator.Behaviors.RequestResilienceOptions.QueryRetries.set -> void
+VeloMediator.Behaviors.RequestResilienceOptions.RequestResilienceOptions() -> void
+VeloMediator.Behaviors.RequestResilienceOptions.ShouldRetry.get -> System.Func<System.Exception!, bool>!
+VeloMediator.Behaviors.RequestResilienceOptions.ShouldRetry.set -> void
+VeloMediator.Behaviors.RequestResilienceOptions.Timeout.get -> System.TimeSpan
+VeloMediator.Behaviors.RequestResilienceOptions.Timeout.set -> void
+VeloMediator.Behaviors.ResilienceBehavior<TRequest, TResponse>
+VeloMediator.Behaviors.ResilienceBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.Behaviors.ResilienceBehavior<TRequest, TResponse>.ResilienceBehavior(Microsoft.Extensions.Options.IOptions<VeloMediator.Behaviors.RequestResilienceOptions!>! options, System.IServiceProvider! services, Microsoft.Extensions.Logging.ILogger<VeloMediator.Behaviors.ResilienceLog!>! logger) -> void
+VeloMediator.Behaviors.ResilienceLog
+VeloMediator.Behaviors.StreamAuthorizationBehavior<TQuery, T>
+VeloMediator.Behaviors.StreamAuthorizationBehavior<TQuery, T>.Handle(TQuery query, VeloMediator.StreamPipeline<TQuery, T> next, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<T>!
+VeloMediator.Behaviors.StreamAuthorizationBehavior<TQuery, T>.StreamAuthorizationBehavior(VeloMediator.Behaviors.IPermissionChecker! checker) -> void
+VeloMediator.Behaviors.ValidationBehavior<TRequest, TResponse>
+VeloMediator.Behaviors.ValidationBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.Behaviors.ValidationBehavior<TRequest, TResponse>.ValidationBehavior(System.Collections.Generic.IEnumerable<FluentValidation.IValidator<TRequest>!>! validators) -> void
+const VeloMediator.Behaviors.ValidationBehavior<TRequest, TResponse>.Code = "validation" -> string!
+override VeloMediator.Behaviors.AuditEntry.Equals(object? obj) -> bool
+override VeloMediator.Behaviors.AuditEntry.GetHashCode() -> int
+override VeloMediator.Behaviors.AuditEntry.ToString() -> string!
+override VeloMediator.Behaviors.CachedResponse<TResponse>.Equals(object? obj) -> bool
+override VeloMediator.Behaviors.CachedResponse<TResponse>.GetHashCode() -> int
+override VeloMediator.Behaviors.CachedResponse<TResponse>.ToString() -> string!
+static VeloMediator.Behaviors.AuditEntry.operator !=(VeloMediator.Behaviors.AuditEntry? left, VeloMediator.Behaviors.AuditEntry? right) -> bool
+static VeloMediator.Behaviors.AuditEntry.operator ==(VeloMediator.Behaviors.AuditEntry? left, VeloMediator.Behaviors.AuditEntry? right) -> bool
+static VeloMediator.Behaviors.CachedResponse<TResponse>.operator !=(VeloMediator.Behaviors.CachedResponse<TResponse>? left, VeloMediator.Behaviors.CachedResponse<TResponse>? right) -> bool
+static VeloMediator.Behaviors.CachedResponse<TResponse>.operator ==(VeloMediator.Behaviors.CachedResponse<TResponse>? left, VeloMediator.Behaviors.CachedResponse<TResponse>? right) -> bool

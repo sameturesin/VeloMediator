@@ -78,6 +78,7 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
             (kinds[0] == MessageKind.Notification ? state.Notifications : state.Requests).Add(type);
         }
 
+        PolicyAnalysis.AnalyzeType(context, type);
         if (type is not { TypeKind: TypeKind.Class, IsAbstract: false })
         {
             return;
@@ -261,6 +262,8 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
                     Report(Diagnostics.BehaviorAppliesToNothing, location, behavior.Name);
                 }
             }
+
+            PolicyAnalysis.AnalyzeApplication(context, state, added.SelectMany(static m => m.Messages).Concat(state.Handlers), setup!);
         }
 
         // Nobody has to listen to a notification, so that is only a hint.
