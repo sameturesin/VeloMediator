@@ -15,6 +15,12 @@ if (args is ["interleaved", ..])
     return;
 }
 
+if (args is ["cold", var library, var count])
+{
+    await VeloMediator.Benchmarks.ColdStart.Run(library, int.Parse(count, System.Globalization.CultureInfo.InvariantCulture));
+    return;
+}
+
 // Several launches: each one gets its own memory layout and JIT decisions, which differ more than the iterations of one launch.
 // The median is shown because interference on a shared machine only ever makes a run slower.
 var launches = int.TryParse(Environment.GetEnvironmentVariable("BENCH_LAUNCHES"), out var n) ? n : 5;

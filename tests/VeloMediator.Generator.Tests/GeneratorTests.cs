@@ -1,0 +1,73 @@
+using Microsoft.CodeAnalysis;
+
+namespace VeloMediator.Generator.Tests;
+
+public sealed class GeneratorTests
+{
+    private const string Application = """
+        namespace Shop.@event;
+        [MediatorModule] public sealed partial class ShopModule;
+        public interface ICommand : ICommand<Unit>;
+        public interface IAuditable;
+        public sealed record Get(int Id) : IQuery<string?>;
+        public sealed record Cancel(int Id) : ICommand, IAuditable;
+        [System.Obsolete] public sealed record Old : IRequest<System.Collections.Generic.List<string?>>;
+        internal sealed class GetHandler : IRequestHandler<Get, string?> { public ValueTask<string?> Handle(Get q, CancellationToken c) => default; }
+        [HandlerLifetime(Lifetime.Singleton)]
+        internal sealed class CancelHandler : IRequestHandler<Cancel, Unit> { public ValueTask<Unit> Handle(Cancel q, CancellationToken c) => default; }
+        [System.Obsolete]
+        internal sealed class OldHandler : IRequestHandler<Old, System.Collections.Generic.List<string?>> { public ValueTask<System.Collections.Generic.List<string?>> Handle(Old q, CancellationToken c) => default; }
+        public sealed class Log<Q, R> : IPipelineBehavior<Q, R> where Q : IRequest<R>
+        { public ValueTask<R> Handle(Q q, RequestPipeline<Q, R> next, CancellationToken c) => next.Invoke(q, c); }
+        public sealed class Transaction<Q, R> : IPipelineBehavior<Q, R> where Q : ICommand<R>
+        { ValueTask<R> IPipelineBehavior<Q, R>.Handle(Q q, RequestPipeline<Q, R> next, CancellationToken c) => next.Invoke(q, c); }
+        public sealed class Audit<Q, R> : IPipelineBehavior<Q, R> where Q : class, IRequest<R>, IAuditable where R : struct, System.IEquatable<R>
+        { public ValueTask<R> Handle(Q q, RequestPipeline<Q, R> next, CancellationToken c) => next.Invoke(q, c); }
+        """;
+
+    private const string Host = """
+        static class Host
+        {
+            public static void Add(IServiceCollection s) => s.AddMediator(m => m.AddModule<Shop.@event.ShopModule>()
+                .AddBehavior(typeof(Shop.@event.Log<,>)).AddBehavior(typeof(Shop.@event.Transaction<,>)).AddBehavior(lifetime: ServiceLifetime.Singleton, behaviorType: typeof(Shop.@event.Audit<,>)));
+        }
+        """;
+
+    [Fact]
+    public void Application_with_behaviors() => Snapshot.Match(Compiler.Generate(Application, Host));
+
+    [Fact]
+    public void Module_without_handlers() => Snapshot.Match(Compiler.Generate("[MediatorModule] public partial class Empty { }"));
+
+    [Fact]
+    public void Nothing_is_generated_without_a_module_or_a_behavior() => Assert.Empty(Compiler.Generate("public sealed record Get : IQuery<int>;"));
+
+    [Fact]
+    public void Output_does_not_depend_on_the_order_of_files() => Assert.Equal(Compiler.Generate(Application, Host), Compiler.Generate(Host, Application));
+
+    [Fact]
+    public void An_unrelated_edit_does_not_generate_again()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var before = Compiler.Create(Application, Host, "class Unrelated { }");
+        var driver = Compiler.Driver(track: true).RunGenerators(before, token);
+        var after = before.ReplaceSyntaxTree(before.SyntaxTrees[2], Compiler.Parse("class Unrelated { int _x; void M() { } }", 2));
+        var result = driver.RunGenerators(after, token).GetRunResult().Results.Single();
+        string[] steps = ["Handlers", "Behaviors"];
+        Assert.All(steps, step => Assert.All(result.TrackedSteps[step].SelectMany(static s => s.Outputs), static o => Assert.True(o.Reason is IncrementalStepRunReason.Cached or IncrementalStepRunReason.Unchanged)));
+        var outputs = result.TrackedOutputSteps.SelectMany(static s => s.Value).SelectMany(static s => s.Outputs).ToArray();
+        Assert.Equal(2, outputs.Length);
+        Assert.All(outputs, static o => Assert.Equal(IncrementalStepRunReason.Cached, o.Reason));
+    }
+
+    [Fact]
+    public void A_related_edit_generates_again()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var before = Compiler.Create(Application, Host);
+        var driver = Compiler.Driver(track: true).RunGenerators(before, token);
+        var after = before.ReplaceSyntaxTree(before.SyntaxTrees[0], Compiler.Parse(Application.Replace("CancelHandler", "RenamedHandler", StringComparison.Ordinal), 0));
+        var result = driver.RunGenerators(after, token).GetRunResult().Results.Single();
+        Assert.Contains(result.TrackedOutputSteps.SelectMany(static s => s.Value).SelectMany(static s => s.Outputs), static o => o.Reason == IncrementalStepRunReason.Modified);
+    }
+}
