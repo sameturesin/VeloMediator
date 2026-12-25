@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "VeloMediator Maintainers",
+  "classifications": [
+    "Mediator",
+    "CQRS"
+  ],
+  "identity": "VeloMediator.Templates.velo-query",
+  "name": "VeloMediator query with its handler",
+  "description": "A query and its handler in one file.",
+  "shortName": "velo-query",
+  "tags": {
+    "language": "C#",
+    "type": "item"
+  },
+  "sourceName": "TemplateName",
+  "defaultName": "GetSomething",
+  "symbols": {
+    "namespace": {
+      "type": "bind",
+      "binding": "msbuild:RootNamespace",
+      "replaces": "TemplateNamespace",
+      "defaultValue": "MyApplication"
+    },
+    "response": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "string",
+      "replaces": "TemplateResponse",
+      "description": "The type of the response."
+    }
+  }
+}

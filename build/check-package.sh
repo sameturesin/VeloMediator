@@ -23,10 +23,12 @@ cat >"$work/PackageCheck.csproj" <<X
   <PropertyGroup>
     <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <VeloMediatorInterceptors>true</VeloMediatorInterceptors><VeloMediatorMessageMap>true</VeloMediatorMessageMap>
     <RestorePackagesPath>$work/packages</RestorePackagesPath>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="VeloMediator" Version="$version" />
+    <PackageReference Include="VeloMediator.Testing" Version="$version" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
   </ItemGroup>
 </Project>
@@ -34,6 +36,19 @@ X
 cd "$work"
 dotnet --version
 dotnet run
+grep -q '`PlaceOrder`' message-map.md && echo "The message map works"
+grep -rq DirectSend obj --include='*.g.cs' && echo "The interceptors work"
+# Every template must compile as it is.
+export DOTNET_CLI_HOME="$work/home"
+dotnet new install "$feed"/VeloMediator.Templates.*.nupkg >/dev/null
+dotnet new velo-command -n ShipOrder --response int
+dotnet new velo-command -n CancelOrder
+dotnet new velo-query -n FindOrder --response 'string?'
+dotnet new velo-notification -n OrderShipped --strategy Parallel
+dotnet build
+mkdir module && cp nuget.config global.json module && sed '/OutputType/s#<OutputType>Exe</OutputType>##' PackageCheck.csproj >module/Module.csproj
+(cd module && dotnet new velo-module -n ShippingModule && dotnet build)
+rm -r module
 # The analyzer must be in the package too.
 echo 'public sealed record Lost : VeloMediator.IQuery<int>;' >Lost.cs
 if output=$(dotnet build 2>&1); then echo "VMED001 was not reported"; exit 1; fi

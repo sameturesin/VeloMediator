@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "VeloMediator Maintainers",
+  "classifications": [
+    "Mediator",
+    "CQRS"
+  ],
+  "identity": "VeloMediator.Templates.velo-module",
+  "name": "VeloMediator module",
+  "description": "One per project that has handlers.",
+  "shortName": "velo-module",
+  "tags": {
+    "language": "C#",
+    "type": "item"
+  },
+  "sourceName": "TemplateName",
+  "defaultName": "AppModule",
+  "symbols": {
+    "namespace": {
+      "type": "bind",
+      "binding": "msbuild:RootNamespace",
+      "replaces": "TemplateNamespace",
+      "defaultValue": "MyApplication"
+    }
+  }
+}

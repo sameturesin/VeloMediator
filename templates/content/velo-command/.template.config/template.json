@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "VeloMediator Maintainers",
+  "classifications": [
+    "Mediator",
+    "CQRS"
+  ],
+  "identity": "VeloMediator.Templates.velo-command",
+  "name": "VeloMediator command with its handler",
+  "description": "A command and its handler in one file.",
+  "shortName": "velo-command",
+  "tags": {
+    "language": "C#",
+    "type": "item"
+  },
+  "sourceName": "TemplateName",
+  "defaultName": "DoSomething",
+  "symbols": {
+    "namespace": {
+      "type": "bind",
+      "binding": "msbuild:RootNamespace",
+      "replaces": "TemplateNamespace",
+      "defaultValue": "MyApplication"
+    },
+    "response": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "Unit",
+      "replaces": "TemplateResponse",
+      "description": "The type of the response."
+    }
+  }
+}

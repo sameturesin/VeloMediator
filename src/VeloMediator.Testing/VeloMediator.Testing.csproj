@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>true</IsPackable>
+    <Title>VeloMediator.Testing: test helpers for the VeloMediator mediator</Title>
+    <Description>Mediator test helpers for VeloMediator: a fake mediator with canned responses, a recorder for real pipelines, and assertions about sent and published messages.</Description>
+    <PackageTags>mediator testing fake mock cqrs velomediator dotnet</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../VeloMediator/VeloMediator.csproj" />
+  </ItemGroup>
+</Project>

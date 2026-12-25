@@ -1,0 +1,28 @@
+#nullable enable
+VeloMediator.Testing.FakeMediator
+VeloMediator.Testing.FakeMediator.FakeMediator() -> void
+VeloMediator.Testing.FakeMediator.Publish(object! notification, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+VeloMediator.Testing.FakeMediator.Publish<TNotification>(TNotification notification, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+VeloMediator.Testing.FakeMediator.Send(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<object?>
+VeloMediator.Testing.FakeMediator.Send<TResponse>(VeloMediator.IRequest<TResponse>! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.Testing.FakeMediator.Setup<TRequest, TResponse>(System.Func<TRequest, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResponse>>! answer) -> VeloMediator.Testing.FakeMediator!
+VeloMediator.Testing.FakeMediator.Setup<TRequest, TResponse>(System.Func<TRequest, TResponse>! answer) -> VeloMediator.Testing.FakeMediator!
+VeloMediator.Testing.FakeMediator.SetupStream<TQuery, T>(System.Func<TQuery, System.Collections.Generic.IEnumerable<T>!>! answer) -> VeloMediator.Testing.FakeMediator!
+VeloMediator.Testing.FakeMediator.Stream<T>(VeloMediator.IStreamQuery<T>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<T>!
+VeloMediator.Testing.MediatorTestingExtensions
+VeloMediator.Testing.MessageAssertionException
+VeloMediator.Testing.MessageAssertionException.MessageAssertionException(string! message) -> void
+VeloMediator.Testing.MessageLog
+VeloMediator.Testing.MessageLog.Messages.get -> System.Collections.Generic.IReadOnlyList<object!>!
+VeloMediator.Testing.MessageLog.Published<T>() -> System.Collections.Generic.IReadOnlyList<T>!
+VeloMediator.Testing.MessageLog.Sent<T>() -> System.Collections.Generic.IReadOnlyList<T>!
+VeloMediator.Testing.MessageLog.ShouldHavePublished<T>(System.Func<T, bool>? match = null) -> T
+VeloMediator.Testing.MessageLog.ShouldHaveSent<T>(System.Func<T, bool>? match = null) -> T
+VeloMediator.Testing.MessageLog.ShouldNotHavePublished<T>(System.Func<T, bool>? match = null) -> void
+VeloMediator.Testing.MessageLog.ShouldNotHaveSent<T>(System.Func<T, bool>? match = null) -> void
+VeloMediator.Testing.MessageRecorder
+VeloMediator.Testing.MessageRecorder.MessageRecorder() -> void
+static VeloMediator.Testing.MediatorTestingExtensions.PublishInScope<TNotification>(this System.IServiceProvider! provider, TNotification notification, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static VeloMediator.Testing.MediatorTestingExtensions.RecordMessages(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static VeloMediator.Testing.MediatorTestingExtensions.SendInScope<TResponse>(this System.IServiceProvider! provider, VeloMediator.IRequest<TResponse>! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResponse>!
+static VeloMediator.Testing.MediatorTestingExtensions.StreamInScope<T>(this System.IServiceProvider! provider, VeloMediator.IStreamQuery<T>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<T>!>!

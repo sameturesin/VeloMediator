@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "VeloMediator Maintainers",
+  "classifications": [
+    "Mediator",
+    "CQRS"
+  ],
+  "identity": "VeloMediator.Templates.velo-notification",
+  "name": "VeloMediator notification with a handler",
+  "description": "A notification and one handler in one file.",
+  "shortName": "velo-notification",
+  "tags": {
+    "language": "C#",
+    "type": "item"
+  },
+  "sourceName": "TemplateName",
+  "defaultName": "SomethingHappened",
+  "symbols": {
+    "namespace": {
+      "type": "bind",
+      "binding": "msbuild:RootNamespace",
+      "replaces": "TemplateNamespace",
+      "defaultValue": "MyApplication"
+    },
+    "strategy": {
+      "type": "parameter",
+      "datatype": "choice",
+      "defaultValue": "Sequential",
+      "replaces": "TemplateStrategy",
+      "description": "How the handlers run.",
+      "choices": [
+        {
+          "choice": "Sequential",
+          "description": "One after the other; the first error stops the rest."
+        },
+        {
+          "choice": "SequentialContinueOnError",
+          "description": "One after the other; all run."
+        },
+        {
+          "choice": "Parallel",
+          "description": "At the same time, each in its own scope."
+        },
+        {
+          "choice": "Background",
+          "description": "After Publish has returned; lost when the process crashes."
+        }
+      ]
+    }
+  }
+}
