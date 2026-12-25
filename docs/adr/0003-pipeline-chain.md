@@ -1,6 +1,6 @@
 # ADR 0003: Pipeline chain
 
-Status: accepted for Stage 1, pending approval of the plan
+Status: accepted, implemented in Stage 1
 
 ## Problem
 
@@ -25,3 +25,7 @@ The delegate and object chains are fast when built once, but they hold behavior 
 - `next` is immutable, so a retry behavior may invoke it several times.
 - Behavior signature: `Handle(request, next, ct)` with `await next.Invoke(request, ct)`. A struct cannot be called like a delegate, hence `Invoke`.
 - `IRequest<TResponse>` is invariant. With `out TResponse`, `Send<object>(IRequest<string>)` would compile and then fail at run time.
+
+## Change in Stage 1
+
+The generator writes one small sealed node class for each handler and each behavior, instead of using one generic node class. In a shared generic class every call to the handler goes through a run-time lookup; in the generated class it is a direct call that the JIT can inline. With six singleton behaviors a send went from 49.2 ns in the prototype to 31.4 ns (`docs/benchmarks/stage-1.md`; different runs on a noisy machine).

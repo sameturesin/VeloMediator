@@ -1,6 +1,6 @@
 # ADR 0001: Modules and manifest
 
-Status: accepted for Stage 1, pending approval of the plan
+Status: accepted
 
 ## Problem
 

@@ -1,6 +1,6 @@
 # ADR 0005: Lifetimes and isolation
 
-Status: accepted for Stage 1, pending approval of the plan
+Status: accepted, implemented in Stage 1
 
 ## Decision
 
@@ -17,3 +17,11 @@ Status: accepted for Stage 1, pending approval of the plan
 ## Consequences
 
 The root check compares provider references, which is how the Microsoft container behaves. With another container it may not detect the root; that container's own rules then apply.
+
+## Change in Stage 1: behaviors are transient by default
+
+The container stores every scoped instance in a dictionary under a lock and disposes it later. A transient behavior skips that and can use the same scoped services. With six behaviors, a request took 339 ns and 512 B with transient behaviors, and 722 ns and 872 B with scoped ones. Handlers stay scoped: there is only one for each request, and one instance for each scope is what people expect of code that uses a `DbContext`.
+
+A behavior that keeps state between two sends in one scope must be registered as scoped.
+
+The root provider has its own view of the table. It throws unless the whole pipeline is singleton, so the normal path does not pay for the check.

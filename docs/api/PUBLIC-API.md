@@ -1,6 +1,6 @@
 # Public API draft
 
-Status: draft for approval. Signatures marked (P) were compiled and run in `prototypes/`. The others are designs.
+Signatures marked (P) are implemented; the exact list is in the `PublicAPI.*.txt` file of each project. The others are designs.
 
 ## VeloMediator.Abstractions (no dependencies)
 
@@ -13,7 +13,7 @@ public interface ICommand<TResponse> : IRequest<TResponse>;    // (P)
 public interface IQuery<TResponse> : IRequest<TResponse>;      // (P)
 public interface IStreamQuery<T>;
 public interface INotification;
-public readonly struct Unit;                                   // for requests without a response
+public readonly struct Unit;                                   // (P) for requests without a response
 
 // Handlers
 public interface IRequestHandler<in TRequest, TResponse> where TRequest : IRequest<TResponse>              // (P)
@@ -42,7 +42,7 @@ public readonly struct RequestPipeline<TRequest, TResponse> where TRequest : IRe
 public interface ISender
 {
     ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default); // (P)
-    ValueTask<object?> Send(object request, CancellationToken cancellationToken = default);
+    ValueTask<object?> Send(object request, CancellationToken cancellationToken = default);                           // (P)
     IAsyncEnumerable<T> Stream<T>(IStreamQuery<T> query, CancellationToken cancellationToken = default);
 }
 public interface IPublisher
@@ -60,7 +60,7 @@ public enum FailureKind { Validation, Unauthorized, Forbidden, NotFound, Conflic
 public class RequestFailedException : Exception { public Failure Failure { get; } }
 
 // Declarations
-[HandlerLifetime(Lifetime.Singleton)]                         // enum of our own: this package has no dependencies
+[HandlerLifetime(Lifetime.Singleton)]                         // (P) enum of our own: this package has no dependencies
 [NotificationStrategy(PublishStrategy.Parallel)]              // Sequential (default), SequentialContinueOnError, Parallel, Background
 ```
 
@@ -68,12 +68,12 @@ public class RequestFailedException : Exception { public Failure Failure { get; 
 
 ```csharp
 [MediatorModule] public sealed partial class OrdersModule;    // (P) one per project that has handlers
-[ModuleBehavior(typeof(AuditBehavior<,>))]                    // (P) only for constrained behaviors on internal messages
+[ModuleBehavior(typeof(AuditBehavior<,>))]                    // Stage 2: only for constrained behaviors on internal messages
 
 services.AddMediator(m =>                                     // (P)
 {
     m.AddModule<OrdersModule>();                              // (P)
-    m.AddBehavior(typeof(LoggingBehavior<,>));                // (P) order of calls = order of execution, outermost first
+    m.AddBehavior(typeof(LoggingBehavior<,>));                // (P) order of calls = order of execution, outermost first; transient
     m.AddBehavior(typeof(CacheClockBehavior<,>), ServiceLifetime.Singleton);
     m.AddStreamBehavior(typeof(LoggingStreamBehavior<,>));
     m.AddNotificationBehavior(typeof(LoggingNotificationBehavior<>));

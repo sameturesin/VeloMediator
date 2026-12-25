@@ -1,6 +1,6 @@
 # ADR 0002: Closing open generic behaviors
 
-Status: accepted for Stage 1, pending approval of the plan
+Status: accepted, implemented in Stage 1
 
 ## Problem
 

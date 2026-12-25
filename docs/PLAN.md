@@ -2,7 +2,7 @@
 
 Mark items when they are done, so that a new session can continue from here. Rules: `CLAUDE.md`. Decisions: `docs/adr`.
 
-**Now: Stage 0 is finished and waits for the owner's approval. Do not start Stage 1 before it.**
+**Now: Stage 2.** The owner approved the plan on 2026-12-25. The next stop for approval is the end of Stage 3.
 
 A stage is done when the build has no warnings, all tests pass, and the documents are current. Every stage ends with a short report: what is done, what was verified with command output, what could not be verified, what is next.
 
@@ -11,14 +11,16 @@ A stage is done when the build has no warnings, all tests pass, and the document
 - [x] Prototypes: modules, behavior closing, chain, routing, isolation (ADR 0001 to 0005)
 - [x] Measurements (`docs/benchmarks/stage-0.md`)
 - [x] Public API draft, plan, pre-release checklist
-- [ ] Owner approval
+- [x] Owner approval (2026-12-25)
 
 ## Stage 1: core in one project
-- [ ] Solution, central package management, analyzers, `PublicApiAnalyzers`, SourceLink, deterministic build
-- [ ] CI: build and tests on `net10.0` and `net11.0`
-- [ ] `VeloMediator.Abstractions`; request, command, query
-- [ ] Runtime and generator for a single project; `Send(object)`
-- [ ] `VMED` errors: no handler, several handlers, wrong response type
+- [x] Solution, central package management, analyzers, `PublicApiAnalyzers`, SourceLink, deterministic build
+- [x] CI: build and tests on `net10.0` and `net11.0`
+- [x] `VeloMediator.Abstractions`; request, command, query
+- [x] Runtime and generator for a single project; `Send(object)`
+- [x] `VMED` errors: no handler, several handlers, wrong response type, and VMED004 to VMED009
+- [x] Measurements against Mediator and MediatR (`docs/benchmarks/stage-1.md`)
+- [x] README with explanations, examples and measured numbers
 
 Accepted when: 0 B allocated for a singleton, synchronous send with 0, 3 and 6 behaviors, kept by a test; generator snapshot tests; a test proves that an unrelated edit does not produce output again; the core sample runs with native AOT.
 
@@ -34,8 +36,9 @@ Accepted when: a three-module sample with internal handlers runs on JIT and AOT;
 - [ ] Telemetry without allocation when nobody listens
 - [ ] Message map, `see cref` documentation on partial messages
 - [ ] `VeloMediator.Testing`
+- [ ] Opt-in interceptor for `Send` (ADR 0004)
 - [ ] Full benchmark matrix of the brief, memory targets guarded in CI
-- [ ] Documentation in English and Turkish, migration guide, sample API
+- [ ] Documentation in English and Turkish, migration guide, sample API. The README is as complete as that of established mediator libraries, in our own words, and shows only measured numbers
 - [ ] Package metadata, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, templates, SBOM, release workflow with trusted publishing, prefix reservation text
 - [ ] Packages tried from a local feed in an empty project
 
@@ -57,7 +60,7 @@ The trusted publishing policy on nuget.org uses these values, so the release aut
 ## Known risks
 | Risk | Answer |
 |---|---|
-| Singleton send without behaviors is about 5 ns slower than Mediator | ADR 0004: cheaper table path first, opt-in interceptor if the gap remains |
+| Singleton send without behaviors is about 3 ns slower than Mediator | ADR 0004: opt-in interceptor in Stage 3 |
 | Behavior order in the brief: resilience is outside the transaction, idempotency inside it | Correct for retries, but the retried attempt must start with a clean `ChangeTracker`. Tested in Stage 5 |
 | Two hosts reference one module but hide `AddModule` in a helper assembly | The warning can be suppressed; see ADR 0001 |
-| "Step into" skips generated code | The attributes are in place and stack traces are short; only a real debugger session can confirm stepping. Manual check in Stage 1 |
+| "Step into" skips generated code | The attributes are in place and stack traces are short; only a real debugger session can confirm stepping. Manual check by the owner, still open |

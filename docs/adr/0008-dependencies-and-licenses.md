@@ -1,6 +1,6 @@
 # ADR 0008: Dependencies and licenses
 
-Status: accepted for Stage 1, pending approval of the plan. Checked on 2026-12-25 against nuget.org.
+Status: accepted. Checked on 2026-12-25 against nuget.org.
 
 ## Decision
 
@@ -22,7 +22,9 @@ The license of the exact version that is finally referenced is checked again whe
 
 ## Test and build tools
 
-xunit.v3 4.0.4 (Apache-2.0), Verify 33.9.4 (MIT), Shouldly 4.3.0 (BSD-3-Clause), Testcontainers 4.17.0 (MIT), BenchmarkDotNet 0.15.8 (MIT), coverlet 10.1.1 (MIT), Stryker.NET 5.2.0 (Apache-2.0, read from the license file in the package).
+xunit.v3 4.0.4 (Apache-2.0), Shouldly 4.3.0 (BSD-3-Clause), Testcontainers 4.17.0 (MIT), BenchmarkDotNet 0.15.8 (MIT), coverlet 10.1.1 (MIT), Stryker.NET 5.2.0 (Apache-2.0, read from the license file in the package).
+
+Removed in Stage 1: Verify 33.9.4. Its license is MIT, but its build asks for a paid sponsorship or a property that declares an exemption. Snapshot tests use a helper of about 40 lines instead.
 
 Not used: FluentAssertions 8 and later (commercial), Microsoft.Testing.Extensions.CodeCoverage (license file, not an open source expression).
 
