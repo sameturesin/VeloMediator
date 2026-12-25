@@ -1,0 +1,148 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+namespace VeloMediator.Tests;
+
+/// <summary>Listeners see the whole process, so these tests may not run beside the tests that measure memory.</summary>
+[CollectionDefinition(DisableParallelization = true)]
+public sealed class RunsAlone;
+
+[Collection(typeof(RunsAlone))]
+public sealed class TelemetryTests : IDisposable
+{
+    private readonly ConcurrentQueue<Activity> _activities = [];
+    private readonly ConcurrentQueue<(double Value, Dictionary<string, object?> Tags)> _durations = [];
+    private readonly ActivityListener _listener;
+    private readonly MeterListener _meter = new();
+    private readonly ActivitySource _test = new("Test");
+
+    public TelemetryTests()
+    {
+        _listener = new ActivityListener
+        {
+            ShouldListenTo = static s => s.Name is "VeloMediator" or "Test",
+            Sample = static (ref _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = _activities.Enqueue,
+        };
+        ActivitySource.AddActivityListener(_listener);
+        _meter.InstrumentPublished = static (instrument, listener) =>
+        {
+            if (instrument.Meter.Name == "VeloMediator")
+            {
+                listener.EnableMeasurementEvents(instrument);
+            }
+        };
+        _meter.SetMeasurementEventCallback<double>((_, value, tags, _) => _durations.Enqueue((value, tags.ToArray().ToDictionary(static t => t.Key, static t => t.Value))));
+        _meter.Start();
+    }
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public void Dispose()
+    {
+        _listener.Dispose();
+        _meter.Dispose();
+        _test.Dispose();
+    }
+
+    [Fact]
+    public async Task A_send_is_traced_and_measured_without_its_content()
+    {
+        await using var provider = Application.Build();
+        Assert.Equal("name 4711", (await provider.Send(new GetName(4711), Token)).Response);
+        var activity = Assert.Single(_activities);
+        Assert.Equal(("Send GetName", ActivityStatusCode.Unset), (activity.DisplayName, activity.Status));
+        Assert.Equal("VeloMediator.Tests.GetName", activity.GetTagItem("velomediator.message.type"));
+        Assert.Equal("query", activity.GetTagItem("velomediator.message.kind"));
+        Assert.DoesNotContain(activity.TagObjects, static t => t.Value?.ToString()?.Contains("4711", StringComparison.Ordinal) == true);
+        var (value, tags) = Assert.Single(_durations);
+        Assert.InRange(value, 0, 60);
+        Assert.Equal(["velomediator.message.kind", "velomediator.message.type"], tags.Keys.Order());
+    }
+
+    [Fact]
+    public async Task A_failure_names_the_exception_but_not_its_text()
+    {
+        await using var provider = Application.Build();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => provider.Send(new Rename(-1), Token));
+        var activity = Assert.Single(_activities);
+        Assert.Equal((ActivityStatusCode.Error, null), (activity.Status, activity.StatusDescription));
+        Assert.Equal("System.InvalidOperationException", activity.GetTagItem("error.type"));
+        Assert.Empty(activity.Events);
+        Assert.Equal("System.InvalidOperationException", Assert.Single(_durations).Tags["error.type"]);
+    }
+
+    [Fact]
+    public async Task A_cancellation_by_the_caller_is_not_an_error()
+    {
+        await using var provider = Application.Build();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => provider.Send(new GetName(1), new CancellationToken(true)));
+        var activity = Assert.Single(_activities);
+        Assert.Equal(ActivityStatusCode.Unset, activity.Status);
+        Assert.Equal(true, activity.GetTagItem("velomediator.canceled"));
+        Assert.Equal("canceled", Assert.Single(_durations).Tags["error.type"]);
+    }
+
+    [Fact]
+    public async Task Work_inside_a_stream_belongs_to_its_activity_after_each_item()
+    {
+        await using var provider = Application.Build(m => m.AddBehavior(typeof(InnerActivity<,>)));
+        await using var scope = provider.CreateAsyncScope();
+        await foreach (var _ in scope.ServiceProvider.GetRequiredService<ISender>().Stream(new Numbers(3), Token))
+        {
+            Assert.Null(Activity.Current);
+        }
+
+        var stream = _activities.Single(static a => a.DisplayName == "Stream Numbers");
+        var inner = _activities.Where(static a => a.DisplayName == "item").ToArray();
+        Assert.Equal(3, inner.Length);
+        Assert.All(inner, a => Assert.Equal(stream.SpanId, a.ParentSpanId));
+        Assert.Equal("stream", Assert.Single(_durations).Tags["velomediator.message.kind"]);
+    }
+
+    [Fact]
+    public async Task A_background_handler_belongs_to_the_trace_of_the_publisher()
+    {
+        await using var provider = Application.Build();
+        string trace;
+        using (var request = _test.StartActivity("request"))
+        {
+            trace = request!.TraceId.ToString();
+            await provider.GetRequiredService<IPublisher>().Publish(new OrderArchived(1), Token);
+        }
+
+        await provider.GetServices<IHostedService>().Single().StopAsync(Token);
+        Assert.Equal(["Handle OrderArchived", "Handle OrderArchived", "Publish OrderArchived", "request"], _activities.Select(static a => a.DisplayName).Order());
+        Assert.All(_activities, a => Assert.Equal(trace, a.TraceId.ToString()));
+    }
+
+    [Fact]
+    public async Task Every_entry_point_is_measured()
+    {
+        await using var provider = Application.Build();
+        await using var scope = provider.CreateAsyncScope();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+        await mediator.Send((object)new Rename(1), Token);
+        await mediator.Publish(new StockChanged(1), Token);
+        await mediator.Publish((object)new StockChanged(1), Token);
+        await mediator.Publish(new Unheard(), Token);
+        Assert.Equal(["command", "notification", "notification"], _durations.Select(static d => d.Tags["velomediator.message.kind"]));
+    }
+}
+
+public sealed class InnerActivity<TQuery, T> : IStreamBehavior<TQuery, T>, IDisposable
+    where TQuery : IStreamQuery<T>
+{
+    private readonly ActivitySource _source = new("Test");
+
+    public void Dispose() => _source.Dispose();
+
+    public IAsyncEnumerable<T> Handle(TQuery query, StreamPipeline<TQuery, T> next, CancellationToken cancellationToken) => next.Invoke(query, cancellationToken).Select(item =>
+    {
+        using var activity = _source.StartActivity("item");
+        return item;
+    });
+}

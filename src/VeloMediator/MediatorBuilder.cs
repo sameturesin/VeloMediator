@@ -96,7 +96,7 @@ public sealed class MediatorBuilder
     public void AddRequest<TRequest, TResponse, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(ServiceLifetime lifetime, Func<HandlerNode<TRequest, TResponse, THandler>> createNode)
         where TRequest : IRequest<TResponse>
         where THandler : class, IRequestHandler<TRequest, TResponse>
-        => Add<TRequest, TResponse, THandler>(lifetime, createNode, static (closer, l) => closer.CloseRequest<TRequest, TResponse>(l));
+        => Add<TRequest, TResponse, THandler>("request", lifetime, createNode, static (closer, l) => closer.CloseRequest<TRequest, TResponse>(l));
 
     /// <summary>Called by generated code.</summary>
     /// <typeparam name="TRequest">The command.</typeparam>
@@ -108,7 +108,7 @@ public sealed class MediatorBuilder
     public void AddCommand<TRequest, TResponse, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(ServiceLifetime lifetime, Func<HandlerNode<TRequest, TResponse, THandler>> createNode)
         where TRequest : ICommand<TResponse>
         where THandler : class, IRequestHandler<TRequest, TResponse>
-        => Add<TRequest, TResponse, THandler>(lifetime, createNode, static (closer, l) => closer.CloseCommand<TRequest, TResponse>(l));
+        => Add<TRequest, TResponse, THandler>("command", lifetime, createNode, static (closer, l) => closer.CloseCommand<TRequest, TResponse>(l));
 
     /// <summary>Called by generated code.</summary>
     /// <typeparam name="TRequest">The query.</typeparam>
@@ -120,7 +120,7 @@ public sealed class MediatorBuilder
     public void AddQuery<TRequest, TResponse, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(ServiceLifetime lifetime, Func<HandlerNode<TRequest, TResponse, THandler>> createNode)
         where TRequest : IQuery<TResponse>
         where THandler : class, IRequestHandler<TRequest, TResponse>
-        => Add<TRequest, TResponse, THandler>(lifetime, createNode, static (closer, l) => closer.CloseQuery<TRequest, TResponse>(l));
+        => Add<TRequest, TResponse, THandler>("query", lifetime, createNode, static (closer, l) => closer.CloseQuery<TRequest, TResponse>(l));
 
     /// <summary>Called by generated code.</summary>
     /// <typeparam name="TQuery">The stream query.</typeparam>
@@ -212,6 +212,7 @@ public sealed class MediatorBuilder
     }
 
     private void Add<TRequest, TResponse, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(
+        string kind,
         ServiceLifetime lifetime,
         Func<HandlerNode<TRequest, TResponse, THandler>> createNode,
         Func<BehaviorCloser, ServiceLifetime, BehaviorNode<TRequest, TResponse>?> close)
@@ -219,7 +220,7 @@ public sealed class MediatorBuilder
         where THandler : class, IRequestHandler<TRequest, TResponse>
     {
         var singleton = lifetime == ServiceLifetime.Singleton;
-        AddMessage(typeof(TRequest), new DispatchEntry<TResponse>(typeof(TRequest), CreatePipeline, [], isRoot: false));
+        AddMessage(typeof(TRequest), new DispatchEntry<TResponse>(typeof(TRequest), kind, CreatePipeline, [], isRoot: false));
         AddHandler(typeof(THandler), lifetime);
         AddCheck(typeof(TResponse).IsValueType || typeof(TRequest).IsValueType, CreateNodes);
 

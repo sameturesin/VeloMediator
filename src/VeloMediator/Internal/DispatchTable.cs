@@ -90,11 +90,14 @@ internal sealed class DispatchTable(IServiceProvider root, MediatorBuilder build
 }
 
 /// <summary>A row of the table: one message type and its pipeline.</summary>
-internal abstract class DispatchEntry(Type message)
+internal abstract class DispatchEntry(Type message, string kind)
 {
     public readonly nint Key = message.TypeHandle.Value;
 
-    protected Type Message => message;
+    public Type Message => message;
+
+    /// <summary>What telemetry calls this kind of message.</summary>
+    public string Kind => kind;
 
     /// <summary>Creates the row for a provider. The rows of the builder are only templates, because a service collection may be built twice.</summary>
     public abstract DispatchEntry Create(BehaviorRegistration[] behaviors, bool isRoot);
@@ -111,7 +114,7 @@ internal abstract class DispatchEntry(Type message)
 }
 
 /// <summary>Sealed, so that the cast from <see cref="DispatchEntry"/> on the hottest path is a single comparison.</summary>
-internal sealed class DispatchEntry<TResponse>(Type request, PipelineFactory<TResponse> build, BehaviorRegistration[] behaviors, bool isRoot) : DispatchEntry(request)
+internal sealed class DispatchEntry<TResponse>(Type request, string kind, PipelineFactory<TResponse> build, BehaviorRegistration[] behaviors, bool isRoot) : DispatchEntry(request, kind)
 {
     private readonly Lock _lock = new();
     private PipelineNode<TResponse>? _first;
@@ -123,7 +126,7 @@ internal sealed class DispatchEntry<TResponse>(Type request, PipelineFactory<TRe
         get => _first ?? Build();
     }
 
-    public override DispatchEntry Create(BehaviorRegistration[] behaviors, bool isRoot) => new DispatchEntry<TResponse>(Message, build, behaviors, isRoot);
+    public override DispatchEntry Create(BehaviorRegistration[] behaviors, bool isRoot) => new DispatchEntry<TResponse>(Message, Kind, build, behaviors, isRoot);
 
     [DebuggerStepThrough, StackTraceHidden]
     public override ValueTask<object?> InvokeObject(IServiceProvider services, object request, CancellationToken cancellationToken)

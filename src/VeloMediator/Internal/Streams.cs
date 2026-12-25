@@ -72,7 +72,7 @@ public abstract class StreamBehaviorNode<TQuery, T, [DynamicallyAccessedMembers(
 
 /// <summary>The row of a stream query.</summary>
 internal sealed class StreamEntry<T>(Type query, Func<IReadOnlyList<BehaviorRegistration>, (StreamNode<T> First, bool AllSingleton)> build, BehaviorRegistration[] behaviors, bool isRoot)
-    : DispatchEntry(query)
+    : DispatchEntry(query, "stream")
 {
     private StreamNode<T>? _first;
 

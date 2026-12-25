@@ -95,7 +95,7 @@ internal delegate Listener<TNotification> ListenerFactory<TNotification>(IReadOn
 
 /// <summary>The row of a notification: all its handlers, and how they run.</summary>
 internal sealed class NotificationEntry<TNotification>(PublishStrategy strategy, List<ListenerFactory<TNotification>> factories, BehaviorRegistration[] behaviors, bool isRoot)
-    : DispatchEntry(typeof(TNotification))
+    : DispatchEntry(typeof(TNotification), "notification")
     where TNotification : INotification
 {
     private Listener<TNotification>[]? _listeners;
@@ -161,7 +161,7 @@ internal sealed class NotificationEntry<TNotification>(PublishStrategy strategy,
             PublishStrategy.Sequential => Publish(services, notification, cancellationToken), // built just now
             PublishStrategy.SequentialContinueOnError => ContinueOnError(listeners, services, notification, cancellationToken),
             PublishStrategy.Parallel => Parallel(listeners, services, notification, cancellationToken),
-            _ => services.GetRequiredService<BackgroundQueue>().Enqueue(new Work(listeners, notification), cancellationToken),
+            _ => services.GetRequiredService<BackgroundQueue>().Enqueue(new Work(this, listeners, notification, Telemetry.CurrentContext), cancellationToken),
         };
     }
 
@@ -232,7 +232,7 @@ internal sealed class NotificationEntry<TNotification>(PublishStrategy strategy,
         return listeners;
     }
 
-    private sealed class Work(Listener<TNotification>[] listeners, TNotification notification) : BackgroundWork
+    private sealed class Work(DispatchEntry entry, Listener<TNotification>[] listeners, TNotification notification, ActivityContext publisher) : BackgroundWork
     {
         public override async Task Run(IServiceProvider root, Action<Exception, Type, Type> onError, CancellationToken cancellationToken)
         {
@@ -241,7 +241,14 @@ internal sealed class NotificationEntry<TNotification>(PublishStrategy strategy,
                 try
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    await InScope(listener, root, notification, cancellationToken).ConfigureAwait(false);
+                    if (Telemetry.IsOn)
+                    {
+                        await Telemetry.Trace("Handle", entry, () => new(InScope(listener, root, notification, cancellationToken)), cancellationToken, publisher).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await InScope(listener, root, notification, cancellationToken).ConfigureAwait(false);
+                    }
                 }
 #pragma warning disable CA1031 // Nobody waits for this work, so any exception must end here. It is logged.
                 catch (Exception e)
