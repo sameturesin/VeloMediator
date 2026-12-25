@@ -8,6 +8,7 @@
     <PackageTags>mediator template dotnet-new cqrs velomediator dotnet</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/sameturesin/VeloMediator</PackageProjectUrl>
+    <PackageIcon>icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <IncludeContentInPack>true</IncludeContentInPack>
     <IncludeBuildOutput>false</IncludeBuildOutput>
@@ -20,5 +21,7 @@
   <ItemGroup>
     <Content Include="content/**" Pack="true" PackagePath="content" />
     <None Include="README.md" Pack="true" PackagePath="" />
+    <None Include="../build/icon.png" Pack="true" PackagePath="" />
+    <PackageReference Include="Microsoft.Sbom.Targets" PrivateAssets="all" Condition="'$(GenerateSBOM)' == 'true'" />
   </ItemGroup>
 </Project>

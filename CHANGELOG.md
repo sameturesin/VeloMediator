@@ -1,0 +1,20 @@
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## Unreleased
+
+The first preview. Everything is new:
+
+### Added
+- Commands, queries and requests with handlers found at compile time; modules for solutions with several projects
+- Pipeline behaviors for requests, notifications and streams, selected by their constraints
+- Notifications with four strategies: sequential, continue on error, parallel, background
+- Streams
+- Failures without exceptions for your own result type
+- Diagnostics VMED001 to VMED024 in English and Turkish, with code fixes for three of them
+- Traces and metrics under the name `VeloMediator`
+- Opt-in interceptors for `Send` and `Publish`
+- Opt-in message map as Markdown and JSON
+- `VeloMediator.Testing`: fake mediator, message recorder, scope helpers
+- `VeloMediator.Templates`: `velo-module`, `velo-command`, `velo-query`, `velo-notification`

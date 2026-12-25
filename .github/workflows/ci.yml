@@ -71,6 +71,6 @@ jobs:
           dotnet restore VeloMediator.slnx
           dotnet list VeloMediator.slnx package --vulnerable --include-transitive | tee vulnerable.txt
           ! grep -q 'has the following vulnerable packages' vulnerable.txt
-      - run: dotnet pack VeloMediator.slnx -c Release -o "$RUNNER_TEMP/feed"
+      - run: dotnet pack VeloMediator.slnx -c Release -p:GenerateSBOM=true -o "$RUNNER_TEMP/feed"
       - name: Build and run the sample from the packages with SDK 10.0.100
         run: ./build/check-package.sh "$RUNNER_TEMP/feed" 10.0.100

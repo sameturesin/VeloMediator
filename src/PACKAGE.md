@@ -1,0 +1,45 @@
+# VeloMediator
+
+A mediator for .NET that finds your handlers at compile time. Commands and queries are part of the type system, mistakes are build errors, and there is no reflection-based dispatch. Works with native AOT and trimming.
+
+```csharp
+using VeloMediator;
+
+builder.Services.AddMediator(m => m
+    .AddModule<ShopModule>()
+    .AddBehavior(typeof(LoggingBehavior<,>)));
+
+app.MapGet("/orders/{id:int}", (int id, ISender sender, CancellationToken ct) => sender.Send(new GetOrder(id), ct));
+
+[MediatorModule]
+public sealed partial class ShopModule; // one for each project with handlers; the generator writes the rest
+
+public sealed record GetOrder(int Id) : IQuery<Order?>;
+
+internal sealed class GetOrderHandler(ShopDbContext db) : IRequestHandler<GetOrder, Order?>
+{
+    public async ValueTask<Order?> Handle(GetOrder request, CancellationToken cancellationToken) =>
+        await db.Orders.FindAsync([request.Id], cancellationToken);
+}
+```
+
+- Commands, queries, streams, and notifications with four strategies: sequential, continue on error, parallel, background
+- Pipeline behaviors chosen by their constraints, so a transaction behavior can run for commands only
+- Failures without exceptions for your own result type
+- Modules for solutions with several projects; handlers stay `internal`
+- Traces and metrics for OpenTelemetry, without the content of messages
+
+| Package | Use it for |
+|---|---|
+| `VeloMediator` | The application, and every project with handlers |
+| `VeloMediator.Abstractions` | Projects that only contain messages |
+| `VeloMediator.Testing` | A fake mediator and a message recorder for tests |
+| `VeloMediator.Templates` | `dotnet new velo-command` and others |
+
+[Getting started](https://github.com/sameturesin/VeloMediator/blob/main/docs/guide/getting-started.md) ·
+[Guide](https://github.com/sameturesin/VeloMediator/blob/main/docs/guide/README.md) ·
+[Türkçe](https://github.com/sameturesin/VeloMediator/blob/main/docs/tr/README.md) ·
+[Benchmarks](https://github.com/sameturesin/VeloMediator#benchmarks) ·
+[Coming from MediatR](https://github.com/sameturesin/VeloMediator/blob/main/docs/guide/migrating-from-mediatr.md)
+
+Apache-2.0. Not affiliated with or endorsed by MediatR, Lucky Penny Software or the Mediator project.

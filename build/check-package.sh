@@ -49,6 +49,18 @@ dotnet build
 mkdir module && cp nuget.config global.json module && sed '/OutputType/s#<OutputType>Exe</OutputType>##' PackageCheck.csproj >module/Module.csproj
 (cd module && dotnet new velo-module -n ShippingModule && dotnet build)
 rm -r module
+# The first program of the guide must work as it is printed there.
+mkdir web && cp nuget.config global.json web
+sed 's#Microsoft.NET.Sdk"#Microsoft.NET.Sdk.Web"#; /OutputType/s#<OutputType>Exe</OutputType>##; /Extensions.DependencyInjection/d' PackageCheck.csproj >web/Web.csproj
+awk '/^```csharp/{on=1;next} /^```/{if(on)exit} on' "$root/docs/guide/getting-started.md" >web/Program.cs
+(
+  cd web && dotnet build
+  ASPNETCORE_URLS=http://127.0.0.1:5188 dotnet bin/Debug/net10.0/Web.dll & server=$!
+  trap 'kill $server' EXIT
+  created=$(curl -s --retry 20 --retry-connrefused --retry-delay 1 -X POST http://127.0.0.1:5188/orders -H 'Content-Type: application/json' -d '{"product":"keyboard"}')
+  [ "$created" = 1 ] && [ "$(curl -s http://127.0.0.1:5188/orders/1)" = keyboard ] && echo "The first program of the guide works"
+)
+rm -r web
 # The analyzer must be in the package too.
 echo 'public sealed record Lost : VeloMediator.IQuery<int>;' >Lost.cs
 if output=$(dotnet build 2>&1); then echo "VMED001 was not reported"; exit 1; fi
