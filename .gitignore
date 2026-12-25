@@ -1,0 +1,9 @@
+bin/
+obj/
+artifacts/
+BenchmarkDotNet.Artifacts/
+TestResults/
+StrykerOutput/
+*.user
+.vs/
+.idea/

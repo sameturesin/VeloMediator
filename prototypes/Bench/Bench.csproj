@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>Bench</AssemblyName><ServerGarbageCollection>false</ServerGarbageCollection></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Core.csproj" />
+    <ProjectReference Include="../Generator/Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../MediatorSingleton/MediatorSingleton.csproj" />
+    <ProjectReference Include="../MediatorScoped/MediatorScoped.csproj" />
+    <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+    <!-- 12.5.0 only: the last Apache-2.0 release. -->
+    <PackageReference Include="MediatR" Version="[12.5.0]" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
+  </ItemGroup>
+</Project>
