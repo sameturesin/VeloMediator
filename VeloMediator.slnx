@@ -10,5 +10,10 @@
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/CoreSample/CoreSample.csproj" />
+    <Project Path="samples/ModularSample/App/App.csproj" />
+    <Project Path="samples/ModularSample/Billing/Billing.csproj" />
+    <Project Path="samples/ModularSample/Catalog/Catalog.csproj" />
+    <Project Path="samples/ModularSample/Orders/Orders.csproj" />
+    <Project Path="samples/ModularSample/Kernel/Kernel.csproj" />
   </Folder>
 </Solution>

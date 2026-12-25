@@ -11,5 +11,16 @@
 | [VMED007](VMED007.md) | Error | Project has several modules |
 | [VMED008](VMED008.md) | Error | Behavior must be a typeof literal |
 | [VMED009](VMED009.md) | Error | Behavior has an unsupported shape |
+| [VMED010](VMED010.md) | Warning | Handlers without a module |
+| [VMED011](VMED011.md) | Warning | Module is not added |
+| [VMED012](VMED012.md) | Warning | Behavior applies to no request |
+| [VMED013](VMED013.md) | Error | Sent object is not a request |
+| [VMED014](VMED014.md) | Error | Singleton uses a scoped service |
+| [VMED015](VMED015.md) | Warning | Handler sends another request |
+| [VMED016](VMED016.md) | Warning | Requests send each other in a circle |
+| [VMED017](VMED017.md) | Warning | Cancellation token is not passed on |
+| [VMED018](VMED018.md) | Warning | Query changes data |
+| [VMED019](VMED019.md) | Info | Request is never sent |
+| [VMED020](VMED020.md) | Error | Behavior cannot reach an internal request |
 
 Messages appear in Turkish when the build tools run in Turkish.

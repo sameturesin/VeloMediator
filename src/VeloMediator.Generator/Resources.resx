@@ -19,7 +19,29 @@
   <data name="VMED007_Title" xml:space="preserve"><value>Project has several modules</value></data>
   <data name="VMED007_Message" xml:space="preserve"><value>Module '{0}' is not needed: '{1}' already registers all handlers of this project</value></data>
   <data name="VMED008_Title" xml:space="preserve"><value>Behavior must be a typeof literal</value></data>
-  <data name="VMED008_Message" xml:space="preserve"><value>Pass an open generic typeof literal to AddBehavior, for example typeof(LoggingBehavior&lt;,&gt;). The generator cannot see any other value.</value></data>
+  <data name="VMED008_Message" xml:space="preserve"><value>Pass a typeof literal to AddBehavior, for example typeof(LoggingBehavior&lt;,&gt;). The generator cannot see any other value.</value></data>
   <data name="VMED009_Title" xml:space="preserve"><value>Behavior has an unsupported shape</value></data>
-  <data name="VMED009_Message" xml:space="preserve"><value>Behavior '{0}' must be a non-abstract class with exactly two type parameters, TRequest and TResponse, that implements IPipelineBehavior&lt;TRequest, TResponse&gt;, and it must be at least internal</value></data>
+  <data name="VMED009_Message" xml:space="preserve"><value>Behavior '{0}' must be a non-abstract class, at least internal, that implements IPipelineBehavior&lt;TRequest, TResponse&gt; once and whose type parameters all appear in it</value></data>
+  <data name="VMED010_Title" xml:space="preserve"><value>Handlers without a module</value></data>
+  <data name="VMED010_Message" xml:space="preserve"><value>Handler '{0}' is never registered, because this project has no module. Add a partial class with [MediatorModule].</value></data>
+  <data name="VMED011_Title" xml:space="preserve"><value>Module is not added</value></data>
+  <data name="VMED011_Message" xml:space="preserve"><value>Module '{0}' is available but not added. Call AddModule&lt;{0}&gt;(), or its requests have no handler.</value></data>
+  <data name="VMED012_Title" xml:space="preserve"><value>Behavior applies to no request</value></data>
+  <data name="VMED012_Message" xml:space="preserve"><value>Behavior '{0}' applies to none of the requests. Check its constraints.</value></data>
+  <data name="VMED013_Title" xml:space="preserve"><value>Sent object is not a request</value></data>
+  <data name="VMED013_Message" xml:space="preserve"><value>'{0}' is not a request, so sending it always throws. Implement ICommand&lt;TResponse&gt; or IQuery&lt;TResponse&gt;.</value></data>
+  <data name="VMED014_Title" xml:space="preserve"><value>Singleton uses a scoped service</value></data>
+  <data name="VMED014_Message" xml:space="preserve"><value>'{0}' is a singleton but takes the scoped service '{1}'. It would keep one instance for the whole life of the application.</value></data>
+  <data name="VMED015_Title" xml:space="preserve"><value>Handler sends another request</value></data>
+  <data name="VMED015_Message" xml:space="preserve"><value>A handler sends '{0}'. Move the shared logic to a class that both handlers use.</value></data>
+  <data name="VMED016_Title" xml:space="preserve"><value>Requests send each other in a circle</value></data>
+  <data name="VMED016_Message" xml:space="preserve"><value>Sending '{0}' leads back to itself: {1}</value></data>
+  <data name="VMED017_Title" xml:space="preserve"><value>Cancellation token is not passed on</value></data>
+  <data name="VMED017_Message" xml:space="preserve"><value>'{0}' can be cancelled, but the token is not passed on</value></data>
+  <data name="VMED018_Title" xml:space="preserve"><value>Query changes data</value></data>
+  <data name="VMED018_Message" xml:space="preserve"><value>The handler of query '{0}' calls '{1}'. A query must not change data; make it a command.</value></data>
+  <data name="VMED019_Title" xml:space="preserve"><value>Request is never sent</value></data>
+  <data name="VMED019_Message" xml:space="preserve"><value>Request '{0}' is never sent in this project</value></data>
+  <data name="VMED020_Title" xml:space="preserve"><value>Behavior cannot reach an internal request</value></data>
+  <data name="VMED020_Message" xml:space="preserve"><value>Behavior '{0}' applies to '{1}', which is internal to its project. Add [ModuleBehavior(typeof({2}))] to module '{3}'.</value></data>
 </root>

@@ -52,23 +52,28 @@ public sealed class MediatorGenerator : IIncrementalGenerator
             .ForAttributeWithMetadataName(
                 Discovery.ModuleAttribute,
                 static (node, _) => node is ClassDeclarationSyntax,
-                static (c, _) => c.TargetSymbol is INamedTypeSymbol type && Discovery.IsValidModule(type)
+                static (c, ct) => c.TargetSymbol is INamedTypeSymbol type && Discovery.IsValidModule(type)
                     ? new ModuleModel(
                         type.ContainingNamespace.IsGlobalNamespace ? "" : type.ContainingNamespace.ToDisplayString(NamespaceFormat),
-                        type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat))
+                        type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
+                        new(Discovery.ModuleBehaviors(type).Select(b => ReadBehavior(c.SemanticModel.Compilation, b.Behavior, ct)).OfType<BehaviorModel>()))
                     : null)
-            .Collect();
+            .Collect()
+            // More than one module is reported by the analyzer. Generating the first keeps other errors readable.
+            .Select(static (models, _) => models.OfType<ModuleModel>().OrderBy(static m => m.Namespace + "." + m.Name, System.StringComparer.Ordinal).FirstOrDefault())
+            .WithTrackingName("Module");
 
         var behaviors = context.SyntaxProvider
             .CreateSyntaxProvider(
                 static (node, _) => Discovery.LooksLikeAddBehavior(node),
-                static (c, ct) => ReadBehavior(c, ct))
+                static (c, ct) => Discovery.TryReadAddBehavior(c.Node, c.SemanticModel, ct, out var behavior, out _) ? ReadBehavior(c.SemanticModel.Compilation, behavior, ct) : null)
             .Collect()
+            .Combine(modules)
             .Select(static (models, _) => new EquatableArray<BehaviorModel>(
-                models.OfType<BehaviorModel>().GroupBy(static b => b.OpenType).Select(static g => g.First()).OrderBy(static b => b.OpenType, System.StringComparer.Ordinal)))
+                models.Left.OfType<BehaviorModel>().Concat(models.Right is null ? [] : models.Right.Behaviors).GroupBy(static b => b.OpenType).Select(static g => g.First()).OrderBy(static b => b.OpenType, System.StringComparer.Ordinal)))
             .WithTrackingName("Behaviors");
 
-        context.RegisterSourceOutput(modules.Combine(handlers), static (c, model) => EmitModule(c, model.Left, model.Right));
+        context.RegisterSourceOutput(modules.Select(static (m, _) => m is null ? null : m with { Behaviors = default }).Combine(handlers), static (c, model) => EmitModule(c, model.Left, model.Right));
         context.RegisterSourceOutput(behaviors, static (c, model) => EmitBehaviors(c, model));
     }
 
@@ -91,50 +96,76 @@ public sealed class MediatorGenerator : IIncrementalGenerator
                     i.TypeArguments[1].ToDisplayString(TypeFormat),
                     type.ToDisplayString(TypeFormat),
                     Discovery.KindOf(i.TypeArguments[0]),
-                    lifetime)),
+                    lifetime,
+                    i.TypeArguments[1].AllInterfaces.Any(f => Discovery.Is(f, "IFailureResult`1") && SymbolEqualityComparer.Default.Equals(f.TypeArguments[0], i.TypeArguments[1])))),
         ];
     }
 
-    private static BehaviorModel? ReadBehavior(GeneratorSyntaxContext context, CancellationToken cancellationToken)
+    private static BehaviorModel? ReadBehavior(Compilation compilation, INamedTypeSymbol? behavior, CancellationToken cancellationToken)
     {
-        if (!Discovery.TryReadAddBehavior(context.Node, context.SemanticModel, cancellationToken, out var behavior, out _)
-            || behavior is null || !Discovery.HasSupportedShape(behavior) || !Discovery.IsVisibleInAssembly(behavior))
+        if (behavior is null || !Discovery.HasSupportedShape(behavior) || !Discovery.IsAccessible(compilation, behavior))
         {
             return null;
         }
 
+        var shape = Discovery.BehaviorInterface(behavior)!;
         var kind = Discovery.GenericMethodKind(behavior);
-        var compilation = context.SemanticModel.Compilation;
-        IEnumerable<BehaviorDecision> decisions = kind is not null
-            ? []
-            : Discovery.AllTypes(compilation.Assembly.GlobalNamespace, cancellationToken)
-                .Where(Discovery.IsUsableHandler)
-                .SelectMany(Discovery.HandlerInterfaces)
-                .Select(i => (Request: i.TypeArguments[0], Response: i.TypeArguments[1]))
-                .Where(static m => Discovery.IsVisibleInAssembly(m.Request) && Discovery.IsVisibleInAssembly(m.Response))
-                .Select(m => new BehaviorDecision(
-                    m.Request.ToDisplayString(TypeFormat),
-                    m.Response.ToDisplayString(TypeFormat),
-                    Discovery.SatisfiesConstraints(compilation, behavior, m.Request, m.Response)))
-                .Distinct()
-                .OrderBy(static d => d.Request, System.StringComparer.Ordinal);
         return new(
-            behavior.ConstructUnboundGenericType().ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            (behavior.IsGenericType ? behavior.ConstructUnboundGenericType() : behavior).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             behavior.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.WithGenericsOptions(SymbolDisplayGenericsOptions.None)),
-            kind,
+            TypeList(behavior.TypeParameters),
+            shape.TypeArguments[0].ToDisplayString(TypeFormat),
+            shape.TypeArguments[1].ToDisplayString(TypeFormat),
             Constraints(behavior),
             !behavior.GetMembers("Handle").OfType<IMethodSymbol>().Any(static m => m is { DeclaredAccessibility: Accessibility.Public, IsStatic: false, Parameters.Length: 3 }),
-            new(decisions));
+            kind,
+            new(kind is null ? Decide(compilation, behavior, cancellationToken).Distinct().OrderBy(static d => d.Test, System.StringComparer.Ordinal) : []));
     }
 
-    /// <summary>Repeats the constraints of the behavior with the type parameter names of the generated class.</summary>
+    /// <summary>Matches a behavior with every request that this project and its referenced modules handle.</summary>
+    private static IEnumerable<BehaviorDecision> Decide(Compilation compilation, INamedTypeSymbol behavior, CancellationToken cancellationToken)
+    {
+        foreach (var own in Discovery.OwnRequests(compilation, cancellationToken))
+        {
+            yield return Decision(own, $"request == typeof({own.Request.ToDisplayString(TypeFormat)})");
+        }
+
+        foreach (var module in Discovery.ReferencedModules(compilation, cancellationToken))
+        {
+            foreach (var handled in module.Requests)
+            {
+                if (Discovery.IsAccessible(compilation, handled.Request) && Discovery.IsAccessible(compilation, handled.Response))
+                {
+                    yield return Decision(handled, $"request == typeof({handled.Request.ToDisplayString(TypeFormat)})");
+                }
+                else if (Discovery.Match(compilation, behavior, handled.Request, handled.Response) is null && Discovery.IsAccessible(compilation, module.Module))
+                {
+                    // The constraints exclude an internal request. Its name is enough to say so. When they include it, the module
+                    // itself must declare the behavior; the analyzer reports a missing declaration.
+                    var name = SymbolDisplay.FormatLiteral(MetadataName(handled.Request), quote: true);
+                    yield return new($"request.FullName == {name} && request.Assembly == typeof({module.Module.ToDisplayString(TypeFormat)}).Assembly", null);
+                }
+            }
+        }
+
+        BehaviorDecision Decision(HandledRequest handled, string test)
+            => new(test, Discovery.Match(compilation, behavior, handled.Request, handled.Response) is { } arguments ? TypeList(arguments) : null);
+    }
+
+    private static string TypeList(IReadOnlyCollection<ITypeSymbol> types) => types.Count == 0 ? "" : $"<{string.Join(", ", types.Select(static t => t.ToDisplayString(TypeFormat)))}>";
+
+    /// <summary>The name as reflection shows it. Handled requests are never generic.</summary>
+    private static string MetadataName(ITypeSymbol type)
+        => type.ContainingType is { } outer ? MetadataName(outer) + "+" + type.MetadataName
+            : type.ContainingNamespace.IsGlobalNamespace ? type.MetadataName
+            : type.ContainingNamespace.ToDisplayString() + "." + type.MetadataName;
+
+    /// <summary>Repeats the constraints of the behavior.</summary>
     private static string Constraints(INamedTypeSymbol behavior)
     {
         var result = new StringBuilder();
-        string[] names = ["TRequest", "TResponse"];
-        for (var i = 0; i < 2; i++)
+        foreach (var p in behavior.TypeParameters)
         {
-            var p = behavior.TypeParameters[i];
             var clauses = new List<string>();
             if (p.HasUnmanagedTypeConstraint)
             {
@@ -153,12 +184,7 @@ public sealed class MediatorGenerator : IIncrementalGenerator
                 clauses.Add("notnull");
             }
 
-            clauses.AddRange(p.ConstraintTypes.Select(Name));
-            if (i == 0)
-            {
-                clauses.Add("global::VeloMediator.IRequest<TResponse>");
-            }
-
+            clauses.AddRange(p.ConstraintTypes.Select(static t => t.ToDisplayString(TypeFormat)));
             if (p.HasConstructorConstraint)
             {
                 clauses.Add("new()");
@@ -166,27 +192,29 @@ public sealed class MediatorGenerator : IIncrementalGenerator
 
             if (clauses.Count > 0)
             {
-                result.Append("\n    where ").Append(names[i]).Append(" : ").Append(string.Join(", ", clauses.Distinct()));
+                result.Append("\n    where ").Append(p.ToDisplayString(TypeFormat)).Append(" : ").Append(string.Join(", ", clauses));
             }
         }
 
         return result.ToString();
-
-        // The behavior may name its parameters differently, so they are replaced part by part.
-        string Name(ITypeSymbol type) => string.Concat(type.ToDisplayParts(TypeFormat).Select(part =>
-            part.Symbol is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Type } parameter ? names[parameter.Ordinal] : part.ToString()));
     }
 
-    private static void EmitModule(SourceProductionContext context, ImmutableArray<ModuleModel?> modules, EquatableArray<HandlerModel> handlers)
+    private static void EmitModule(SourceProductionContext context, ModuleModel? module, EquatableArray<HandlerModel> handlers)
     {
-        // More than one module, or two handlers for one request, is reported by the analyzer. Generating the first keeps other errors readable.
-        if (modules.OfType<ModuleModel>().OrderBy(static m => m.Namespace + "." + m.Name, System.StringComparer.Ordinal).FirstOrDefault() is not { } module)
+        if (module is null)
         {
             return;
         }
 
+        // Two handlers for one request are reported by the analyzer.
         var unique = handlers.Items.GroupBy(static h => h.Request).Select(static g => g.First()).ToArray();
         var source = new StringBuilder(Header);
+        source.Append($"\n[assembly: global::VeloMediator.MediatorManifest(typeof(global::{(module.Namespace.Length > 0 ? module.Namespace + "." : "")}{module.Name}))]\n");
+        foreach (var h in unique)
+        {
+            source.Append($"[assembly: global::VeloMediator.MediatorHandler(typeof({h.Request}), typeof({h.Handler}))]\n");
+        }
+
         if (module.Namespace.Length > 0)
         {
             source.Append("\nnamespace ").Append(module.Namespace).Append(";\n");
@@ -222,9 +250,14 @@ public sealed class MediatorGenerator : IIncrementalGenerator
                     {{Hidden}}
                     public override global::System.Threading.Tasks.ValueTask<{{h.Response}}> InvokeRequest(global::System.IServiceProvider services, global::VeloMediator.IRequest<{{h.Response}}> request, global::System.Threading.CancellationToken cancellationToken)
                         => ((global::VeloMediator.IRequestHandler<{{h.Request}}, {{h.Response}}>)Resolve(services)).Handle(({{h.Request}})request, cancellationToken);
-                }
 
                 """);
+            if (h.CanFail)
+            {
+                source.Append($"\n    public override {h.Response} Fail(global::VeloMediator.Failure failure) => CreateFailure<{h.Response}>(failure);\n");
+            }
+
+            source.Append("}\n");
         }
 
         context.AddSource("VeloMediator.Module.g.cs", source.ToString());
@@ -256,14 +289,13 @@ public sealed class MediatorGenerator : IIncrementalGenerator
         for (var i = 0; i < behaviors.Items.Length; i++)
         {
             var b = behaviors.Items[i];
-            var behavior = $"{b.Name}<TRequest, TResponse>";
-            var target = b.CallThroughInterface ? "((global::VeloMediator.IPipelineBehavior<TRequest, TResponse>)Resolve(services))" : "Resolve(services)";
+            var target = b.CallThroughInterface ? $"((global::VeloMediator.IPipelineBehavior<{b.Request}, {b.Response}>)Resolve(services))" : "Resolve(services)";
             source.Append('\n').Append(ClassAttributes).Append($$"""
-                file sealed class Node{{i}}<TRequest, TResponse>(global::Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime)
-                    : global::VeloMediator.Internal.BehaviorNode<TRequest, TResponse, {{behavior}}>(lifetime){{b.Constraints}}
+                file sealed class Node{{i}}{{b.Parameters}}(global::Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime)
+                    : global::VeloMediator.Internal.BehaviorNode<{{b.Request}}, {{b.Response}}, {{b.Name}}{{b.Parameters}}>(lifetime){{b.Constraints}}
                 {
                     {{Hidden}}
-                    public override global::System.Threading.Tasks.ValueTask<TResponse> Invoke(global::System.IServiceProvider services, TRequest request, global::System.Threading.CancellationToken cancellationToken)
+                    public override global::System.Threading.Tasks.ValueTask<{{b.Response}}> Invoke(global::System.IServiceProvider services, {{b.Request}} request, global::System.Threading.CancellationToken cancellationToken)
                         => {{target}}.Handle(request, Next(services), cancellationToken);
                 }
 
@@ -293,9 +325,9 @@ public sealed class MediatorGenerator : IIncrementalGenerator
                 """);
             foreach (var d in b.Decisions)
             {
-                source.Append(d.Applies
-                    ? $"        if (request == typeof({d.Request})) {{ node = new Node{i}<{d.Request}, {d.Response}>(lifetime); return true; }}\n"
-                    : $"        if (request == typeof({d.Request})) return true; // Excluded by the constraints.\n");
+                source.Append(d.Arguments is not null
+                    ? $"        if ({d.Test}) {{ node = new Node{i}{d.Arguments}(lifetime); return true; }}\n"
+                    : $"        if ({d.Test}) return true; // Excluded by the constraints.\n");
             }
 
             source.Append("        return false;\n    }\n}\n");

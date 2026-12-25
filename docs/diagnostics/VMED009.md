@@ -1,16 +1,18 @@
 # VMED009: Behavior has an unsupported shape
 
-The generator closes a behavior over each request and its response, in that order.
+For each request, the generator works out the type arguments of the behavior from the request and its response. That needs one interface that mentions every type parameter.
 
 ```csharp
-public sealed class Logging<TRequest> : IPipelineBehavior<TRequest, Result> /* ... */; // VMED009
+public sealed class Logging<TRequest, TResponse, TLogger> : IPipelineBehavior<TRequest, TResponse> /* ... */; // VMED009: what is TLogger?
 ```
 
 ## How to fix it
 
-Use two type parameters. Limit the behavior with constraints instead.
+These shapes work:
 
 ```csharp
-public sealed class Logging<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : ICommand<TResponse> { /* ... */ }
+class Logging<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>              // every request
+class Mapping<TRequest, TValue> : IPipelineBehavior<TRequest, Result<TValue>>            // responses of one form
+class NoResponse<TRequest> : IPipelineBehavior<TRequest, Unit>                           // one response
+class PlaceOrderCheck : IPipelineBehavior<PlaceOrder, int>                               // one request: typeof(PlaceOrderCheck)
 ```

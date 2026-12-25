@@ -27,6 +27,12 @@ public abstract class PipelineNode<TResponse> : PipelineNode
     /// <returns>The response.</returns>
     public abstract ValueTask<TResponse> InvokeRequest(IServiceProvider services, IRequest<TResponse> request, CancellationToken cancellationToken);
 
+    /// <summary>Creates a failed response.</summary>
+    /// <param name="failure">Why the request failed.</param>
+    /// <returns>The response.</returns>
+    /// <exception cref="RequestFailedException">The response type has no form for a failure.</exception>
+    public virtual TResponse Fail(Failure failure) => throw new RequestFailedException(failure);
+
     /// <inheritdoc />
     [DebuggerStepThrough, StackTraceHidden]
     public sealed override async ValueTask<object?> InvokeObject(IServiceProvider services, object request, CancellationToken cancellationToken)

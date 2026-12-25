@@ -18,7 +18,16 @@ public abstract class BehaviorNode<TRequest, TResponse> : PipelineNode<TRequest,
 
     internal ServiceLifetime Lifetime { get; }
 
+    /// <summary>
+    /// The container refuses to close an open generic over a value type when dynamic code is unavailable (native AOT), so such a closed
+    /// type needs its own registration. All others use the open one (ADR 0002).
+    /// </summary>
+    internal abstract bool NeedsClosedRegistration { get; }
+
     internal abstract void Register(IServiceCollection services);
+
+    /// <inheritdoc />
+    public sealed override TResponse Fail(Failure failure) => NextNode.Fail(failure);
 
     /// <summary>The steps after this one.</summary>
     /// <param name="services">The provider of the current scope.</param>
@@ -43,6 +52,8 @@ public abstract class BehaviorNode<TRequest, TResponse, [DynamicallyAccessedMemb
 {
     // Nodes belong to one provider. Only a singleton behavior is kept, and only after it was constructed successfully.
     private TBehavior? _singleton;
+
+    internal override bool NeedsClosedRegistration => Array.Exists(typeof(TBehavior).GenericTypeArguments, static t => t.IsValueType);
 
     internal override void Register(IServiceCollection services) => services.Add(new ServiceDescriptor(typeof(TBehavior), typeof(TBehavior), Lifetime));
 

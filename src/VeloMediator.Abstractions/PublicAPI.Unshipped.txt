@@ -1,8 +1,42 @@
 #nullable enable
+VeloMediator.Failure
+VeloMediator.Failure.<Clone>$() -> VeloMediator.Failure!
+VeloMediator.Failure.Code.get -> string!
+VeloMediator.Failure.Code.init -> void
+VeloMediator.Failure.Deconstruct(out VeloMediator.FailureKind Kind, out string! Code, out string! Message, out System.Collections.Generic.IReadOnlyList<VeloMediator.FailureDetail!>? Details) -> void
+VeloMediator.Failure.Details.get -> System.Collections.Generic.IReadOnlyList<VeloMediator.FailureDetail!>?
+VeloMediator.Failure.Details.init -> void
+VeloMediator.Failure.Equals(VeloMediator.Failure? other) -> bool
+VeloMediator.Failure.Failure(VeloMediator.FailureKind Kind, string! Code, string! Message, System.Collections.Generic.IReadOnlyList<VeloMediator.FailureDetail!>? Details = null) -> void
+VeloMediator.Failure.Kind.get -> VeloMediator.FailureKind
+VeloMediator.Failure.Kind.init -> void
+VeloMediator.Failure.Message.get -> string!
+VeloMediator.Failure.Message.init -> void
+VeloMediator.FailureDetail
+VeloMediator.FailureDetail.<Clone>$() -> VeloMediator.FailureDetail!
+VeloMediator.FailureDetail.Code.get -> string!
+VeloMediator.FailureDetail.Code.init -> void
+VeloMediator.FailureDetail.Deconstruct(out string? Member, out string! Code, out string! Message) -> void
+VeloMediator.FailureDetail.Equals(VeloMediator.FailureDetail? other) -> bool
+VeloMediator.FailureDetail.FailureDetail(string? Member, string! Code, string! Message) -> void
+VeloMediator.FailureDetail.Member.get -> string?
+VeloMediator.FailureDetail.Member.init -> void
+VeloMediator.FailureDetail.Message.get -> string!
+VeloMediator.FailureDetail.Message.init -> void
+VeloMediator.FailureKind
+VeloMediator.FailureKind.Conflict = 5 -> VeloMediator.FailureKind
+VeloMediator.FailureKind.Forbidden = 3 -> VeloMediator.FailureKind
+VeloMediator.FailureKind.NotFound = 4 -> VeloMediator.FailureKind
+VeloMediator.FailureKind.Unauthorized = 2 -> VeloMediator.FailureKind
+VeloMediator.FailureKind.Unavailable = 6 -> VeloMediator.FailureKind
+VeloMediator.FailureKind.Unexpected = 0 -> VeloMediator.FailureKind
+VeloMediator.FailureKind.Validation = 1 -> VeloMediator.FailureKind
 VeloMediator.HandlerLifetimeAttribute
 VeloMediator.HandlerLifetimeAttribute.HandlerLifetimeAttribute(VeloMediator.Lifetime lifetime) -> void
 VeloMediator.HandlerLifetimeAttribute.Lifetime.get -> VeloMediator.Lifetime
 VeloMediator.ICommand<TResponse>
+VeloMediator.IFailureResult<TSelf>
+VeloMediator.IFailureResult<TSelf>.FromFailure(VeloMediator.Failure! failure) -> TSelf
 VeloMediator.IPipelineBehavior<TRequest, TResponse>
 VeloMediator.IPipelineBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 VeloMediator.IQuery<TResponse>
@@ -22,7 +56,14 @@ VeloMediator.PipelineNode<TRequest, TResponse>
 VeloMediator.PipelineNode<TRequest, TResponse>.PipelineNode() -> void
 VeloMediator.PipelineNode<TResponse>
 VeloMediator.PipelineNode<TResponse>.PipelineNode() -> void
+VeloMediator.RequestFailedException
+VeloMediator.RequestFailedException.Failure.get -> VeloMediator.Failure!
+VeloMediator.RequestFailedException.RequestFailedException() -> void
+VeloMediator.RequestFailedException.RequestFailedException(VeloMediator.Failure! failure) -> void
+VeloMediator.RequestFailedException.RequestFailedException(string! message) -> void
+VeloMediator.RequestFailedException.RequestFailedException(string! message, System.Exception! innerException) -> void
 VeloMediator.RequestPipeline<TRequest, TResponse>
+VeloMediator.RequestPipeline<TRequest, TResponse>.Fail(VeloMediator.Failure! failure) -> TResponse
 VeloMediator.RequestPipeline<TRequest, TResponse>.Invoke(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 VeloMediator.RequestPipeline<TRequest, TResponse>.RequestPipeline() -> void
 VeloMediator.RequestPipeline<TRequest, TResponse>.RequestPipeline(VeloMediator.PipelineNode<TRequest, TResponse>! node, System.IServiceProvider! services) -> void
@@ -32,12 +73,23 @@ VeloMediator.Unit.Unit() -> void
 abstract VeloMediator.PipelineNode.InvokeObject(System.IServiceProvider! services, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<object?>
 abstract VeloMediator.PipelineNode<TRequest, TResponse>.Invoke(System.IServiceProvider! services, TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 abstract VeloMediator.PipelineNode<TResponse>.InvokeRequest(System.IServiceProvider! services, VeloMediator.IRequest<TResponse>! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+override VeloMediator.Failure.Equals(object? obj) -> bool
+override VeloMediator.Failure.GetHashCode() -> int
+override VeloMediator.Failure.ToString() -> string!
+override VeloMediator.FailureDetail.Equals(object? obj) -> bool
+override VeloMediator.FailureDetail.GetHashCode() -> int
+override VeloMediator.FailureDetail.ToString() -> string!
 override VeloMediator.PipelineNode<TRequest, TResponse>.InvokeRequest(System.IServiceProvider! services, VeloMediator.IRequest<TResponse>! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 override VeloMediator.Unit.GetHashCode() -> int
 override VeloMediator.Unit.ToString() -> string!
 override sealed VeloMediator.PipelineNode<TResponse>.InvokeObject(System.IServiceProvider! services, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<object?>
-static VeloMediator.RequestPipeline<TRequest, TResponse>.From(System.Func<TRequest, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResponse>>! next) -> VeloMediator.RequestPipeline<TRequest, TResponse>
+static VeloMediator.Failure.operator !=(VeloMediator.Failure? left, VeloMediator.Failure? right) -> bool
+static VeloMediator.Failure.operator ==(VeloMediator.Failure? left, VeloMediator.Failure? right) -> bool
+static VeloMediator.FailureDetail.operator !=(VeloMediator.FailureDetail? left, VeloMediator.FailureDetail? right) -> bool
+static VeloMediator.FailureDetail.operator ==(VeloMediator.FailureDetail? left, VeloMediator.FailureDetail? right) -> bool
+static VeloMediator.RequestPipeline<TRequest, TResponse>.From(System.Func<TRequest, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResponse>>! next, System.Func<VeloMediator.Failure!, TResponse>? fail = null) -> VeloMediator.RequestPipeline<TRequest, TResponse>
 static VeloMediator.Unit.Value.get -> VeloMediator.Unit
 static VeloMediator.Unit.operator !=(VeloMediator.Unit left, VeloMediator.Unit right) -> bool
 static VeloMediator.Unit.operator ==(VeloMediator.Unit left, VeloMediator.Unit right) -> bool
+virtual VeloMediator.PipelineNode<TResponse>.Fail(VeloMediator.Failure! failure) -> TResponse
 ~override VeloMediator.Unit.Equals(object obj) -> bool

@@ -11,3 +11,14 @@ VMED006 | VeloMediator | Error | Module class is not valid
 VMED007 | VeloMediator | Error | Project has several modules
 VMED008 | VeloMediator | Error | Behavior must be a typeof literal
 VMED009 | VeloMediator | Error | Behavior has an unsupported shape
+VMED010 | VeloMediator | Warning | Handlers without a module
+VMED011 | VeloMediator | Warning | Module is not added
+VMED012 | VeloMediator | Warning | Behavior applies to no request
+VMED013 | VeloMediator | Error | Sent object is not a request
+VMED014 | VeloMediator | Error | Singleton uses a scoped service
+VMED015 | VeloMediator | Warning | Handler sends another request
+VMED016 | VeloMediator | Warning | Requests send each other in a circle
+VMED017 | VeloMediator | Warning | Cancellation token is not passed on
+VMED018 | VeloMediator | Warning | Query changes data
+VMED019 | VeloMediator | Info | Request is never sent
+VMED020 | VeloMediator | Error | Behavior cannot reach an internal request

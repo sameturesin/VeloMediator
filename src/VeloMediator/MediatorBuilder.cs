@@ -11,7 +11,7 @@ public sealed class MediatorBuilder
 {
     private readonly IServiceCollection _services;
     private readonly HashSet<Type> _modules = [];
-    private readonly List<Action> _closedRegistrations = [];
+    private readonly List<Action<IReadOnlyList<BehaviorRegistration>>> _checks = [];
 
     internal MediatorBuilder(IServiceCollection services) => _services = services;
 
@@ -35,7 +35,8 @@ public sealed class MediatorBuilder
 
     /// <summary>Adds a behavior for every request that satisfies its generic constraints. The first behavior added is the outermost.</summary>
     /// <param name="behaviorType">
-    /// The open generic type as a literal, for example <c>typeof(LoggingBehavior&lt;,&gt;)</c>. The generator must see it, so a variable does not work.
+    /// The type as a literal, for example <c>typeof(LoggingBehavior&lt;,&gt;)</c>. The generator must see it, so a variable does not work.
+    /// A behavior for a single request is a class that is not generic.
     /// </param>
     /// <param name="lifetime">
     /// The lifetime of the behavior. A transient behavior may use scoped services such as a <c>DbContext</c>. It is the default because
@@ -51,7 +52,7 @@ public sealed class MediatorBuilder
         if (!BehaviorCatalog.Contains(behaviorType))
         {
             throw new MediatorConfigurationException(
-                $"The VeloMediator generator did not see the behavior '{behaviorType}'. Pass an open generic typeof(...) literal to AddBehavior, and make sure the generator runs in this project.");
+                $"The VeloMediator generator did not see the behavior '{behaviorType}'. Pass a typeof(...) literal to AddBehavior, and make sure the generator runs in this project.");
         }
 
         foreach (var added in Behaviors)
@@ -105,9 +106,12 @@ public sealed class MediatorBuilder
 
     internal void Complete()
     {
-        foreach (var register in _closedRegistrations)
+        // Behaviors with constraints of their own are closed here once, so that a missing decision fails at startup and not on the
+        // first send. The usual behaviors cannot fail and are closed when they are needed.
+        var decided = Behaviors.FindAll(static b => !BehaviorCatalog.TryGetCloser(b.Behavior, out _));
+        foreach (var check in _checks)
         {
-            register();
+            check(decided);
         }
     }
 
@@ -127,17 +131,23 @@ public sealed class MediatorBuilder
             throw new MediatorConfigurationException($"More than one handler is registered for '{typeof(TRequest)}'.");
         }
 
-        // The container refuses to close an open generic over a value type when dynamic code is unavailable (native AOT),
-        // so those closed types are registered one by one. All others use the open registration (ADR 0002).
-        if (typeof(TResponse).IsValueType || typeof(TRequest).IsValueType)
+        _checks.Add(Check);
+
+        void Check(IReadOnlyList<BehaviorRegistration> decided)
         {
-            _closedRegistrations.Add(() =>
+            var behaviors = typeof(TResponse).IsValueType || typeof(TRequest).IsValueType ? Behaviors : decided;
+            if (behaviors.Count == 0)
             {
-                foreach (var node in CreateNodes(Behaviors))
+                return;
+            }
+
+            foreach (var node in CreateNodes(behaviors))
+            {
+                if (node.NeedsClosedRegistration)
                 {
                     node.Register(_services);
                 }
-            });
+            }
         }
 
         (PipelineNode<TResponse> First, bool AllSingleton) CreatePipeline(IReadOnlyList<BehaviorRegistration> behaviors)

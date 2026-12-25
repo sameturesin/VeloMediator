@@ -27,20 +27,35 @@ public readonly struct RequestPipeline<TRequest, TResponse>
     [DebuggerStepThrough, StackTraceHidden]
     public ValueTask<TResponse> Invoke(TRequest request, CancellationToken cancellationToken) => _node.Invoke(_services, request, cancellationToken);
 
+    /// <summary>
+    /// Answers with a failure instead of running the rest of the pipeline: <c>return next.Fail(failure);</c>. The response type creates
+    /// it when it implements <see cref="IFailureResult{TSelf}"/>.
+    /// </summary>
+    /// <param name="failure">Why the request failed.</param>
+    /// <returns>The failed response.</returns>
+    /// <exception cref="RequestFailedException">The response type does not implement <see cref="IFailureResult{TSelf}"/>.</exception>
+    public TResponse Fail(Failure failure)
+    {
+        ArgumentNullException.ThrowIfNull(failure);
+        return _node.Fail(failure);
+    }
+
     /// <summary>Creates a pipeline from a delegate, so that a unit test can call a behavior without a container.</summary>
     /// <param name="next">What to run in place of the rest of the pipeline.</param>
+    /// <param name="fail">What <see cref="Fail"/> returns, usually <c>Result.FromFailure</c>. Without it, <see cref="Fail"/> throws.</param>
     /// <returns>A pipeline that calls <paramref name="next"/>.</returns>
 #pragma warning disable CA1000 // The type arguments are always known where a behavior is tested.
-    public static RequestPipeline<TRequest, TResponse> From(Func<TRequest, CancellationToken, ValueTask<TResponse>> next)
+    public static RequestPipeline<TRequest, TResponse> From(Func<TRequest, CancellationToken, ValueTask<TResponse>> next, Func<Failure, TResponse>? fail = null)
 #pragma warning restore CA1000
     {
         ArgumentNullException.ThrowIfNull(next);
-        return new(new DelegateNode(next), EmptyServices.Instance);
+        return new(new DelegateNode(next, fail), EmptyServices.Instance);
     }
 
-    private sealed class DelegateNode(Func<TRequest, CancellationToken, ValueTask<TResponse>> next) : PipelineNode<TRequest, TResponse>
+    private sealed class DelegateNode(Func<TRequest, CancellationToken, ValueTask<TResponse>> next, Func<Failure, TResponse>? fail) : PipelineNode<TRequest, TResponse>
     {
         public override ValueTask<TResponse> Invoke(IServiceProvider services, TRequest request, CancellationToken cancellationToken) => next(request, cancellationToken);
+        public override TResponse Fail(Failure failure) => fail is null ? base.Fail(failure) : fail(failure);
     }
 }
 

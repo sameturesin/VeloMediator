@@ -93,6 +93,6 @@ public static class BehaviorCatalog
 
         // Never skipped silently: a missing validation or authorization behavior must not go unnoticed.
         throw new MediatorConfigurationException(
-            $"The VeloMediator generator did not decide whether the behavior '{behaviorType}' applies to '{typeof(TRequest)}'.");
+            $"The VeloMediator generator did not decide whether the behavior '{behaviorType}' applies to '{typeof(TRequest)}'. Add [ModuleBehavior(typeof(...))] with this behavior to the module that handles the request.");
     }
 }

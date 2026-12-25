@@ -3,6 +3,11 @@
 #nullable enable annotations
 #pragma warning disable CS0612, CS0618 // The messages of the application may be obsolete.
 
+[assembly: global::VeloMediator.MediatorManifest(typeof(global::Shop.@event.ShopModule))]
+[assembly: global::VeloMediator.MediatorHandler(typeof(global::Shop.@event.Cancel), typeof(global::Shop.@event.CancelHandler))]
+[assembly: global::VeloMediator.MediatorHandler(typeof(global::Shop.@event.Get), typeof(global::Shop.@event.GetHandler))]
+[assembly: global::VeloMediator.MediatorHandler(typeof(global::Shop.@event.Old), typeof(global::Shop.@event.OldHandler))]
+
 namespace Shop.@event;
 
 partial class ShopModule : global::VeloMediator.IMediatorModule
@@ -80,13 +85,13 @@ file static class Behaviors
 
 [global::System.CodeDom.Compiler.GeneratedCode("VeloMediator", null)]
 [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
-file sealed class Node0<TRequest, TResponse>(global::Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime)
-    : global::VeloMediator.Internal.BehaviorNode<TRequest, TResponse, global::Shop.@event.Audit<TRequest, TResponse>>(lifetime)
-    where TRequest : class, global::VeloMediator.IRequest<TResponse>, global::Shop.@event.IAuditable
-    where TResponse : struct, global::System.IEquatable<TResponse>
+file sealed class Node0<Q, R>(global::Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime)
+    : global::VeloMediator.Internal.BehaviorNode<Q, R, global::Shop.@event.Audit<Q, R>>(lifetime)
+    where Q : class, global::VeloMediator.IRequest<R>, global::Shop.@event.IAuditable
+    where R : struct, global::System.IEquatable<R>
 {
     [global::System.Diagnostics.DebuggerStepThrough, global::System.Diagnostics.StackTraceHidden]
-    public override global::System.Threading.Tasks.ValueTask<TResponse> Invoke(global::System.IServiceProvider services, TRequest request, global::System.Threading.CancellationToken cancellationToken)
+    public override global::System.Threading.Tasks.ValueTask<R> Invoke(global::System.IServiceProvider services, Q request, global::System.Threading.CancellationToken cancellationToken)
         => Resolve(services).Handle(request, Next(services), cancellationToken);
 }
 
@@ -106,12 +111,12 @@ file sealed class Closer0 : global::VeloMediator.Internal.ExplicitBehaviorCloser
 
 [global::System.CodeDom.Compiler.GeneratedCode("VeloMediator", null)]
 [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
-file sealed class Node1<TRequest, TResponse>(global::Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime)
-    : global::VeloMediator.Internal.BehaviorNode<TRequest, TResponse, global::Shop.@event.Log<TRequest, TResponse>>(lifetime)
-    where TRequest : global::VeloMediator.IRequest<TResponse>
+file sealed class Node1<Q, R>(global::Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime)
+    : global::VeloMediator.Internal.BehaviorNode<Q, R, global::Shop.@event.Log<Q, R>>(lifetime)
+    where Q : global::VeloMediator.IRequest<R>
 {
     [global::System.Diagnostics.DebuggerStepThrough, global::System.Diagnostics.StackTraceHidden]
-    public override global::System.Threading.Tasks.ValueTask<TResponse> Invoke(global::System.IServiceProvider services, TRequest request, global::System.Threading.CancellationToken cancellationToken)
+    public override global::System.Threading.Tasks.ValueTask<R> Invoke(global::System.IServiceProvider services, Q request, global::System.Threading.CancellationToken cancellationToken)
         => Resolve(services).Handle(request, Next(services), cancellationToken);
 }
 
@@ -125,13 +130,13 @@ file sealed class Closer1 : global::VeloMediator.Internal.BehaviorCloser
 
 [global::System.CodeDom.Compiler.GeneratedCode("VeloMediator", null)]
 [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
-file sealed class Node2<TRequest, TResponse>(global::Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime)
-    : global::VeloMediator.Internal.BehaviorNode<TRequest, TResponse, global::Shop.@event.Transaction<TRequest, TResponse>>(lifetime)
-    where TRequest : global::VeloMediator.ICommand<TResponse>, global::VeloMediator.IRequest<TResponse>
+file sealed class Node2<Q, R>(global::Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime)
+    : global::VeloMediator.Internal.BehaviorNode<Q, R, global::Shop.@event.Transaction<Q, R>>(lifetime)
+    where Q : global::VeloMediator.ICommand<R>
 {
     [global::System.Diagnostics.DebuggerStepThrough, global::System.Diagnostics.StackTraceHidden]
-    public override global::System.Threading.Tasks.ValueTask<TResponse> Invoke(global::System.IServiceProvider services, TRequest request, global::System.Threading.CancellationToken cancellationToken)
-        => ((global::VeloMediator.IPipelineBehavior<TRequest, TResponse>)Resolve(services)).Handle(request, Next(services), cancellationToken);
+    public override global::System.Threading.Tasks.ValueTask<R> Invoke(global::System.IServiceProvider services, Q request, global::System.Threading.CancellationToken cancellationToken)
+        => ((global::VeloMediator.IPipelineBehavior<Q, R>)Resolve(services)).Handle(request, Next(services), cancellationToken);
 }
 
 [global::System.CodeDom.Compiler.GeneratedCode("VeloMediator", null)]

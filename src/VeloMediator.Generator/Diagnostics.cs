@@ -9,27 +9,42 @@ internal static class Diagnostics
 {
     private static readonly ResourceManager Resources = new("VeloMediator.Generator.Resources", typeof(Diagnostics).Assembly);
 
-#pragma warning disable RS2008 // Release tracking is in AnalyzerReleases.*.md; the analyzer cannot follow the ids through Error().
-    public static readonly DiagnosticDescriptor NoHandler = Error("VMED001", atEnd: true);
-    public static readonly DiagnosticDescriptor SeveralHandlers = Error("VMED002", atEnd: true);
-    public static readonly DiagnosticDescriptor WrongResponse = Error("VMED003");
-    public static readonly DiagnosticDescriptor SeveralResponses = Error("VMED004");
-    public static readonly DiagnosticDescriptor UnusableHandler = Error("VMED005");
-    public static readonly DiagnosticDescriptor InvalidModule = Error("VMED006");
-    public static readonly DiagnosticDescriptor SeveralModules = Error("VMED007", atEnd: true);
-    public static readonly DiagnosticDescriptor BehaviorNotLiteral = Error("VMED008");
-    public static readonly DiagnosticDescriptor UnsupportedBehavior = Error("VMED009");
+#pragma warning disable RS2008 // Release tracking is in AnalyzerReleases.*.md; the analyzer cannot follow the ids through Create().
+    public static readonly DiagnosticDescriptor NoHandler = Create("VMED001", DiagnosticSeverity.Error, atEnd: true);
+    public static readonly DiagnosticDescriptor SeveralHandlers = Create("VMED002", DiagnosticSeverity.Error, atEnd: true);
+    public static readonly DiagnosticDescriptor WrongResponse = Create("VMED003", DiagnosticSeverity.Error);
+    public static readonly DiagnosticDescriptor SeveralResponses = Create("VMED004", DiagnosticSeverity.Error);
+    public static readonly DiagnosticDescriptor UnusableHandler = Create("VMED005", DiagnosticSeverity.Error);
+    public static readonly DiagnosticDescriptor InvalidModule = Create("VMED006", DiagnosticSeverity.Error);
+    public static readonly DiagnosticDescriptor SeveralModules = Create("VMED007", DiagnosticSeverity.Error, atEnd: true);
+    public static readonly DiagnosticDescriptor BehaviorNotLiteral = Create("VMED008", DiagnosticSeverity.Error);
+    public static readonly DiagnosticDescriptor UnsupportedBehavior = Create("VMED009", DiagnosticSeverity.Error);
+    public static readonly DiagnosticDescriptor HandlersWithoutModule = Create("VMED010", DiagnosticSeverity.Warning, atEnd: true);
+    public static readonly DiagnosticDescriptor ModuleNotAdded = Create("VMED011", DiagnosticSeverity.Warning);
+    public static readonly DiagnosticDescriptor BehaviorAppliesToNothing = Create("VMED012", DiagnosticSeverity.Warning, atEnd: true);
+    public static readonly DiagnosticDescriptor NotARequest = Create("VMED013", DiagnosticSeverity.Error);
+    public static readonly DiagnosticDescriptor SingletonUsesScoped = Create("VMED014", DiagnosticSeverity.Error, atEnd: true);
+    public static readonly DiagnosticDescriptor SendInHandler = Create("VMED015", DiagnosticSeverity.Warning);
+    public static readonly DiagnosticDescriptor SendCircle = Create("VMED016", DiagnosticSeverity.Warning, atEnd: true);
+    public static readonly DiagnosticDescriptor TokenNotPassed = Create("VMED017", DiagnosticSeverity.Warning);
+    public static readonly DiagnosticDescriptor QueryChangesData = Create("VMED018", DiagnosticSeverity.Warning);
+    public static readonly DiagnosticDescriptor NeverSent = Create("VMED019", DiagnosticSeverity.Info, atEnd: true);
+    public static readonly DiagnosticDescriptor BehaviorNeedsModule = Create("VMED020", DiagnosticSeverity.Error);
 #pragma warning restore RS2008
 
     public static ImmutableArray<DiagnosticDescriptor> All { get; } =
-        [NoHandler, SeveralHandlers, WrongResponse, SeveralResponses, UnusableHandler, InvalidModule, SeveralModules, BehaviorNotLiteral, UnsupportedBehavior];
+    [
+        NoHandler, SeveralHandlers, WrongResponse, SeveralResponses, UnusableHandler, InvalidModule, SeveralModules, BehaviorNotLiteral, UnsupportedBehavior,
+        HandlersWithoutModule, ModuleNotAdded, BehaviorAppliesToNothing, NotARequest, SingletonUsesScoped, SendInHandler, SendCircle, TokenNotPassed,
+        QueryChangesData, NeverSent, BehaviorNeedsModule,
+    ];
 
-    private static DiagnosticDescriptor Error(string id, bool atEnd = false) => new(
+    private static DiagnosticDescriptor Create(string id, DiagnosticSeverity severity, bool atEnd = false) => new(
         id,
         Text(id + "_Title"),
         Text(id + "_Message"),
         "VeloMediator",
-        DiagnosticSeverity.Error,
+        severity,
         isEnabledByDefault: true,
         helpLinkUri: $"https://github.com/sameturesin/VeloMediator/blob/main/docs/diagnostics/{id}.md",
         customTags: atEnd ? [WellKnownDiagnosticTags.CompilationEnd] : []);

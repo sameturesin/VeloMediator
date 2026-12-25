@@ -20,11 +20,13 @@ internal static class Compiler
 
     private const string Usings = "using System.Threading; using System.Threading.Tasks; using Microsoft.Extensions.DependencyInjection; using VeloMediator;\n";
 
-    public static CSharpCompilation Create(params string[] sources) => CSharpCompilation.Create(
-        "Test",
+    public static CSharpCompilation Create(params string[] sources) => Create("Test", [], sources);
+
+    public static CSharpCompilation Create(string name, MetadataReference[] projects, string[] sources, OutputKind kind = OutputKind.DynamicallyLinkedLibrary) => CSharpCompilation.Create(
+        name,
         sources.Select(static (s, i) => Parse(s, i)),
-        References,
-        new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable, generalDiagnosticOption: ReportDiagnostic.Error,
+        [.. References, .. projects],
+        new(kind, nullableContextOptions: NullableContextOptions.Enable, generalDiagnosticOption: ReportDiagnostic.Error,
             // The SDK turns this one off for every project: a library built against version 10 of a package may run with version 11.
             specificDiagnosticOptions: [new("CS1701", ReportDiagnostic.Suppress)]));
 
@@ -34,18 +36,33 @@ internal static class Compiler
         [new MediatorGenerator().AsSourceGenerator()], parseOptions: Options, driverOptions: new(default, trackIncrementalGeneratorSteps: track));
 
     /// <summary>Generates, and fails when the application together with the generated code does not compile without warnings.</summary>
-    public static string Generate(params string[] sources)
+    public static string Generate(params string[] sources) => Generate(Create(sources));
+
+    public static string Generate(CSharpCompilation compilation)
     {
-        var driver = Driver().RunGeneratorsAndUpdateCompilation(Create(sources), out var output, out var diagnostics, TestContext.Current.CancellationToken);
+        var driver = Driver().RunGeneratorsAndUpdateCompilation(compilation, out var output, out var diagnostics, TestContext.Current.CancellationToken);
         Assert.Empty(diagnostics);
         Assert.Empty(output.GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity >= DiagnosticSeverity.Warning && d.Id != "CS8019"));
         return string.Join("\n", driver.GetRunResult().GeneratedTrees.Select(static t => $"// ===== {Path.GetFileName(t.FilePath)}\n{t}"));
     }
 
-    /// <summary>Runs the analyzer on the application with its generated code.</summary>
-    public static async Task<ImmutableArray<Diagnostic>> Analyze(params string[] sources)
+    /// <summary>Compiles a project with its generated code, so that another one can reference it.</summary>
+    /// <param name="asReferenceAssembly">As the SDK does by default: without method bodies and private members.</param>
+    public static MetadataReference Project(string name, bool asReferenceAssembly, MetadataReference[] projects, params string[] sources)
     {
-        Driver().RunGeneratorsAndUpdateCompilation(Create(sources), out var output, out _, TestContext.Current.CancellationToken);
+        Driver().RunGeneratorsAndUpdateCompilation(Create(name, projects, sources), out var output, out _, TestContext.Current.CancellationToken);
+        using var stream = new MemoryStream();
+        var result = output.Emit(stream, options: new(metadataOnly: asReferenceAssembly, includePrivateMembers: !asReferenceAssembly), cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(result.Success, string.Join("\n", result.Diagnostics));
+        return MetadataReference.CreateFromImage(stream.ToArray());
+    }
+
+    /// <summary>Runs the analyzer on the application with its generated code.</summary>
+    public static Task<ImmutableArray<Diagnostic>> Analyze(params string[] sources) => Analyze(Create(sources));
+
+    public static async Task<ImmutableArray<Diagnostic>> Analyze(CSharpCompilation compilation)
+    {
+        Driver().RunGeneratorsAndUpdateCompilation(compilation, out var output, out _, TestContext.Current.CancellationToken);
         var result = await output.WithAnalyzers([new MediatorAnalyzer()]).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
         Assert.DoesNotContain(result, static d => d.Id == "AD0001");
         return result;

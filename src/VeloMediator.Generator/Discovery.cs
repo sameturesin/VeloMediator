@@ -88,7 +88,30 @@ internal static class Discovery
     public static bool LooksLikeAddBehavior(SyntaxNode node)
         => node is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "AddBehavior" }, ArgumentList.Arguments.Count: > 0 };
 
-    /// <summary>Reads an AddBehavior call. The behavior is null when the argument is not an open generic typeof literal.</summary>
+    public static bool LooksLikeAddMediator(SyntaxNode node)
+        => node is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "AddMediator" } };
+
+    public static bool IsAddMediator(SyntaxNode node, SemanticModel model, CancellationToken cancellationToken)
+        => model.GetSymbolInfo(node, cancellationToken).Symbol is IMethodSymbol { ContainingType: { } type } && Is(type, "MediatorServiceCollectionExtensions");
+
+    /// <summary>
+    /// The names of all modules in AddModule&lt;T&gt; calls of a project. Only syntax is read, because an editor asks for this on every
+    /// change. Two modules with the same class name in different namespaces are therefore not told apart.
+    /// </summary>
+    public static HashSet<string> AddedModules(Compilation compilation)
+        => [.. compilation.SyntaxTrees
+            .SelectMany(static t => t.GetRoot().DescendantNodes())
+            .OfType<GenericNameSyntax>()
+            .Where(static n => n.Identifier.ValueText == "AddModule" && n.TypeArgumentList.Arguments.Count == 1)
+            .Select(static n => n.TypeArgumentList.Arguments[0] switch
+            {
+                QualifiedNameSyntax q => q.Right.Identifier.ValueText,
+                AliasQualifiedNameSyntax a => a.Name.Identifier.ValueText,
+                SimpleNameSyntax name => name.Identifier.ValueText,
+                _ => "",
+            })];
+
+    /// <summary>Reads an AddBehavior call. The behavior is null when the argument is not a typeof literal of a class or an open generic class.</summary>
     /// <returns>False when the call is not MediatorBuilder.AddBehavior.</returns>
     public static bool TryReadAddBehavior(SyntaxNode node, SemanticModel model, CancellationToken cancellationToken, out INamedTypeSymbol? behavior, out Location location)
     {
@@ -101,28 +124,60 @@ internal static class Discovery
             return false;
         }
 
-        if (argument.Expression is TypeOfExpressionSyntax literal && model.GetTypeInfo(literal.Type, cancellationToken).Type is INamedTypeSymbol { IsUnboundGenericType: true } type)
+        if (argument.Expression is TypeOfExpressionSyntax literal && model.GetTypeInfo(literal.Type, cancellationToken).Type is INamedTypeSymbol type)
         {
-            behavior = type.OriginalDefinition;
+            behavior = OpenBehavior(type);
         }
 
         return true;
     }
 
-    /// <summary>Is this a class Behavior&lt;TRequest, TResponse&gt; that implements IPipelineBehavior&lt;TRequest, TResponse&gt;?</summary>
+    /// <summary>The definition of a type that a typeof literal names, or null when it is a constructed generic type.</summary>
+    private static INamedTypeSymbol? OpenBehavior(INamedTypeSymbol type) => type.IsUnboundGenericType || !type.IsGenericType ? type.OriginalDefinition : null;
+
+    /// <summary>The behaviors that a module declares with [ModuleBehavior].</summary>
+    public static IEnumerable<(INamedTypeSymbol? Behavior, AttributeData Attribute)> ModuleBehaviors(INamedTypeSymbol module)
+        => module.GetAttributes()
+            .Where(static a => a.AttributeClass is { } c && Is(c, "ModuleBehaviorAttribute") && a.ConstructorArguments.Length == 1)
+            .Select(static a => (a.ConstructorArguments[0].Value is INamedTypeSymbol type ? OpenBehavior(type) : null, a));
+
+    /// <summary>The single IPipelineBehavior&lt;,&gt; that a behavior implements, or null.</summary>
+    public static INamedTypeSymbol? BehaviorInterface(INamedTypeSymbol behavior)
+    {
+        var all = behavior.AllInterfaces.Where(static i => Is(i, "IPipelineBehavior`2")).Take(2).ToArray();
+        return all.Length == 1 ? all[0] : null;
+    }
+
+    /// <summary>
+    /// Is this a class that implements IPipelineBehavior once, and whose type parameters all follow from the request and the response?
+    /// </summary>
     public static bool HasSupportedShape(INamedTypeSymbol behavior)
-        => behavior is { TypeKind: TypeKind.Class, IsAbstract: false, TypeParameters.Length: 2 }
-            && behavior.ContainingType is not { IsGenericType: true }
-            && behavior.AllInterfaces.Any(i => Is(i, "IPipelineBehavior`2")
-                && SymbolEqualityComparer.Default.Equals(i.TypeArguments[0], behavior.TypeParameters[0])
-                && SymbolEqualityComparer.Default.Equals(i.TypeArguments[1], behavior.TypeParameters[1]));
+        => behavior is { TypeKind: TypeKind.Class, IsAbstract: false }
+            && (behavior.ContainingType is null || !IsGeneric(behavior.ContainingType))
+            && BehaviorInterface(behavior) is { } i
+            && behavior.TypeParameters.All(p => Mentions(i, p));
+
+    private static bool Mentions(ITypeSymbol type, ITypeParameterSymbol parameter) => type switch
+    {
+        ITypeParameterSymbol p => SymbolEqualityComparer.Default.Equals(p, parameter),
+        INamedTypeSymbol n => n.TypeArguments.Any(a => Mentions(a, parameter)),
+        IArrayTypeSymbol a => Mentions(a.ElementType, parameter),
+        _ => false,
+    };
 
     /// <summary>
     /// Request, Command or Query when that constraint on a generic method implies all constraints of the behavior; otherwise null,
-    /// and the constraints must be evaluated for each request.
+    /// and the behavior must be matched with each request.
     /// </summary>
     public static string? GenericMethodKind(INamedTypeSymbol behavior)
     {
+        if (behavior.TypeParameters.Length != 2 || BehaviorInterface(behavior) is not { } i
+            || !SymbolEqualityComparer.Default.Equals(i.TypeArguments[0], behavior.TypeParameters[0])
+            || !SymbolEqualityComparer.Default.Equals(i.TypeArguments[1], behavior.TypeParameters[1]))
+        {
+            return null;
+        }
+
         var (request, response) = (behavior.TypeParameters[0], behavior.TypeParameters[1]);
         if (HasFlagConstraint(request) || HasFlagConstraint(response) || response.ConstraintTypes.Length > 0)
         {
@@ -157,10 +212,39 @@ internal static class Discovery
             => p.HasConstructorConstraint || p.HasReferenceTypeConstraint || p.HasValueTypeConstraint || p.HasUnmanagedTypeConstraint;
     }
 
-    /// <summary>Would the compiler accept behavior&lt;request, response&gt;?</summary>
-    public static bool SatisfiesConstraints(Compilation compilation, INamedTypeSymbol behavior, ITypeSymbol request, ITypeSymbol response)
+    /// <summary>The type arguments with which the behavior handles this request, or null when it does not apply to it.</summary>
+    public static ITypeSymbol[]? Match(Compilation compilation, INamedTypeSymbol behavior, ITypeSymbol request, ITypeSymbol response)
     {
-        ITypeSymbol[] arguments = [request, response];
+        var pattern = BehaviorInterface(behavior)!;
+        var arguments = new ITypeSymbol?[behavior.TypeParameters.Length];
+        if (!Unify(pattern.TypeArguments[0], request) || !Unify(pattern.TypeArguments[1], response))
+        {
+            return null;
+        }
+
+        var found = arguments.OfType<ITypeSymbol>().ToArray();
+        return found.Length == arguments.Length && SatisfiesConstraints(compilation, behavior, found) ? found : null;
+
+        bool Unify(ITypeSymbol expected, ITypeSymbol actual)
+        {
+            switch (expected)
+            {
+                case ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Type } p:
+                    arguments[p.Ordinal] ??= actual;
+                    return SymbolEqualityComparer.Default.Equals(arguments[p.Ordinal], actual);
+                case INamedTypeSymbol { IsGenericType: true } e:
+                    return actual is INamedTypeSymbol a && SymbolEqualityComparer.Default.Equals(e.OriginalDefinition, a.OriginalDefinition)
+                        && e.TypeArguments.Zip(a.TypeArguments, Unify).All(static same => same);
+                case IArrayTypeSymbol e:
+                    return actual is IArrayTypeSymbol other && e.Rank == other.Rank && Unify(e.ElementType, other.ElementType);
+                default:
+                    return SymbolEqualityComparer.Default.Equals(expected, actual);
+            }
+        }
+    }
+
+    private static bool SatisfiesConstraints(Compilation compilation, INamedTypeSymbol behavior, ITypeSymbol[] arguments)
+    {
         for (var i = 0; i < arguments.Length; i++)
         {
             var (parameter, argument) = (behavior.TypeParameters[i], arguments[i]);
@@ -196,4 +280,73 @@ internal static class Discovery
             _ => type,
         };
     }
+
+    /// <summary>Can generated code of this compilation name the type?</summary>
+    public static bool IsAccessible(Compilation compilation, ITypeSymbol type)
+        => IsVisibleInAssembly(type) && compilation.IsSymbolAccessibleWithin(type, compilation.Assembly);
+
+    /// <summary>The requests that this project handles.</summary>
+    public static IEnumerable<HandledRequest> OwnRequests(Compilation compilation, CancellationToken cancellationToken)
+        => AllTypes(compilation.Assembly.GlobalNamespace, cancellationToken)
+            .Where(IsUsableHandler)
+            .SelectMany(static h => HandlerInterfaces(h).Select(i => new HandledRequest(i.TypeArguments[0], i.TypeArguments[1], h)))
+            .Where(static m => IsVisibleInAssembly(m.Request) && IsVisibleInAssembly(m.Response));
+
+    /// <summary>The modules of referenced projects, read from the attributes that their generator wrote.</summary>
+    public static IEnumerable<ReferencedModule> ReferencedModules(Compilation compilation, CancellationToken cancellationToken)
+    {
+        foreach (var assembly in compilation.SourceModule.ReferencedAssemblySymbols)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            // The cheap test first: reading the attributes of every framework assembly would be slow.
+            if (!assembly.Modules.Any(static m => m.ReferencedAssemblies.Any(static r => r.Name == "VeloMediator")))
+            {
+                continue;
+            }
+
+            INamedTypeSymbol? module = null;
+            var requests = new List<HandledRequest>();
+            foreach (var attribute in assembly.GetAttributes())
+            {
+                if (attribute.AttributeClass is not { } type)
+                {
+                    continue;
+                }
+
+                if (Is(type, "MediatorManifestAttribute") && attribute.ConstructorArguments.FirstOrDefault().Value is INamedTypeSymbol m)
+                {
+                    module = m;
+                }
+                else if (Is(type, "MediatorHandlerAttribute") && attribute.ConstructorArguments.Length == 2
+                    && attribute.ConstructorArguments[0].Value is ITypeSymbol request && attribute.ConstructorArguments[1].Value is INamedTypeSymbol handler
+                    && Responses(request).FirstOrDefault() is { } response)
+                {
+                    requests.Add(new(request, response, handler));
+                }
+            }
+
+            if (module is not null)
+            {
+                yield return new(module, requests);
+            }
+        }
+    }
+}
+
+/// <summary>A request and the class that handles it. Holds symbols, so it must not be stored in the incremental pipeline.</summary>
+internal readonly struct HandledRequest(ITypeSymbol request, ITypeSymbol response, INamedTypeSymbol handler)
+{
+    public ITypeSymbol Request { get; } = request;
+    public ITypeSymbol Response { get; } = response;
+    public INamedTypeSymbol Handler { get; } = handler;
+}
+
+/// <summary>The module of a referenced project.</summary>
+internal sealed class ReferencedModule(INamedTypeSymbol module, List<HandledRequest> requests)
+{
+    public INamedTypeSymbol Module { get; } = module;
+    public List<HandledRequest> Requests { get; } = requests;
+
+    /// <summary>Did the module decide for its internal requests, with [ModuleBehavior]?</summary>
+    public bool Declares(INamedTypeSymbol behavior) => Discovery.ModuleBehaviors(Module).Any(b => SymbolEqualityComparer.Default.Equals(b.Behavior, behavior));
 }

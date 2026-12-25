@@ -1,0 +1,40 @@
+using System.ComponentModel;
+
+namespace VeloMediator;
+
+/// <summary>
+/// Closes a behavior over the internal requests of this module. Only needed when the application adds a behavior with constraints of
+/// its own, for example <c>where TRequest : IAuditable</c>: the application cannot name the internal requests, so the module decides
+/// for them. The application still chooses whether the behavior runs, and in which order.
+/// </summary>
+/// <param name="behaviorType">The behavior, for example <c>typeof(AuditBehavior&lt;,&gt;)</c>.</param>
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
+public sealed class ModuleBehaviorAttribute(Type behaviorType) : Attribute
+{
+    /// <summary>The behavior.</summary>
+    public Type BehaviorType { get; } = behaviorType;
+}
+
+/// <summary>Written by the generator: the module of this assembly. Read by the generator of a referencing project, never at run time.</summary>
+/// <param name="module">The module.</param>
+[EditorBrowsable(EditorBrowsableState.Never)]
+[AttributeUsage(AttributeTargets.Assembly)]
+public sealed class MediatorManifestAttribute(Type module) : Attribute
+{
+    /// <summary>The module.</summary>
+    public Type Module { get; } = module;
+}
+
+/// <summary>Written by the generator: a request that the module of this assembly handles. Read by the generator of a referencing project, never at run time.</summary>
+/// <param name="request">The request.</param>
+/// <param name="handler">Its handler.</param>
+[EditorBrowsable(EditorBrowsableState.Never)]
+[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
+public sealed class MediatorHandlerAttribute(Type request, Type handler) : Attribute
+{
+    /// <summary>The request.</summary>
+    public Type Request { get; } = request;
+
+    /// <summary>Its handler.</summary>
+    public Type Handler { get; } = handler;
+}

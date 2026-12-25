@@ -29,6 +29,13 @@ public abstract class HandlerNode<TRequest, TResponse, [DynamicallyAccessedMembe
     [DebuggerStepThrough, StackTraceHidden]
     protected THandler Resolve(IServiceProvider services) => _singleton ?? Get(services);
 
+    /// <summary>Creates a failed response of a type that can represent one.</summary>
+    /// <typeparam name="T">The response.</typeparam>
+    /// <param name="failure">Why the request failed.</param>
+    /// <returns>The response.</returns>
+    protected static T CreateFailure<T>(Failure failure)
+        where T : IFailureResult<T> => T.FromFailure(failure);
+
     [DebuggerStepThrough, StackTraceHidden]
     private THandler Get(IServiceProvider services)
     {
