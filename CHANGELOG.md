@@ -12,9 +12,11 @@ The first preview. Everything is new:
 - Notifications with four strategies: sequential, continue on error, parallel, background
 - Streams
 - Failures without exceptions for your own result type
-- Diagnostics VMED001 to VMED024 in English and Turkish, with code fixes for three of them
+- Diagnostics VMED001 to VMED031 in English and Turkish, with code fixes for three of them
 - Traces and metrics under the name `VeloMediator`
 - Opt-in interceptors for `Send` and `Publish`
 - Opt-in message map as Markdown and JSON
+- `VeloMediator.Behaviors`: logging, FluentValidation, authorization, audit, caching with HybridCache, timeouts and retries
+- `VeloMediator.AspNetCore`: failures as ProblemDetails for minimal APIs, controllers and unhandled exceptions
 - `VeloMediator.Testing`: fake mediator, message recorder, scope helpers
 - `VeloMediator.Templates`: `velo-module`, `velo-command`, `velo-query`, `velo-notification`

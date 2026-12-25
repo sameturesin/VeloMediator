@@ -48,9 +48,10 @@ Accepted when: a three-module sample with internal handlers runs on JIT and AOT;
 Accepted when: core line coverage is at least 90 %, the mutation score is measured and its survivors reviewed, performance results are published as measured. **Stop for approval.**
 
 ## Stage 4: v1.1, ready-made behaviors
-- [ ] Logging, validation, authorization, caching, resilience
-- [ ] Audit behavior: which command, who, when and with what outcome; never the content
-- [ ] `VeloMediator.AspNetCore`: a `Failure` as a ProblemDetails response
+- [x] Logging, validation, authorization, caching, resilience (ADR 0013, 0014)
+- [x] Audit behavior: which command, who, when and with what outcome; never the content
+- [x] `VeloMediator.AspNetCore`: a `Failure` as a ProblemDetails response (ADR 0015)
+- [ ] Owner approval
 
 Accepted when: a missing cache scope is a compile error; commands are not retried unless asked; message content never reaches logs. **Stop for approval.**
 

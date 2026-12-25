@@ -97,6 +97,39 @@ services.RecordMessages();                                     // after AddMedia
 await provider.SendInScope(new PlaceOrder("keyboard"));        // PublishInScope, StreamInScope
 ```
 
+## Policies on messages (VeloMediator.Abstractions)
+
+```csharp
+[RequirePermission("orders.read")]                             // several: all are needed. [AllowEveryone] says that none is
+[Cached(CacheScope.User, ExpirationSeconds = 60, LocalExpirationSeconds = 10, Tags = ["orders"])]
+[InvalidatesCache("orders")]                                   // on a command
+[Resilience(TimeoutSeconds = 5, Retries = 1)]                  // or Pipeline = "name"
+[Honors(typeof(CachedAttribute))]                              // on a behavior: this attribute works here
+
+public interface ICacheKey   { string CacheKey { get; } }
+public interface ICacheTags  { IEnumerable<string> CacheTags { get; } }
+public interface IHasFailure { Failure? Failure { get; } }     // on your result type
+```
+
+## VeloMediator.Behaviors
+
+`LoggingBehavior`, `AuditBehavior`, `ValidationBehavior`, `AuthorizationBehavior`, `StreamAuthorizationBehavior`, `CachingBehavior`, `ResilienceBehavior`, and the options `RequestLoggingOptions` and `RequestResilienceOptions`. You implement:
+
+```csharp
+public interface IRequestUser       { string? UserId { get; } string? GroupId { get; } }
+public interface IPermissionChecker { ValueTask<PermissionResult> Check(string permission, object request, CancellationToken cancellationToken); }
+public interface IAuditWriter       { ValueTask Write(AuditEntry entry, CancellationToken cancellationToken); }
+```
+
+## VeloMediator.AspNetCore
+
+```csharp
+services.AddMediatorProblemDetails();                          // for a RequestFailedException that nobody caught
+result.ToHttpResult(r => TypedResults.Ok(r.Value));            // also failure.ToHttpResult()
+result.ToActionResult(r => Ok(r.Value));                       // also failure.ToActionResult()
+failure.ToProblemDetails(422);
+```
+
 ## Differences that a MediatR user will notice
 
 | MediatR | VeloMediator |

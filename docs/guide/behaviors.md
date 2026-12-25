@@ -1,6 +1,6 @@
 # Behaviors and failures
 
-A behavior is code around a handler: logging, validation, a transaction. Write it once and register it once.
+A behavior is code around a handler: logging, validation, a transaction. Write it once and register it once. The common ones are [ready-made](ready-made-behaviors.md).
 
 ```csharp
 public sealed class TransactionBehavior<TRequest, TResponse>(ShopDbContext db) : IPipelineBehavior<TRequest, TResponse>
@@ -51,10 +51,10 @@ Notifications have `INotificationBehavior<TNotification>` and streams have `IStr
 
 ## Failing without exceptions
 
-An invalid input is not exceptional. If your handlers return a result type of your own, implement one interface on it:
+An invalid input is not exceptional. If your handlers return a result type of your own, implement two small interfaces on it. `IFailureResult` lets a behavior create a failure, `IHasFailure` lets it see one:
 
 ```csharp
-public sealed class Result<T> : IFailureResult<Result<T>>
+public sealed class Result<T> : IFailureResult<Result<T>>, IHasFailure
 {
     private Result(T? value, Failure? failure) => (Value, Failure) = (value, failure);
 
@@ -74,4 +74,4 @@ return next.Fail(new Failure(FailureKind.Validation, "name.missing", "The name i
 
 For a response type without `IFailureResult`, `Fail` throws a `RequestFailedException` with the same failure. Validation still works; it is only more expensive.
 
-Next: [notifications](notifications.md)
+Logging, validation, authorization, audit, caching and retries are already written: [ready-made behaviors](ready-made-behaviors.md)

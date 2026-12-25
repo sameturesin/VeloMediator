@@ -16,6 +16,7 @@ A mediator for .NET that finds your handlers at compile time. Commands and queri
 - [Getting started](#getting-started)
 - [Messages and handlers](#messages-and-handlers)
 - [Pipeline behaviors](#pipeline-behaviors)
+- [Ready-made behaviors](#ready-made-behaviors)
 - [Notifications](#notifications)
 - [Streams](#streams)
 - [Several projects](#several-projects)
@@ -187,6 +188,32 @@ builder.Services.AddMediator(m =>
 - `next` can be invoked more than once, so a behavior can retry.
 - Behaviors and the handler are created when the pipeline reaches them. A behavior that answers early never creates the handler or its dependencies.
 
+## Ready-made behaviors
+
+`VeloMediator.Behaviors` contains the behaviors that most applications need. The message says what it wants:
+
+```csharp
+[RequirePermission("orders.read")]
+[Cached(CacheScope.User, ExpirationSeconds = 60, Tags = ["orders"])]
+public sealed record GetOrders(int Page) : IQuery<Result<OrderList>>, ICacheKey
+{
+    public string CacheKey => $"{Page}";
+}
+
+builder.Services.AddMediator(m => m
+    .AddModule<OrdersModule>()
+    .AddBehavior(typeof(LoggingBehavior<,>))
+    .AddBehavior(typeof(AuditBehavior<,>))
+    .AddBehavior(typeof(ValidationBehavior<,>))      // FluentValidation
+    .AddBehavior(typeof(AuthorizationBehavior<,>))
+    .AddBehavior(typeof(CachingBehavior<,>))         // HybridCache
+    .AddBehavior(typeof(ResilienceBehavior<,>)));    // timeouts; retries for queries
+```
+
+The dangerous mistakes do not compile: a permission that no behavior checks, a cached query that does not say whose data it holds, and a cache in front of the permission check. The content of messages never reaches the log. [More](docs/guide/ready-made-behaviors.md)
+
+`VeloMediator.AspNetCore` turns a failure into a ProblemDetails response, for minimal APIs and controllers. [More](docs/guide/aspnetcore.md)
+
 ## Notifications
 
 ```csharp
@@ -244,11 +271,12 @@ public sealed partial class OrdersModule;
 
 ## Failing without exceptions
 
-Keep your own result type and implement one interface on it:
+Keep your own result type and implement two small interfaces on it:
 
 ```csharp
-public sealed class Result<T> : IFailureResult<Result<T>>
+public sealed class Result<T> : IFailureResult<Result<T>>, IHasFailure
 {
+    public Failure? Failure { get; }
     public static Result<T> FromFailure(Failure failure) => new(failure);
     // ...
 }
@@ -290,6 +318,9 @@ A transient behavior may use scoped services, and it is cheaper than a scoped on
 | [VMED020](docs/diagnostics/VMED020.md) | a behavior cannot reach an internal message of a module |
 | [VMED021](docs/diagnostics/VMED021.md) | something that is not a notification is published |
 | [VMED024](docs/diagnostics/VMED024.md) | one type is a request and a notification at once |
+| [VMED025](docs/diagnostics/VMED025.md) | a message requires a permission, but nothing checks it |
+| [VMED027](docs/diagnostics/VMED027.md) | something that is not a query, or has no key, is marked as cached |
+| [VMED029](docs/diagnostics/VMED029.md) | the cache would answer before the permission is checked |
 
 There are also warnings, for example when a handler does not pass on its `CancellationToken`, when a query calls `SaveChanges`, or when a referenced module is not added. [All codes](docs/diagnostics/README.md)
 
@@ -361,7 +392,7 @@ To read the generated code, set `EmitCompilerGeneratedFiles` to `true` in your p
 | Commands, queries, requests, `Send(object)` | Works |
 | Behaviors, including constraints | Works |
 | Notifications with four strategies, streams, behaviors for both | Works |
-| Build errors and warnings VMED001 to VMED024 | Works |
+| Build errors and warnings VMED001 to VMED031 | Works |
 | Native AOT and trimming | Works |
 | Several projects with internal messages in one application | Works |
 | Failures without exceptions for your own `Result` type | Works |
@@ -369,8 +400,9 @@ To read the generated code, set `EmitCompilerGeneratedFiles` to `true` in your p
 | Traces, metrics, message map | Works |
 | Opt-in interceptors for the shortest path | Works |
 | Test helpers and `dotnet new` templates | Works |
+| Ready-made logging, validation, authorization, audit, caching, timeouts and retries | Works |
+| ProblemDetails for ASP.NET Core | Works |
 | A tool that rewrites MediatR handlers and behaviors | Planned right after 1.0 |
-| Ready-made logging, validation, authorization, caching, resilience, audit; ProblemDetails for ASP.NET Core | Planned for 1.1 |
 | EF Core transactions, outbox, inbox, idempotency | Planned for 1.2 |
 
 Details are in the [plan](docs/PLAN.md) and the [overview of the public API](docs/api/PUBLIC-API.md).

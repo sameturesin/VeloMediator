@@ -1,0 +1,173 @@
+# Hazır behavior'lar
+
+```shell
+dotnet add package VeloMediator.Behaviors --prerelease
+```
+
+Yalnız gerekenleri ekleyin. İlk eklenen en dıştadır ve çoğu uygulama için doğru sıra şudur:
+
+```csharp
+builder.Services.AddMediator(m => m
+    .AddModule<ShopModule>()
+    .AddBehavior(typeof(LoggingBehavior<,>))        // hepsini görür, diğerlerinin reddettiklerini de
+    .AddBehavior(typeof(AuditBehavior<,>))          // yalnız komutlar
+    .AddBehavior(typeof(ValidationBehavior<,>))
+    .AddBehavior(typeof(AuthorizationBehavior<,>))  // önbellekten önce; yoksa saklanan yanıt izni atlar
+    .AddBehavior(typeof(CachingBehavior<,>))        // sorgular; komutlar saklananı geçersiz kılar
+    .AddBehavior(typeof(ResilienceBehavior<,>)));   // handler'a en yakın olan
+```
+
+Mesajların üzerindeki öznitelikler `VeloMediator.Abstractions` içindedir; yalnız mesaj içeren projeye başka paket gerekmez. Behavior'ı eklenmemiş bir izin özniteliği derleme hatasıdır ([VMED025](../diagnostics/VMED025.md)), diğerleri uyarı verir ([VMED026](../diagnostics/VMED026.md)).
+
+Sonuç tipiniz `IFailureResult<TSelf>` yanında `IHasFailure` da uygulamalıdır; behavior'lar hatayı böyle görür. Unutursanız derleyici hatırlatır ([VMED031](../diagnostics/VMED031.md)).
+
+## Log
+
+Her isteğin adını, süresini ve sonucunu yazar. Mesajın içeriği ile hata ve istisna metinleri asla yazılmaz, çünkü çoğu zaman kullanıcının yazdığını tekrar ederler.
+
+| Sonuç | Seviye |
+|---|---|
+| Başarılı ya da çağıran iptal etti | Information |
+| Sınırdan yavaş | Warning |
+| `Unavailable` veya `Unexpected` türünde başarısız | Warning |
+| Başka türde başarısız, örneğin geçersiz istek | Information |
+| İstisna fırlattı | Error |
+
+```csharp
+builder.Services.Configure<RequestLoggingOptions>(o => o.SlowThreshold = TimeSpan.FromMilliseconds(500)); // varsayılan: 1 saniye
+```
+
+Behavior istisnanın kendisini loglamaz. Onu yakalayan loglar, örneğin ASP.NET Core.
+
+## Doğrulama
+
+İsteğin bütün [FluentValidation](https://docs.fluentvalidation.net) doğrulayıcılarını sırayla çalıştırır; aynı `DbContext`'i kullanabilecekleri için paralel çalıştırmaz. Doğrulayıcısı olmayan istek geçerlidir. İsteği yalnız `Error` önemindeki kurallar durdurur.
+
+```csharp
+internal sealed class PlaceOrderValidator : AbstractValidator<PlaceOrder>
+{
+    public PlaceOrderValidator() => RuleFor(o => o.Product).NotEmpty();
+}
+
+builder.Services.AddScoped<IValidator<PlaceOrder>, PlaceOrderValidator>();
+```
+
+Oluşan hatanın türü `Validation`, kodu `validation` olur; her sorun için bir ayrıntı taşır.
+
+## Yetki
+
+İzni mesaj söyler, kararı sizin sınıfınız verir:
+
+```csharp
+[RequirePermission("orders.cancel")] // birden çok yazılırsa hepsi gerekir
+public sealed record CancelOrder(int Id) : ICommand<Result<Unit>>;
+
+internal sealed class ClaimPermissions(IHttpContextAccessor accessor) : IPermissionChecker
+{
+    public ValueTask<PermissionResult> Check(string permission, object request, CancellationToken cancellationToken)
+    {
+        var user = accessor.HttpContext?.User;
+        return new(user?.Identity?.IsAuthenticated != true ? PermissionResult.NotSignedIn
+            : user.HasClaim("permission", permission) ? PermissionResult.Granted
+            : PermissionResult.Denied);
+    }
+}
+
+builder.Services.AddScoped<IPermissionChecker, ClaimPermissions>();
+```
+
+Denetleyici isteği de aldığı için "bu sipariş bu kullanıcının mı" sorusunu yanıtlayabilir. Stream sorguları için `StreamAuthorizationBehavior<,>` ekleyin.
+
+Her komutun kimin kullanabileceğini söylemesini istiyorsanız [VMED030](../diagnostics/VMED030.md) uyarısını açın. `[RequirePermission]` veya `[AllowEveryone]` taşımayan komut bildirilir.
+
+## Denetim kaydı
+
+Hangi komut çalıştı, kim gönderdi, ne zaman, ne kadar sürdü ve nasıl bitti. İçerik kayda asla girmez. Sorgular kaydedilmez.
+
+```csharp
+internal sealed class AuditTable(IDbContextFactory<AuditDbContext> databases) : IAuditWriter
+{
+    public async ValueTask Write(AuditEntry entry, CancellationToken cancellationToken)
+    {
+        await using var db = await databases.CreateDbContextAsync(cancellationToken);
+        db.Add(new AuditRow { Command = entry.Command, UserId = entry.UserId, StartedAt = entry.StartedAt, Outcome = entry.Outcome, Reason = entry.Reason });
+        await db.SaveChangesAsync(cancellationToken);
+    }
+}
+```
+
+- Yukarıdaki gibi ayrı bir `DbContext` kullanın. Handler'ınkini kullanırsanız başarısız bir komutun kaydı, o komutun yarım kalan işini de veritabanına yazabilir.
+- Kullanıcının kim olduğunu `IRequestUser` söyler. Bir kez yazarsınız; önbellek de onu kullanır.
+- Kayıt yazılamazsa komutun sonucu değişmez, çünkü iş olup bitmiştir. Kayıt bu durumda hata loguna düşer.
+
+## Önbellek
+
+Yalnız sorgular, .NET'in [HybridCache](https://learn.microsoft.com/aspnet/core/performance/caching/hybrid) önbelleğinde saklanır: bellekte ve kaydettiyseniz Redis gibi dağıtık bir önbellekte.
+
+```csharp
+[Cached(CacheScope.User, ExpirationSeconds = 300, Tags = ["orders"])]
+public sealed record GetOrders(int Page) : IQuery<Result<OrderList>>, ICacheKey
+{
+    public string CacheKey => $"{Page}";
+}
+
+[InvalidatesCache("orders")]
+public sealed record PlaceOrder(string Product) : ICommand<Result<int>>;
+
+builder.Services.AddHybridCache();
+```
+
+- **Kapsamın varsayılanı yoktur.** Yalnız `[Cached]` yazarsanız derlenmez. Yanıtın herkes için mi (`Everyone`), bir kullanıcı için mi (`User`), yoksa kiracı veya birim gibi bir grup için mi (`Group`) aynı olduğuna her zaman siz karar verirsiniz.
+- Sorgunun tipi ve kullanıcı anahtara kendiliğinden girer, kalanını siz yazarsınız. Unuttuğunuz özellik bildirilir ([VMED028](../diagnostics/VMED028.md)).
+- Oturum açılmamışsa veya kullanıcının grubu yoksa sorgu önbelleksiz çalışır.
+- Başarısız yanıtlar saklanmaz.
+- Aynı anda aynı şeyi soranlar handler'ın tek çalışmasını paylaşır.
+- Komut, saklananı yalnız başarılı olursa geçersiz kılar. `order:7` gibi mesaja bağlı etiketler için iki tarafta da `ICacheTags` uygulayın.
+- Komutla yapılmayan değişiklikte, örneğin bir bildirim handler'ında, `HybridCache.RemoveByTagAsync` çağırın.
+
+Kullanmadan önce bilin:
+
+- **Aldığınız yanıtı değiştirmeyin.** Herkes aynı nesneyi alır. Salt okunur listeli record'lar iyi bir seçimdir.
+- **Yanıtlar JSON'a çevrilebilmelidir**; dağıtık önbellek olmasa da böyledir, çünkü HybridCache boyuta bakar. Dağıtık önbellekte JSON'dan geri de okunabilmelidir. Yapıcısı `private` olan sonuç tipine `JsonConverter` gerekir.
+- **Birden çok sunucuda**, bir komut yanıtı geçersiz kıldıktan sonra diğer sunucular `LocalExpirationSeconds` dolana kadar kendi belleklerindekini kullanır. Bunun önemli olduğu yerde kısa süre seçin.
+- **Native AOT** için saklanan tipin JSON bağlamı gerekir:
+
+```csharp
+builder.Services.AddKeyedSingleton<JsonSerializerOptions>(typeof(IHybridCacheSerializer<>), CacheJson.Default.Options);
+
+[JsonSerializable(typeof(CachedResponse<Result<OrderList>>))]
+internal sealed partial class CacheJson : JsonSerializerContext;
+```
+
+## Zaman aşımı ve yeniden deneme
+
+- Her isteğin, yeniden denemeler dahil 30 saniye sınırı vardır. Dolunca istek `Unavailable` türünde ve `timeout` koduyla başarısız olur.
+- **Sorgular**, geçici olabilecek bir hatadan sonra en çok 2 kez yeniden denenir: zaman aşımı, kopan bağlantı, sürücünün geçici dediği veritabanı hatası veya `Unavailable` türünde başarısızlık.
+- **Komutlar siz istemedikçe yeniden denenmez.** İlk deneme başarılı olmuş, yalnız yanıtı kaybolmuş olabilir.
+
+```csharp
+[Resilience(TimeoutSeconds = 5, Retries = 0)]
+public sealed record SearchProducts(string Text) : IQuery<Result<ProductList>>;
+
+[Resilience(Retries = 3)] // güvenli: aynı adresi iki kez yazmak bir şey değiştirmez
+public sealed record SetAddress(int OrderId, string Address) : ICommand<Result<Unit>>;
+
+[Resilience(Pipeline = "warehouse")] // AddResiliencePipeline ile sizin kaydettiğiniz pipeline
+public sealed record ReserveStock(string Product) : ICommand<Result<Unit>>;
+
+builder.Services.Configure<RequestResilienceOptions>(o => o.QueryRetries = 1);
+```
+
+Bütün denemeler aynı scope'u, yani aynı `DbContext`'i kullanır. Süre sınırı ancak handler `CancellationToken`'ı ilettiğinde işe yarar ([VMED017](../diagnostics/VMED017.md)). EF Core zaten `EnableRetryOnFailure` ile deniyorsa `QueryRetries` değerini 0 yapın; yoksa denemeler birbiriyle çarpılır.
+
+## Öznitelik için kendi behavior'ınız
+
+`[Cached]` gibi bir özniteliği okuyan kendi behavior'ınızı yazarsanız bunu belirtin. Derleme böylece özniteliğin dikkate alındığını bilir:
+
+```csharp
+[Honors(typeof(RequirePermissionAttribute))]
+public sealed class MyAuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+    where TRequest : IRequest<TResponse> { /* ... */ }
+```
+
+Sonraki: [ASP.NET Core'da hatalar](aspnetcore.md)

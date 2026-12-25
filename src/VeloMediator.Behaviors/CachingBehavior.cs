@@ -17,8 +17,8 @@ public sealed class CacheLog
 /// them invalid after commands with <see cref="InvalidatesCacheAttribute"/> or <see cref="ICacheTags"/>. Add it after authorization.
 /// </summary>
 /// <remarks>
-/// In memory, all callers get the same object, so a response must not be changed after it was returned. With a distributed cache the
-/// response is also serialized as part of a <see cref="CachedResponse{TResponse}"/>, by default as JSON.
+/// In memory, all callers get the same object, so a response must not be changed after it was returned. HybridCache serializes every
+/// response, also without a distributed cache, because it checks the size. It writes a <see cref="CachedResponse{TResponse}"/>, by default as JSON.
 /// </remarks>
 /// <typeparam name="TRequest">The type of the request.</typeparam>
 /// <typeparam name="TResponse">The type of the response.</typeparam>

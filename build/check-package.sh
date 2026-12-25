@@ -61,6 +61,20 @@ awk '/^```csharp/{on=1;next} /^```/{if(on)exit} on' "$root/docs/guide/getting-st
   [ "$created" = 1 ] && [ "$(curl -s http://127.0.0.1:5188/orders/1)" = keyboard ] && echo "The first program of the guide works"
 )
 rm -r web
+# The ready-made behaviors and the HTTP answers, all together.
+mkdir ready && cp nuget.config global.json "$root/build/ReadyMade.cs" ready
+sed 's#Microsoft.NET.Sdk"#Microsoft.NET.Sdk.Web"#; /OutputType/s#<OutputType>Exe</OutputType>##; s#Include="VeloMediator.Testing"#Include="VeloMediator.Behaviors"#; s#Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0"#Include="Microsoft.Extensions.Caching.Hybrid" Version="10.0.0"#; /Include="VeloMediator"/p; s#Include="VeloMediator" #Include="VeloMediator.AspNetCore" #' PackageCheck.csproj >ready/Ready.csproj
+(
+  cd ready && dotnet build
+  ASPNETCORE_URLS=http://127.0.0.1:5189 dotnet bin/Debug/net10.0/Ready.dll & server=$!
+  trap 'kill $server' EXIT
+  url=http://127.0.0.1:5189/orders
+  answers="$(curl -s --retry 20 --retry-connrefused --retry-delay 1 $url) $(curl -s $url) $(curl -s -X POST "$url?product=pen") $(curl -s $url)"
+  codes="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url?product=%20") $(curl -s -o /dev/null -w '%{http_code}' -X DELETE $url/1)"
+  # A retry, the cache, a command, a new read; then a validation failure and a refused command.
+  [ "$answers" = "200 200 1 301" ] && [ "$codes" = "400 401" ] && echo "The ready-made behaviors work" || { echo "Got: $answers / $codes"; exit 1; }
+)
+rm -r ready
 # The analyzer must be in the package too.
 echo 'public sealed record Lost : VeloMediator.IQuery<int>;' >Lost.cs
 if output=$(dotnet build 2>&1); then echo "VMED001 was not reported"; exit 1; fi

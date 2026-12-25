@@ -1,6 +1,6 @@
 # Behavior'lar ve başarısız yanıtlar
 
-Behavior, handler'ın çevresinde çalışan koddur: loglama, doğrulama, transaction. Bir kez yazılır, bir kez kaydedilir.
+Behavior, handler'ın çevresinde çalışan koddur: loglama, doğrulama, transaction. Bir kez yazılır, bir kez kaydedilir. En sık gerekenler [hazır gelir](hazir-behaviorlar.md).
 
 ```csharp
 public sealed class TransactionBehavior<TRequest, TResponse>(ShopDbContext db) : IPipelineBehavior<TRequest, TResponse>
@@ -51,10 +51,10 @@ Bildirimler için `INotificationBehavior<TNotification>`, stream için `IStreamB
 
 ## İstisna atmadan başarısız olmak
 
-Geçersiz giriş beklenen bir durumdur. Handler'larınız kendi sonuç tipinizi dönüyorsa ona tek bir arayüz ekleyin:
+Geçersiz giriş beklenen bir durumdur. Handler'larınız kendi sonuç tipinizi dönüyorsa ona iki küçük arayüz ekleyin. `IFailureResult` ile behavior hata üretir, `IHasFailure` ile hatayı görür:
 
 ```csharp
-public sealed class Result<T> : IFailureResult<Result<T>>
+public sealed class Result<T> : IFailureResult<Result<T>>, IHasFailure
 {
     private Result(T? value, Failure? failure) => (Value, Failure) = (value, failure);
 
@@ -74,4 +74,4 @@ return next.Fail(new Failure(FailureKind.Validation, "name.missing", "Ad eksik."
 
 Yanıt tipi `IFailureResult` uygulamıyorsa `Fail`, aynı bilgiyi taşıyan `RequestFailedException` fırlatır. Doğrulama yine çalışır, yalnız daha pahalıdır.
 
-Sonraki: [bildirimler](bildirimler.md)
+Log, doğrulama, yetki, denetim kaydı, önbellek ve yeniden deneme hazır: [hazır behavior'lar](hazir-behaviorlar.md)

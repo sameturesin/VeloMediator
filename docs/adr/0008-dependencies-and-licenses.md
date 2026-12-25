@@ -12,14 +12,13 @@ Status: accepted. Checked on 2026-12-25 against nuget.org.
 
 `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.0 and `Microsoft.Extensions.Hosting.Abstractions` 10.0.0 (both MIT). The second one is for the background queue (ADR 0006).
 
+Added in Stage 4, only for `VeloMediator.Behaviors`: FluentValidation 12.2.0 (Apache-2.0), Microsoft.Extensions.Caching.Abstractions 10.0.0 (MIT; it contains the abstract `HybridCache`, so the implementation is the choice of the application) and Microsoft.Extensions.Resilience 10.0.0 (MIT; brings Polly, BSD-3-Clause). `VeloMediator.AspNetCore` uses only the shared framework.
+
 ## Runtime dependencies planned
 
 | Package | Version checked | License | Used by |
 |---|---|---|---|
 | Microsoft.Extensions.*.Abstractions | 11.0.1 | MIT | VeloMediator |
-| FluentValidation | 12.2.0 | Apache-2.0 | Behaviors |
-| Microsoft.Extensions.Caching.Hybrid | 11.1.0 | MIT | Behaviors |
-| Microsoft.Extensions.Resilience | 11.1.0 | MIT (brings Polly, BSD-3-Clause) | Behaviors |
 | Microsoft.EntityFrameworkCore | 11.0.1 | MIT | EntityFrameworkCore |
 
 The license of the exact version that is finally referenced is checked again when it is added.
