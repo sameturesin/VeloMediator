@@ -138,6 +138,40 @@ public sealed class ShapeTests
     }
 }
 
+public sealed class RegistrationTests
+{
+    private readonly MediatorBuilder _builder = Capture();
+
+    [Fact]
+    public void One_request_cannot_be_registered_twice()
+    {
+        _builder.AddRequest<GetName, string, GetNameHandler>(ServiceLifetime.Scoped, static () => null!);
+        Assert.Contains("More than one handler", Assert.Throws<MediatorConfigurationException>(() => _builder.AddRequest<GetName, string, GetNameHandler>(ServiceLifetime.Scoped, static () => null!)).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_failure_exception_always_has_a_failure()
+    {
+        var cause = new InvalidOperationException();
+        var withCause = new RequestFailedException("text", cause);
+        Assert.Equal(("text", cause, FailureKind.Unexpected), (withCause.Message, withCause.InnerException, withCause.Failure.Kind));
+        Assert.Equal(("text", FailureKind.Unexpected), (new RequestFailedException("text").Message, new RequestFailedException("text").Failure.Kind));
+        var failure = new Failure(FailureKind.Conflict, "taken", "The name Ada is taken.");
+        Assert.Same(failure, new RequestFailedException(failure).Failure);
+        Assert.DoesNotContain("Ada", new RequestFailedException(failure).Message, StringComparison.Ordinal);
+        Assert.Contains("Conflict, taken", new RequestFailedException(failure).Message, StringComparison.Ordinal);
+        Assert.Contains("unexpected", new RequestFailedException().Message, StringComparison.Ordinal);
+        Assert.Throws<ArgumentNullException>(static () => new RequestFailedException((Failure)null!));
+    }
+
+    private static MediatorBuilder Capture()
+    {
+        MediatorBuilder? result = null;
+        new ServiceCollection().AddMediator(m => result = m);
+        return result!;
+    }
+}
+
 public sealed class CancellationTests
 {
     [Fact]

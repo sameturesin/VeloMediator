@@ -76,6 +76,19 @@ public sealed class TelemetryTests : IDisposable
     }
 
     [Fact]
+    public async Task A_failed_publish_and_a_failed_stream_are_errors()
+    {
+        await using var provider = Application.Build();
+        provider.GetRequiredService<Script>().Run = static (_, _, _) => throw new InvalidOperationException("private text");
+        await using var scope = provider.CreateAsyncScope();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await mediator.Publish(new OrderPlaced(1), Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await mediator.Stream(new Numbers(1), new CancellationToken(true)).CountAsync(CancellationToken.None));
+        Assert.Equal([("Publish OrderPlaced", ActivityStatusCode.Error), ("Stream Numbers", ActivityStatusCode.Unset)], _activities.Select(static a => (a.DisplayName, a.Status)));
+        Assert.Equal(["System.InvalidOperationException", "canceled"], _durations.Select(static d => d.Tags["error.type"]));
+    }
+
+    [Fact]
     public async Task A_cancellation_by_the_caller_is_not_an_error()
     {
         await using var provider = Application.Build();

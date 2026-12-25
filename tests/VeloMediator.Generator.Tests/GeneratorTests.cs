@@ -61,6 +61,24 @@ public sealed class GeneratorTests
             .AddBehavior(typeof(Log<,>)).AddBehavior(typeof(Audit<,>)).AddBehavior(typeof(Note<>)).AddBehavior(typeof(NoteAudited<>))); }
         """));
 
+    /// <summary>The decision about a behavior repeats its constraints. A wrong copy would not compile.</summary>
+    [Theory]
+    [InlineData("where Q : class, IRequest<R>, IAuditable, new() where R : unmanaged")]
+    [InlineData("where Q : IRequest<R>, IAuditable where R : struct, System.IComparable<R>")]
+    [InlineData("where Q : notnull, IRequest<R>, IAuditable where R : notnull")]
+    public void Every_kind_of_constraint_is_repeated(string constraints) => Assert.Contains("Audit<", Compiler.Generate($$"""
+        namespace Shop;
+        [MediatorModule] public sealed partial class ShopModule;
+        public interface IAuditable;
+        public sealed class Get : IQuery<int>, IAuditable;
+        public sealed class Text : IQuery<string>, IAuditable;
+        internal sealed class GetHandler : IRequestHandler<Get, int> { public ValueTask<int> Handle(Get q, CancellationToken c) => default; }
+        internal sealed class TextHandler : IRequestHandler<Text, string> { public ValueTask<string> Handle(Text q, CancellationToken c) => new(""); }
+        public sealed class Audit<Q, R> : IPipelineBehavior<Q, R> {{constraints}}
+        { public ValueTask<R> Handle(Q q, RequestPipeline<Q, R> next, CancellationToken c) => next.Invoke(q, c); }
+        static class Host { public static void Add(IServiceCollection s) => s.AddMediator(m => m.AddModule<ShopModule>().AddBehavior(typeof(Audit<,>))); }
+        """), StringComparison.Ordinal);
+
     [Fact]
     public void A_partial_message_documents_its_handlers() => Snapshot.Match(Compiler.Generate("""
         namespace Shop;
