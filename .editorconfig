@@ -1,0 +1,31 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{csproj,props,targets,slnx,json,yml,resx}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.verified.txt]
+insert_final_newline = false
+trim_trailing_whitespace = false
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:warning
+dotnet_sort_system_directives_first = true
+
+[src/**.cs]
+# 'next' is a keyword only in Visual Basic, and the usual name for the rest of a pipeline.
+dotnet_diagnostic.CA1716.severity = none
+# Send(IRequest<T>) and Send(object) both take an optional token on purpose: the familiar mediator API.
+dotnet_diagnostic.RS0026.severity = none
+# The runtime step classes are base classes for generated code only.
+dotnet_diagnostic.RS0022.severity = none

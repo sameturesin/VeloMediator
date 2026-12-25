@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="VMED001_Title" xml:space="preserve"><value>İsteğin handler'ı yok</value></data>
+  <data name="VMED001_Message" xml:space="preserve"><value>'{0}' isteğinin handler'ı yok. Bu istek için IRequestHandler uygulayan bir sınıf ekleyin.</value></data>
+  <data name="VMED002_Title" xml:space="preserve"><value>İsteğin birden çok handler'ı var</value></data>
+  <data name="VMED002_Message" xml:space="preserve"><value>'{0}' isteğinin birden çok handler'ı var: {1}. Yalnız birini bırakın.</value></data>
+  <data name="VMED003_Title" xml:space="preserve"><value>Handler yanlış tip döndürüyor</value></data>
+  <data name="VMED003_Message" xml:space="preserve"><value>'{0}' handler'ı '{1}' döndürüyor, ama '{2}' isteği '{3}' bildiriyor</value></data>
+  <data name="VMED004_Title" xml:space="preserve"><value>İstek birden çok yanıt tipi bildiriyor</value></data>
+  <data name="VMED004_Message" xml:space="preserve"><value>'{0}' isteği IRequest&lt;TResponse&gt; arayüzünü birden çok kez uyguluyor. Bir isteğin tek yanıt tipi olur.</value></data>
+  <data name="VMED005_Title" xml:space="preserve"><value>Handler kaydedilemiyor</value></data>
+  <data name="VMED005_Message" xml:space="preserve"><value>'{0}' handler'ı kaydedilemiyor. Handler ve kullandığı tipler generic olmamalı ve en az internal olmalıdır.</value></data>
+  <data name="VMED006_Title" xml:space="preserve"><value>Modül sınıfı geçerli değil</value></data>
+  <data name="VMED006_Message" xml:space="preserve"><value>'{0}' modülü partial olmalı; static, generic veya iç içe olmamalıdır</value></data>
+  <data name="VMED007_Title" xml:space="preserve"><value>Projede birden çok modül var</value></data>
+  <data name="VMED007_Message" xml:space="preserve"><value>'{0}' modülü gereksiz: bu projenin bütün handler'larını '{1}' kaydediyor</value></data>
+  <data name="VMED008_Title" xml:space="preserve"><value>Behavior bir typeof ifadesi olmalı</value></data>
+  <data name="VMED008_Message" xml:space="preserve"><value>AddBehavior metoduna typeof(LoggingBehavior&lt;,&gt;) gibi açık generic bir typeof ifadesi verin. Generator başka bir değeri göremez.</value></data>
+  <data name="VMED009_Title" xml:space="preserve"><value>Behavior'ın biçimi desteklenmiyor</value></data>
+  <data name="VMED009_Message" xml:space="preserve"><value>'{0}' behavior'ı abstract olmamalı, tam olarak iki tip parametresi (TRequest, TResponse) almalı, IPipelineBehavior&lt;TRequest, TResponse&gt; uygulamalı ve en az internal olmalıdır</value></data>
+</root>

@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VeloMediator.Abstractions/VeloMediator.Abstractions.csproj" />
+    <Project Path="src/VeloMediator.Generator/VeloMediator.Generator.csproj" />
+    <Project Path="src/VeloMediator/VeloMediator.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VeloMediator.Generator.Tests/VeloMediator.Generator.Tests.csproj" />
+    <Project Path="tests/VeloMediator.Tests/VeloMediator.Tests.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/CoreSample/CoreSample.csproj" />
+  </Folder>
+</Solution>

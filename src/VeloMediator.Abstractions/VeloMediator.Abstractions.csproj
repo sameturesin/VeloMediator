@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>VeloMediator</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <Title>VeloMediator.Abstractions: mediator contracts</Title>
+    <Description>Mediator contracts of VeloMediator: message, handler and pipeline behavior interfaces for CQRS in .NET. No dependencies.</Description>
+    <PackageTags>mediator mediatr mediatr-alternative mediator-pattern cqrs pipeline dotnet</PackageTags>
+  </PropertyGroup>
+</Project>

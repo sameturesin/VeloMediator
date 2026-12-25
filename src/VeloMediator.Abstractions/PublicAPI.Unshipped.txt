@@ -1,0 +1,43 @@
+#nullable enable
+VeloMediator.HandlerLifetimeAttribute
+VeloMediator.HandlerLifetimeAttribute.HandlerLifetimeAttribute(VeloMediator.Lifetime lifetime) -> void
+VeloMediator.HandlerLifetimeAttribute.Lifetime.get -> VeloMediator.Lifetime
+VeloMediator.ICommand<TResponse>
+VeloMediator.IPipelineBehavior<TRequest, TResponse>
+VeloMediator.IPipelineBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.IQuery<TResponse>
+VeloMediator.IRequest<TResponse>
+VeloMediator.IRequestHandler<TRequest, TResponse>
+VeloMediator.IRequestHandler<TRequest, TResponse>.Handle(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.ISender
+VeloMediator.ISender.Send(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<object?>
+VeloMediator.ISender.Send<TResponse>(VeloMediator.IRequest<TResponse>! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.Lifetime
+VeloMediator.Lifetime.Scoped = 0 -> VeloMediator.Lifetime
+VeloMediator.Lifetime.Singleton = 1 -> VeloMediator.Lifetime
+VeloMediator.Lifetime.Transient = 2 -> VeloMediator.Lifetime
+VeloMediator.PipelineNode
+VeloMediator.PipelineNode.PipelineNode() -> void
+VeloMediator.PipelineNode<TRequest, TResponse>
+VeloMediator.PipelineNode<TRequest, TResponse>.PipelineNode() -> void
+VeloMediator.PipelineNode<TResponse>
+VeloMediator.PipelineNode<TResponse>.PipelineNode() -> void
+VeloMediator.RequestPipeline<TRequest, TResponse>
+VeloMediator.RequestPipeline<TRequest, TResponse>.Invoke(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.RequestPipeline<TRequest, TResponse>.RequestPipeline() -> void
+VeloMediator.RequestPipeline<TRequest, TResponse>.RequestPipeline(VeloMediator.PipelineNode<TRequest, TResponse>! node, System.IServiceProvider! services) -> void
+VeloMediator.Unit
+VeloMediator.Unit.Equals(VeloMediator.Unit other) -> bool
+VeloMediator.Unit.Unit() -> void
+abstract VeloMediator.PipelineNode.InvokeObject(System.IServiceProvider! services, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<object?>
+abstract VeloMediator.PipelineNode<TRequest, TResponse>.Invoke(System.IServiceProvider! services, TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+abstract VeloMediator.PipelineNode<TResponse>.InvokeRequest(System.IServiceProvider! services, VeloMediator.IRequest<TResponse>! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+override VeloMediator.PipelineNode<TRequest, TResponse>.InvokeRequest(System.IServiceProvider! services, VeloMediator.IRequest<TResponse>! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+override VeloMediator.Unit.GetHashCode() -> int
+override VeloMediator.Unit.ToString() -> string!
+override sealed VeloMediator.PipelineNode<TResponse>.InvokeObject(System.IServiceProvider! services, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<object?>
+static VeloMediator.RequestPipeline<TRequest, TResponse>.From(System.Func<TRequest, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResponse>>! next) -> VeloMediator.RequestPipeline<TRequest, TResponse>
+static VeloMediator.Unit.Value.get -> VeloMediator.Unit
+static VeloMediator.Unit.operator !=(VeloMediator.Unit left, VeloMediator.Unit right) -> bool
+static VeloMediator.Unit.operator ==(VeloMediator.Unit left, VeloMediator.Unit right) -> bool
+~override VeloMediator.Unit.Equals(object obj) -> bool

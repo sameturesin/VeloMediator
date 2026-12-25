@@ -1,0 +1,35 @@
+#nullable enable
+VeloMediator.IMediatorModule
+VeloMediator.IMediatorModule.Register(VeloMediator.MediatorBuilder! builder) -> void
+VeloMediator.Internal.BehaviorCatalog
+VeloMediator.Internal.BehaviorCloser
+VeloMediator.Internal.BehaviorCloser.BehaviorCloser() -> void
+VeloMediator.Internal.BehaviorNode<TRequest, TResponse, TBehavior>
+VeloMediator.Internal.BehaviorNode<TRequest, TResponse, TBehavior>.BehaviorNode(Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime) -> void
+VeloMediator.Internal.BehaviorNode<TRequest, TResponse, TBehavior>.Resolve(System.IServiceProvider! services) -> TBehavior!
+VeloMediator.Internal.BehaviorNode<TRequest, TResponse>
+VeloMediator.Internal.ExplicitBehaviorCloser
+VeloMediator.Internal.ExplicitBehaviorCloser.ExplicitBehaviorCloser() -> void
+VeloMediator.Internal.HandlerNode<TRequest, TResponse, THandler>
+VeloMediator.Internal.HandlerNode<TRequest, TResponse, THandler>.HandlerNode() -> void
+VeloMediator.Internal.HandlerNode<TRequest, TResponse, THandler>.Resolve(System.IServiceProvider! services) -> THandler!
+VeloMediator.MediatorBuilder
+VeloMediator.MediatorBuilder.AddBehavior(System.Type! behaviorType, Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime = Microsoft.Extensions.DependencyInjection.ServiceLifetime.Transient) -> VeloMediator.MediatorBuilder!
+VeloMediator.MediatorBuilder.AddCommand<TRequest, TResponse, THandler>(Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime, System.Func<VeloMediator.Internal.HandlerNode<TRequest, TResponse, THandler!>!>! createNode) -> void
+VeloMediator.MediatorBuilder.AddModule<TModule>() -> VeloMediator.MediatorBuilder!
+VeloMediator.MediatorBuilder.AddQuery<TRequest, TResponse, THandler>(Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime, System.Func<VeloMediator.Internal.HandlerNode<TRequest, TResponse, THandler!>!>! createNode) -> void
+VeloMediator.MediatorBuilder.AddRequest<TRequest, TResponse, THandler>(Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime, System.Func<VeloMediator.Internal.HandlerNode<TRequest, TResponse, THandler!>!>! createNode) -> void
+VeloMediator.MediatorConfigurationException
+VeloMediator.MediatorConfigurationException.MediatorConfigurationException() -> void
+VeloMediator.MediatorConfigurationException.MediatorConfigurationException(string! message) -> void
+VeloMediator.MediatorConfigurationException.MediatorConfigurationException(string! message, System.Exception! innerException) -> void
+VeloMediator.MediatorModuleAttribute
+VeloMediator.MediatorModuleAttribute.MediatorModuleAttribute() -> void
+VeloMediator.MediatorServiceCollectionExtensions
+abstract VeloMediator.Internal.ExplicitBehaviorCloser.TryClose(System.Type! request, Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime, out object? node) -> bool
+static VeloMediator.Internal.BehaviorCatalog.Add(System.Type! behaviorType, VeloMediator.Internal.BehaviorCloser! closer) -> void
+static VeloMediator.Internal.BehaviorCatalog.Add(System.Type! behaviorType, VeloMediator.Internal.ExplicitBehaviorCloser! closer) -> void
+static VeloMediator.MediatorServiceCollectionExtensions.AddMediator(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<VeloMediator.MediatorBuilder!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+virtual VeloMediator.Internal.BehaviorCloser.CloseCommand<TRequest, TResponse>(Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime) -> VeloMediator.Internal.BehaviorNode<TRequest, TResponse>?
+virtual VeloMediator.Internal.BehaviorCloser.CloseQuery<TRequest, TResponse>(Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime) -> VeloMediator.Internal.BehaviorNode<TRequest, TResponse>?
+virtual VeloMediator.Internal.BehaviorCloser.CloseRequest<TRequest, TResponse>(Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime) -> VeloMediator.Internal.BehaviorNode<TRequest, TResponse>?

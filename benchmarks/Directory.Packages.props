@@ -1,0 +1,4 @@
+<Project>
+  <!-- The compared versions are pinned where they are used, apart from the central list of the library. -->
+  <PropertyGroup><ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally></PropertyGroup>
+</Project>

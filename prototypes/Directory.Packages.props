@@ -1,0 +1,4 @@
+<Project>
+  <!-- The prototypes keep their own versions, apart from the central list of the library. -->
+  <PropertyGroup><ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally></PropertyGroup>
+</Project>

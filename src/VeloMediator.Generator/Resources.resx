@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="VMED001_Title" xml:space="preserve"><value>Request has no handler</value></data>
+  <data name="VMED001_Message" xml:space="preserve"><value>Request '{0}' has no handler. Add a class that implements IRequestHandler for it.</value></data>
+  <data name="VMED002_Title" xml:space="preserve"><value>Request has several handlers</value></data>
+  <data name="VMED002_Message" xml:space="preserve"><value>Request '{0}' has more than one handler: {1}. Keep exactly one.</value></data>
+  <data name="VMED003_Title" xml:space="preserve"><value>Handler returns the wrong type</value></data>
+  <data name="VMED003_Message" xml:space="preserve"><value>Handler '{0}' returns '{1}', but request '{2}' declares '{3}'</value></data>
+  <data name="VMED004_Title" xml:space="preserve"><value>Request declares several responses</value></data>
+  <data name="VMED004_Message" xml:space="preserve"><value>Request '{0}' implements IRequest&lt;TResponse&gt; more than once. A request has exactly one response type.</value></data>
+  <data name="VMED005_Title" xml:space="preserve"><value>Handler cannot be registered</value></data>
+  <data name="VMED005_Message" xml:space="preserve"><value>Handler '{0}' cannot be registered. A handler and the types it uses must be non-generic and at least internal.</value></data>
+  <data name="VMED006_Title" xml:space="preserve"><value>Module class is not valid</value></data>
+  <data name="VMED006_Message" xml:space="preserve"><value>Module '{0}' must be a partial, non-static, non-generic class that is not nested</value></data>
+  <data name="VMED007_Title" xml:space="preserve"><value>Project has several modules</value></data>
+  <data name="VMED007_Message" xml:space="preserve"><value>Module '{0}' is not needed: '{1}' already registers all handlers of this project</value></data>
+  <data name="VMED008_Title" xml:space="preserve"><value>Behavior must be a typeof literal</value></data>
+  <data name="VMED008_Message" xml:space="preserve"><value>Pass an open generic typeof literal to AddBehavior, for example typeof(LoggingBehavior&lt;,&gt;). The generator cannot see any other value.</value></data>
+  <data name="VMED009_Title" xml:space="preserve"><value>Behavior has an unsupported shape</value></data>
+  <data name="VMED009_Message" xml:space="preserve"><value>Behavior '{0}' must be a non-abstract class with exactly two type parameters, TRequest and TResponse, that implements IPipelineBehavior&lt;TRequest, TResponse&gt;, and it must be at least internal</value></data>
+</root>
