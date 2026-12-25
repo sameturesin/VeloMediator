@@ -40,7 +40,7 @@ Accepted when: a three-module sample with internal handlers runs on JIT and AOT;
 - [x] Message map, `see cref` documentation on partial messages
 - [x] `VeloMediator.Testing`
 - [x] Opt-in interceptor for `Send` (ADR 0004)
-- [ ] Full benchmark matrix of the brief, memory targets guarded in CI
+- [x] Full benchmark matrix of the brief, memory targets guarded in CI
 - [x] Documentation in English and Turkish, migration guide, sample API. The README is as complete as that of established mediator libraries, in our own words, and shows only measured numbers
 - [x] Package metadata, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, templates, SBOM, release workflow with trusted publishing, prefix reservation text
 - [x] Packages tried from a local feed in an empty project
@@ -68,7 +68,7 @@ The trusted publishing policy on nuget.org uses these values, so the release aut
 ## Known risks
 | Risk | Answer |
 |---|---|
-| Singleton send without behaviors is about 3 ns slower than Mediator | ADR 0004: opt-in interceptor in Stage 3 |
+| Without interceptors, a singleton send without behaviors and a singleton publish are 1 to 10 ns slower than with Mediator | Opt-in interceptors (ADR 0004). Published in the README |
 | Behavior order in the brief: resilience is outside the transaction, idempotency inside it | Correct for retries, but the retried attempt must start with a clean `ChangeTracker`. Tested in Stage 5 |
 | Two hosts reference one module but hide `AddModule` in a helper assembly | The warning can be suppressed; see ADR 0001 |
 | "Step into" skips generated code | The attributes are in place and stack traces are short; only a real debugger session can confirm stepping. Manual check by the owner, still open |

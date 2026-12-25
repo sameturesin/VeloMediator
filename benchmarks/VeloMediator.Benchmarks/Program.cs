@@ -15,9 +15,9 @@ if (args is ["interleaved", ..])
     return;
 }
 
-if (args is ["cold", var library, var count])
+if (args is ["cold", var library, var count, .. var rest])
 {
-    await VeloMediator.Benchmarks.ColdStart.Run(library, int.Parse(count, System.Globalization.CultureInfo.InvariantCulture));
+    await VeloMediator.Benchmarks.ColdStart.Run(library, int.Parse(count, System.Globalization.CultureInfo.InvariantCulture), rest is ["host"]);
     return;
 }
 

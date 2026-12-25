@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 340" role="img" aria-label="Time and memory of one scoped notification with 1 and 5 handlers" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
+<rect width="860" height="340" fill="#ffffff"/>
+<rect x="24" y="18" width="12" height="12" rx="2" fill="#257de0"/><text x="42" y="28.5" font-size="13" fill="#191919">VeloMediator</text>
+<rect x="174" y="18" width="12" height="12" rx="2" fill="#f47230"/><text x="192" y="28.5" font-size="13" fill="#191919">Mediator 3.0.2</text>
+<rect x="324" y="18" width="12" height="12" rx="2" fill="#00b894"/><text x="342" y="28.5" font-size="13" fill="#191919">MediatR 12.5.0</text>
+<text x="24" y="62" font-size="14" font-weight="600" fill="#191919">Time per notification<tspan font-weight="400" fill="#666666"> (ns, lower is better)</tspan></text>
+<path d="M30 280V250.4q0 -4 4 -4h16q4 0 4 4V280z" fill="#257de0"/><text x="42" y="240.4" font-size="12" text-anchor="middle" fill="#191919">194</text>
+<path d="M68 280V188.9q0 -4 4 -4h16q4 0 4 4V280z" fill="#f47230"/><text x="80" y="178.9" font-size="12" text-anchor="middle" fill="#191919">549</text>
+<path d="M106 280V217.9q0 -4 4 -4h16q4 0 4 4V280z" fill="#00b894"/><text x="118" y="207.9" font-size="12" text-anchor="middle" fill="#191919">381</text>
+<text x="80" y="300" font-size="12" text-anchor="middle" fill="#666666">1 handler</text>
+<path d="M162 280V202.0q0 -4 4 -4h16q4 0 4 4V280z" fill="#257de0"/><text x="174" y="192.0" font-size="12" text-anchor="middle" fill="#191919">473</text>
+<path d="M200 280V100.0q0 -4 4 -4h16q4 0 4 4V280z" fill="#f47230"/><text x="212" y="90.0" font-size="12" text-anchor="middle" fill="#191919">1061</text>
+<path d="M238 280V189.3q0 -4 4 -4h16q4 0 4 4V280z" fill="#00b894"/><text x="250" y="179.3" font-size="12" text-anchor="middle" fill="#191919">546</text>
+<text x="212" y="300" font-size="12" text-anchor="middle" fill="#666666">5 handlers</text>
+<path d="M24 280.5h256" stroke="#e4e4e4"/>
+<text x="448" y="62" font-size="14" font-weight="600" fill="#191919">Memory per notification<tspan font-weight="400" fill="#666666"> (bytes, lower is better)</tspan></text>
+<path d="M454 280V244.6q0 -4 4 -4h16q4 0 4 4V280z" fill="#257de0"/><text x="466" y="234.6" font-size="12" text-anchor="middle" fill="#191919">368</text>
+<path d="M492 280V199.3q0 -4 4 -4h16q4 0 4 4V280z" fill="#f47230"/><text x="504" y="189.3" font-size="12" text-anchor="middle" fill="#191919">792</text>
+<path d="M530 280V216.4q0 -4 4 -4h16q4 0 4 4V280z" fill="#00b894"/><text x="542" y="206.4" font-size="12" text-anchor="middle" fill="#191919">632</text>
+<text x="504" y="300" font-size="12" text-anchor="middle" fill="#666666">1 handler</text>
+<path d="M586 280V195.9q0 -4 4 -4h16q4 0 4 4V280z" fill="#257de0"/><text x="598" y="185.9" font-size="12" text-anchor="middle" fill="#191919">824</text>
+<path d="M624 280V100.0q0 -4 4 -4h16q4 0 4 4V280z" fill="#f47230"/><text x="636" y="90.0" font-size="12" text-anchor="middle" fill="#191919">1720</text>
+<path d="M662 280V151.3q0 -4 4 -4h16q4 0 4 4V280z" fill="#00b894"/><text x="674" y="141.3" font-size="12" text-anchor="middle" fill="#191919">1240</text>
+<text x="636" y="300" font-size="12" text-anchor="middle" fill="#666666">5 handlers</text>
+<path d="M448 280.5h256" stroke="#e4e4e4"/>
+<text x="24" y="326" font-size="11" fill="#666666">Create a scope, resolve the publisher, publish, dispose. All libraries: scoped handlers, called in order. .NET 10, median of 9 processes.</text></svg>

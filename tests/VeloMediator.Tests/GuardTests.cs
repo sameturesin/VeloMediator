@@ -63,8 +63,17 @@ public sealed class GuardTests
 
         await using var transient = Build(static m => m.AddBehavior(typeof(NoteBehavior<>)).AddBehavior(typeof(StreamLog<,>)));
         mediator = transient.GetRequiredService<IMediator>();
-        await Assert.ThrowsAsync<InvalidOperationException>(async () => await mediator.Publish(new Ping(), Token));
-        await Assert.ThrowsAsync<InvalidOperationException>(async () => await mediator.Stream(new Fixed(), Token).CountAsync(Token));
+        var publish = await Assert.ThrowsAsync<InvalidOperationException>(async () => await mediator.Publish(new Ping(), Token));
+        var stream = await Assert.ThrowsAsync<InvalidOperationException>(async () => await mediator.Stream(new Fixed(), Token).CountAsync(Token));
+        Assert.All([publish, stream], static e => Assert.Contains("was sent from the root service provider", e.Message, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Foreground_notifications_need_no_queue()
+    {
+        var services = new ServiceCollection().AddMediator(static m =>
+            m.AddNotification<Ping, PingOne>(ServiceLifetime.Singleton, PublishStrategy.Parallel, static () => null!));
+        Assert.DoesNotContain(services, static s => s.ServiceType == typeof(IHostedService));
     }
 
     [Theory]

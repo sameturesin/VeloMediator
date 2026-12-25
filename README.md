@@ -49,31 +49,38 @@ One web request typically creates a scope, resolves the sender, sends one messag
   <img alt="Time and memory of one scoped request with 0, 3 and 6 behaviors for VeloMediator, Mediator 3.0.2 and MediatR 12.5.0" src="docs/benchmarks/scoped-light.svg">
 </picture>
 
-Calling the handler directly in the same scope takes 137 to 143 ns and 336 B, so most of the first group is the scope itself.
+Calling the handler directly in the same scope takes 111 to 136 ns and 336 B, so most of the first group is the scope itself. The same for a notification:
 
-The other extreme is a singleton pipeline whose handler returns at once. Here only the dispatch is left:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/benchmarks/publish-dark.svg">
+  <img alt="Time and memory of one scoped notification with 1 and 5 handlers for VeloMediator, Mediator 3.0.2 and MediatR 12.5.0" src="docs/benchmarks/publish-light.svg">
+</picture>
 
-| Behaviors | VeloMediator | Mediator 3.0.2 | MediatR 12.5.0 |
-|---:|---:|---:|---:|
-| 0 | 10.8 ns, 0 B | **7.3 ns**, 0 B | 93.6 ns, 200 B |
-| 3 | 15.6 ns, 0 B | **14.5 ns**, 0 B | 278.9 ns, 608 B |
-| 6 | **31.4 ns**, 0 B | 37.9 ns, 0 B | 447.4 ns, 944 B |
+The other extreme are singletons that return at once. Here only the dispatch is left. [Interceptors](docs/guide/performance.md#3-interceptors) are one line in the project file:
 
-Time to register everything, build the container and answer the first request in a new process:
+| Singleton | VeloMediator | with interceptors | Mediator 3.0.2 | MediatR 12.5.0 |
+|---|---:|---:|---:|---:|
+| Send, 0 behaviors | 12.3 ns, 0 B | **4.0 ns**, 0 B | 9.6 ns, 0 B | 101.0 ns, 200 B |
+| Send, 3 behaviors | 14.6 ns, 0 B | **8.4 ns**, 0 B | 14.2 ns, 0 B | 239.3 ns, 608 B |
+| Send, 6 behaviors | 29.6 ns, 0 B | **20.4 ns**, 0 B | 35.7 ns, 0 B | 436.0 ns, 944 B |
+| Publish, 1 handler | 13.0 ns, 0 B | **5.3 ns**, 0 B | 11.9 ns, 0 B | 142.8 ns, 288 B |
+| Publish, 5 handlers | 49.8 ns, 0 B | **35.7 ns**, 0 B | 40.0 ns, 0 B | 363.5 ns, 896 B |
+
+Time to register everything, build the container and answer the first request in a new process that has loaded the diagnostics library of .NET, as every ASP.NET Core application does:
 
 | Messages in the application | VeloMediator | Mediator 3.0.2 | MediatR 12.5.0 |
 |---:|---:|---:|---:|
-| 10 | 16.7 ms | **16.2 ms** | 21.6 ms |
-| 500 | **56.0 ms** | 73.6 ms | 78.1 ms |
+| 10 | **18.6 ms** | 19.7 ms | 23.3 ms |
+| 500 | **61.9 ms** | 82.7 ms | 92.9 ms |
 
 Read them with care:
 
-- **Where we are slower:** without any behavior, a singleton send takes about 3 ns longer than with Mediator.
-- Mediator is singleton by default and recommends that for speed. The chart configures all three libraries with scoped handlers and transient behaviors, because handlers that use a `DbContext` need a scope.
+- **Where we are slower:** without interceptors, a singleton send without behaviors and a singleton publish take 1 to 10 ns longer than with Mediator. A small console program starts about 3 ms later.
+- Mediator is singleton by default and recommends that for speed. The charts configure all three libraries with scoped handlers and transient behaviors, because handlers that use a `DbContext` need a scope.
 - All of this is small next to a database call. Choose a mediator for its API and its safety first.
 - Times come from a shared cloud machine and vary between runs. The memory columns are exact.
 
-[All results, the method and how to repeat them](docs/benchmarks/stage-1.md)
+[All results, the method and how to repeat them](docs/benchmarks/stage-3.md)
 
 ## Getting started
 

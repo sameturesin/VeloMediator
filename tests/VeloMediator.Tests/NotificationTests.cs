@@ -314,9 +314,9 @@ public sealed class NotificationTests
         };
         provider = Build(m => m.ConfigureBackground(o => o.Capacity = 1));
         await Publish(provider, new OrderArchived(1), Token);
+        await WaitFor(() => _script.Log.Count == 10); // before the shutdown, which would end any waiting
         await Stop(provider);
         await provider.DisposeAsync();
-        Assert.Equal(10, _script.Log.Count);
     }
 
     [Fact]
@@ -348,6 +348,21 @@ public sealed class NotificationTests
         await WaitFor(() => _logs.Entries.Count == 3); // both handlers of 1 were stopped, and 2 is lost
         Assert.All(_logs.Entries, static e => Assert.Equal(LogLevel.Warning, e.Level));
         Assert.Equal("A1", Log);
+    }
+
+    [Fact]
+    public async Task An_error_during_the_shutdown_is_still_logged_as_one()
+    {
+        _script.Run = async (_, _, ct) =>
+        {
+            await Task.Delay(Timeout.Infinite, ct).ContinueWith(static _ => { }, TaskScheduler.Default);
+            throw new InvalidOperationException();
+        };
+        var provider = Build();
+        await Publish(provider, new OrderArchived(1), Token);
+        await WaitFor(() => !_script.Log.IsEmpty);
+        await provider.DisposeAsync();
+        await WaitFor(() => _logs.Entries.Any(static e => e.Level == LogLevel.Error && e.Exception is InvalidOperationException));
     }
 
     [Fact]

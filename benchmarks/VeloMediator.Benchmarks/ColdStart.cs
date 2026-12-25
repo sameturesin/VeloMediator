@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,13 +9,21 @@ namespace VeloMediator.Benchmarks;
 /// <summary>Registration, provider build, scope and first send in a new process. Scoped, three behaviors. run-cold.sh starts the processes.</summary>
 internal static class ColdStart
 {
-    public static async Task Run(string library, int count)
+    public static async Task Run(string library, int count, bool inHost)
     {
         // The container and the async machinery are the same for all, so they are loaded before the clock starts.
         await using (var warm = new ServiceCollection().AddScoped<object>().BuildServiceProvider())
         {
             using var scope = warm.CreateScope();
             _ = scope.ServiceProvider.GetRequiredService<object>();
+        }
+
+        if (inHost)
+        {
+            // Every ASP.NET Core application has loaded the diagnostics library of .NET before it adds a mediator.
+            using var source = new ActivitySource("Host");
+            using var meter = new Meter("Host");
+            _ = source.HasListeners() || meter.CreateHistogram<double>("host", advice: new InstrumentAdvice<double> { HistogramBucketBoundaries = [1] }).Enabled;
         }
 
         await Task.Yield();
