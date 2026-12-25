@@ -279,7 +279,7 @@ To read the generated code, set `EmitCompilerGeneratedFiles` to `true` in your p
 | Native AOT and trimming | Works |
 | Several projects with internal messages in one application | Works |
 | Failures without exceptions for your own `Result` type | Works |
-| Code fixes for the build errors | Next |
+| Code fixes: partial module, missing module, missing token | Works |
 | Notifications, streams, telemetry, test helpers | Planned for 1.0 |
 | Ready-made logging, validation, authorization, caching, resilience | Planned for 1.1 |
 | EF Core transactions, outbox, inbox, idempotency | Planned for 1.2 |

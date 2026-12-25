@@ -11,7 +11,7 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' != 'VeloMediator.Generator'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'VeloMediator.Generator' and '$(MSBuildProjectName)' != 'VeloMediator.CodeFixes'">
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
     <AdditionalFiles Include="PublicAPI.Shipped.txt" />
     <AdditionalFiles Include="PublicAPI.Unshipped.txt" />

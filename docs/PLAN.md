@@ -2,7 +2,7 @@
 
 Mark items when they are done, so that a new session can continue from here. Rules: `CLAUDE.md`. Decisions: `docs/adr`.
 
-**Now: Stage 2.** The owner approved the plan on 2026-12-25. The next stop for approval is the end of Stage 3.
+**Now: Stage 3.** The owner approved the plan on 2026-12-25. The next stop for approval is the end of Stage 3.
 
 A stage is done when the build has no warnings, all tests pass, and the documents are current. Every stage ends with a short report: what is done, what was verified with command output, what could not be verified, what is next.
 
@@ -25,13 +25,15 @@ A stage is done when the build has no warnings, all tests pass, and the document
 Accepted when: 0 B allocated for a singleton, synchronous send with 0, 3 and 6 behaviors, kept by a test; generator snapshot tests; a test proves that an unrelated edit does not produce output again; the core sample runs with native AOT.
 
 ## Stage 2: modules, behaviors, diagnostics
-- [ ] Manifest, `AddModule`, `[ModuleBehavior]`, behaviors with other shapes
-- [ ] Failure contract (ADR 0007)
-- [ ] All diagnostics of the brief, each with English and Turkish text, a page, positive and negative tests, and a code fix where it makes sense
+- [x] Manifest, `AddModule`, `[ModuleBehavior]`, behaviors with other shapes
+- [x] Failure contract (ADR 0007)
+- [x] Diagnostics VMED001 to VMED020, each with English and Turkish text, a page, positive and negative tests; code fixes for VMED006, VMED011 and VMED017
+- [x] Sample with three modules, checked in CI on native AOT
 
 Accepted when: a three-module sample with internal handlers runs on JIT and AOT; no behavior is skipped silently in any tested combination; concurrency, cancellation and constructor failure tests pass.
 
 ## Stage 3: v1.0
+- [ ] Diagnostics about notifications: published request, sent notification, notification without a listener
 - [ ] Notifications with all strategies, streams, behaviors for both (ADR 0006)
 - [ ] Telemetry without allocation when nobody listens
 - [ ] Message map, `see cref` documentation on partial messages

@@ -1,6 +1,6 @@
 # ADR 0007: Failure contract
 
-Status: design only. Stage 2 verifies it.
+Status: accepted, implemented in Stage 2
 
 ## Problem
 
@@ -9,5 +9,7 @@ A validation behavior must return a failed response without an exception, for an
 ## Decision
 
 - `IFailureResult<TSelf>` has one static abstract method, `FromFailure(Failure)`.
-- The module generator sees the response type. When it implements the contract, the generated registration passes a delegate that calls it.
+- The module generator sees the response type. When it implements the contract, the generated handler step overrides `Fail` and calls it. No delegate and no reflection.
 - A behavior writes `return next.Fail(failure);`. If the response has no failure form, `Fail` throws `RequestFailedException`, which carries the same `Failure`.
+- The message of the exception has only the kind and the code. The texts of a failure may repeat what a user typed, and exceptions are logged.
+- In a unit test, `RequestPipeline.From(next, Result<T>.FromFailure)` supplies the same.

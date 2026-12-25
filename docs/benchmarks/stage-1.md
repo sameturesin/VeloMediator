@@ -170,3 +170,7 @@ cd benchmarks
 python3 generate.py && dotnet run -c Release --project VeloMediator.Benchmarks -- --filter '*'
 python3 chart.py <saved table>  # the charts of the README
 ```
+
+## After Stage 2
+
+Modules, behavior shapes and failures did not change the picture. A shorter run on the same day (5 processes) against Mediator, as the ratio of the times: singleton 1.35 / 0.92 / 0.82 with 0 / 3 / 6 behaviors, 500 messages 0.84, asynchronous 0.99, scoped 0.72 / 0.68 / 0.67. The memory columns are identical. Start (15 processes): 14.6 against 17.9 ms with 10 messages, 62.5 against 84.7 ms with 500.

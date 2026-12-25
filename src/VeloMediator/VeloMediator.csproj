@@ -12,12 +12,14 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <ProjectReference Include="../VeloMediator.Abstractions/VeloMediator.Abstractions.csproj" />
     <ProjectReference Include="../VeloMediator.Generator/VeloMediator.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="../VeloMediator.CodeFixes/VeloMediator.CodeFixes.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
-  <!-- One package: the generator, its analyzers and the Turkish texts travel with the runtime. -->
+  <!-- One package: the generator, its analyzers, the code fixes and the Turkish texts travel with the runtime. -->
   <Target Name="PackGenerator">
     <PropertyGroup><GeneratorOutput>../VeloMediator.Generator/bin/$(Configuration)/netstandard2.0/</GeneratorOutput></PropertyGroup>
     <ItemGroup>
       <TfmSpecificPackageFile Include="$(GeneratorOutput)VeloMediator.Generator.dll" PackagePath="analyzers/dotnet/cs" />
+      <TfmSpecificPackageFile Include="../VeloMediator.CodeFixes/bin/$(Configuration)/netstandard2.0/VeloMediator.CodeFixes.dll" PackagePath="analyzers/dotnet/cs" />
       <TfmSpecificPackageFile Include="$(GeneratorOutput)tr/VeloMediator.Generator.resources.dll" PackagePath="analyzers/dotnet/cs/tr" />
     </ItemGroup>
   </Target>

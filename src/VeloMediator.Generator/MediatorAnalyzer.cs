@@ -110,7 +110,8 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
                 state.Setups.Add(location);
                 foreach (var module in state.ReferencedModules.Where(m => !state.IsAdded(m.Module)))
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(Diagnostics.ModuleNotAdded, location, module.Module.Name));
+                    context.ReportDiagnostic(Diagnostic.Create(
+                        Diagnostics.ModuleNotAdded, location, ImmutableDictionary<string, string?>.Empty.Add("Module", module.Module.ToDisplayString()), module.Module.Name));
                 }
             }
 

@@ -23,3 +23,10 @@ Handlers live in several projects and should stay `internal`. One generator in t
 - Internal type names are visible in assembly metadata. They already were.
 - A contracts project without handlers has no manifest. The host must scan its public message types to report a missing handler. Stage 2 work.
 - `AddModule` calls hidden in another assembly are not seen by the host generator. The warning must be suppressible for that case.
+
+## Settled in Stage 2
+
+- The manifest is two assembly attributes: `[MediatorManifest(module)]` and one `[MediatorHandler(request, handler)]` for each handler. `tests/VeloMediator.Generator.Tests/ProjectTests.cs` checks them with full and with reference assemblies.
+- A missing handler is reported where it can be known. Internal requests: in their own project. Public requests of a module: in the application, because another project may handle them. Messages of a project without a module: where the application sends them, because a contracts project may also hold messages for other applications.
+- A module counts as added when its name appears in an `AddModule<T>` call anywhere in the project. Only syntax is read, so that an editor stays fast. Two modules with the same class name are not told apart.
+- A project with handlers and without a module gets a warning, since its handlers would never be registered.

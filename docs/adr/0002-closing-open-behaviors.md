@@ -36,3 +36,9 @@ The Microsoft container refuses to close an open generic registration over a val
 - Host behaviors are found by a module initializer that fills a static catalog. The catalog holds facts about types only; which behaviors run, and in which order, belongs to each provider. It keeps types alive, so a host in a collectible load context will not unload. We accept and document that.
 - The prototype accepts behaviors with exactly two type parameters in the order request, response. Stage 2 adds other shapes or a diagnostic.
 - The error for an internal message is reported even when the constraint would exclude it, because the host may not see enough to decide. Stage 2 should record message interfaces in the manifest to narrow this.
+
+## Settled in Stage 2
+
+- A behavior may have any shape whose type arguments follow from the request and its response: `B<TRequest, TValue> : IPipelineBehavior<TRequest, Result<TValue>>`, `B<TRequest> : IPipelineBehavior<TRequest, Unit>`, or a class for one request. The generator works out the arguments for each request. Anything else is `VMED009`.
+- The host reads internal requests from the manifest. When the constraints exclude one, it records that by name and nothing is needed. When they include it, the module must declare the behavior, otherwise `VMED020`.
+- `AddMediator` closes such behaviors once at startup, so a missing decision fails there and not on the first send. Behaviors without constraints of their own cannot fail and are still closed on the first send.

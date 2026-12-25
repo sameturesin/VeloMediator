@@ -34,8 +34,8 @@ public interface INotificationBehavior<TNotification> where TNotification : INot
 public readonly struct RequestPipeline<TRequest, TResponse> where TRequest : IRequest<TResponse>
 {
     public ValueTask<TResponse> Invoke(TRequest request, CancellationToken cancellationToken);             // (P)
-    public TResponse Fail(Failure failure);     // builds a failed response, or throws RequestFailedException
-    public static RequestPipeline<TRequest, TResponse> From(Func<TRequest, CancellationToken, ValueTask<TResponse>> next); // (P) for unit tests
+    public TResponse Fail(Failure failure);     // (P) builds a failed response, or throws RequestFailedException
+    public static RequestPipeline<TRequest, TResponse> From(Func<TRequest, CancellationToken, ValueTask<TResponse>> next, Func<Failure, TResponse>? fail = null); // (P) for unit tests
 }
 
 // Senders
@@ -52,11 +52,11 @@ public interface IPublisher
 }
 public interface IMediator : ISender, IPublisher;
 
-// Failure without exceptions; the project keeps its own Result type
+// (P) Failure without exceptions; the project keeps its own Result type
 public interface IFailureResult<TSelf> where TSelf : IFailureResult<TSelf> { static abstract TSelf FromFailure(Failure failure); }
 public sealed record Failure(FailureKind Kind, string Code, string Message, IReadOnlyList<FailureDetail>? Details = null);
 public sealed record FailureDetail(string? Member, string Code, string Message);
-public enum FailureKind { Validation, Unauthorized, Forbidden, NotFound, Conflict, Unavailable, Unexpected }
+public enum FailureKind { Unexpected, Validation, Unauthorized, Forbidden, NotFound, Conflict, Unavailable }
 public class RequestFailedException : Exception { public Failure Failure { get; } }
 
 // Declarations
@@ -68,7 +68,7 @@ public class RequestFailedException : Exception { public Failure Failure { get; 
 
 ```csharp
 [MediatorModule] public sealed partial class OrdersModule;    // (P) one per project that has handlers
-[ModuleBehavior(typeof(AuditBehavior<,>))]                    // Stage 2: only for constrained behaviors on internal messages
+[ModuleBehavior(typeof(AuditBehavior<,>))]                    // (P) only for constrained behaviors on internal messages
 
 services.AddMediator(m =>                                     // (P)
 {

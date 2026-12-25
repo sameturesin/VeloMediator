@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/VeloMediator.Abstractions/VeloMediator.Abstractions.csproj" />
+    <Project Path="src/VeloMediator.CodeFixes/VeloMediator.CodeFixes.csproj" />
     <Project Path="src/VeloMediator.Generator/VeloMediator.Generator.csproj" />
     <Project Path="src/VeloMediator/VeloMediator.csproj" />
   </Folder>
