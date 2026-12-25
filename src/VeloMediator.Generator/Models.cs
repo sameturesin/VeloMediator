@@ -11,6 +11,11 @@ internal sealed record HandlerModel(string Request, string Response, string Hand
 /// <param name="Behaviors">The behaviors of [ModuleBehavior].</param>
 internal sealed record ModuleModel(string Namespace, string Name, EquatableArray<BehaviorModel> Behaviors);
 
+/// <param name="Message">The exact type of the message.</param>
+/// <param name="Response">The response, or null for a notification.</param>
+/// <param name="Attribute">The attribute that names the place of the call.</param>
+internal sealed record InterceptedCall(string Message, string? Response, string Attribute);
+
 /// <param name="Target">The kind of message that the behavior is for.</param>
 /// <param name="OpenType">The type as a typeof literal names it.</param>
 /// <param name="Name">The type without type arguments.</param>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The same tests as VeloMediator.Tests, compiled with interceptors: both ways must behave alike. -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <RootNamespace>VeloMediator.Tests</RootNamespace>
+    <VeloMediatorInterceptors>true</VeloMediatorInterceptors>
+    <DefineConstants>$(DefineConstants);INTERCEPTED</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../VeloMediator.Tests/*.cs" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <ProjectReference Include="../../src/VeloMediator/VeloMediator.csproj" />
+    <ProjectReference Include="../../src/VeloMediator.Generator/VeloMediator.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Import Project="../../src/VeloMediator/buildTransitive/VeloMediator.targets" />
+</Project>

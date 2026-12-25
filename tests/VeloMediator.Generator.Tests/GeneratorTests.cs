@@ -61,6 +61,35 @@ public sealed class GeneratorTests
             .AddBehavior(typeof(Log<,>)).AddBehavior(typeof(Audit<,>)).AddBehavior(typeof(Note<>)).AddBehavior(typeof(NoteAudited<>))); }
         """));
 
+    private const string Calls = """
+        public sealed record Get : IQuery<string?>;
+        public record Open : ICommand<int>;
+        public sealed record Placed : INotification;
+        public class Caller(ISender sender, IMediator mediator)
+        {
+            private sealed record Hidden : IQuery<int>;
+            public void Intercepted(Get known, Placed placed, CancellationToken c)
+            {
+                _ = sender.Send(known, c); _ = mediator.Send(new Get()); _ = this.sender.Send(cancellationToken: c, request: new Open());
+                _ = mediator.Publish(placed, c);
+            }
+            private readonly ISender sender = sender;
+            public void Unknown<T>(Open derived, IQuery<int> any, object o, T generic, INotification notification, CancellationToken c) where T : IQuery<int>
+            {
+                _ = sender.Send(derived, c); _ = sender.Send(any, c); _ = sender.Send(o, c); _ = sender.Send(generic, c); _ = sender.Send(new Hidden(), c);
+                _ = mediator.Publish(notification, c); _ = mediator.Publish(o, c); _ = mediator.Publish<INotification>(new Placed(), c); Send(new Get()); this.Send(new Get());
+            }
+            private void Send(Get other) { }
+        }
+        """;
+
+    [Fact]
+    public void Only_calls_with_an_exact_type_are_intercepted()
+        => Snapshot.Match(Compiler.Generate(Compiler.Create().AddSyntaxTrees(Compiler.Parse(Calls, 0, Compiler.WithInterceptors))));
+
+    [Fact]
+    public void Nothing_is_intercepted_without_the_setting() => Assert.Empty(Compiler.Generate(Calls));
+
     [Fact]
     public void Module_without_handlers() => Snapshot.Match(Compiler.Generate("[MediatorModule] public partial class Empty { }"));
 
@@ -81,7 +110,7 @@ public sealed class GeneratorTests
         string[] steps = ["Handlers", "Behaviors"];
         Assert.All(steps, step => Assert.All(result.TrackedSteps[step].SelectMany(static s => s.Outputs), static o => Assert.True(o.Reason is IncrementalStepRunReason.Cached or IncrementalStepRunReason.Unchanged)));
         var outputs = result.TrackedOutputSteps.SelectMany(static s => s.Value).SelectMany(static s => s.Outputs).ToArray();
-        Assert.Equal(2, outputs.Length);
+        Assert.Equal(3, outputs.Length);
         Assert.All(outputs, static o => Assert.Equal(IncrementalStepRunReason.Cached, o.Reason));
     }
 

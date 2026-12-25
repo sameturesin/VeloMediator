@@ -15,6 +15,9 @@
     <ProjectReference Include="../VeloMediator.Generator/VeloMediator.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <ProjectReference Include="../VeloMediator.CodeFixes/VeloMediator.CodeFixes.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="buildTransitive/VeloMediator.targets" Pack="true" PackagePath="buildTransitive;build" />
+  </ItemGroup>
   <!-- One package: the generator, its analyzers, the code fixes and the Turkish texts travel with the runtime. -->
   <Target Name="PackGenerator">
     <PropertyGroup><GeneratorOutput>../VeloMediator.Generator/bin/$(Configuration)/netstandard2.0/</GeneratorOutput></PropertyGroup>

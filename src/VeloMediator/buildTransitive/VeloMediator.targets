@@ -1,0 +1,6 @@
+<Project>
+  <!-- <VeloMediatorInterceptors>true</VeloMediatorInterceptors> in a project shortens the way of Send and Publish calls. Off by default. -->
+  <PropertyGroup Condition="'$(VeloMediatorInterceptors)' == 'true'">
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);VeloMediator.Generated</InterceptorsNamespaces>
+  </PropertyGroup>
+</Project>

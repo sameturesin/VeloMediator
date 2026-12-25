@@ -9,6 +9,9 @@ internal static class Compiler
 {
     public static readonly CSharpParseOptions Options = new(LanguageVersion.CSharp14);
 
+    /// <summary>What the property VeloMediatorInterceptors changes.</summary>
+    public static readonly CSharpParseOptions WithInterceptors = Options.WithFeatures([new("InterceptorsNamespaces", "Other;VeloMediator.Generated")]);
+
     private static readonly MetadataReference[] References =
     [
         .. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
@@ -30,17 +33,17 @@ internal static class Compiler
             // The SDK turns this one off for every project: a library built against version 10 of a package may run with version 11.
             specificDiagnosticOptions: [new("CS1701", ReportDiagnostic.Suppress)]));
 
-    public static SyntaxTree Parse(string source, int index) => CSharpSyntaxTree.ParseText(Usings + source, Options, $"File{index}.cs");
+    public static SyntaxTree Parse(string source, int index, CSharpParseOptions? options = null) => CSharpSyntaxTree.ParseText(Usings + source, options ?? Options, $"File{index}.cs");
 
-    public static CSharpGeneratorDriver Driver(bool track = false) => CSharpGeneratorDriver.Create(
-        [new MediatorGenerator().AsSourceGenerator()], parseOptions: Options, driverOptions: new(default, trackIncrementalGeneratorSteps: track));
+    public static CSharpGeneratorDriver Driver(bool track = false, CSharpParseOptions? options = null) => CSharpGeneratorDriver.Create(
+        [new MediatorGenerator().AsSourceGenerator()], parseOptions: options ?? Options, driverOptions: new(default, trackIncrementalGeneratorSteps: track));
 
     /// <summary>Generates, and fails when the application together with the generated code does not compile without warnings.</summary>
     public static string Generate(params string[] sources) => Generate(Create(sources));
 
     public static string Generate(CSharpCompilation compilation)
     {
-        var driver = Driver().RunGeneratorsAndUpdateCompilation(compilation, out var output, out var diagnostics, TestContext.Current.CancellationToken);
+        var driver = Driver(options: (CSharpParseOptions)compilation.SyntaxTrees[0].Options).RunGeneratorsAndUpdateCompilation(compilation, out var output, out var diagnostics, TestContext.Current.CancellationToken);
         Assert.Empty(diagnostics);
         Assert.Empty(output.GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity >= DiagnosticSeverity.Warning && d.Id != "CS8019"));
         return string.Join("\n", driver.GetRunResult().GeneratedTrees.Select(static t => $"// ===== {Path.GetFileName(t.FilePath)}\n{t}"));

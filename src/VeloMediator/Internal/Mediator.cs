@@ -10,6 +10,10 @@ internal sealed class Mediator : IMediator
 
     public Mediator(IServiceProvider services, DispatchTable table) => (_services, _table) = (services, table.For(services));
 
+    internal IServiceProvider Services => _services;
+
+    internal DispatchEntry?[] Table => _table;
+
     [DebuggerStepThrough, StackTraceHidden]
     public ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default)
     {

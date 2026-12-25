@@ -7,6 +7,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/VeloMediator.Generator.Tests/VeloMediator.Generator.Tests.csproj" />
+    <Project Path="tests/VeloMediator.Interceptor.Tests/VeloMediator.Interceptor.Tests.csproj" />
     <Project Path="tests/VeloMediator.Tests/VeloMediator.Tests.csproj" />
   </Folder>
   <Folder Name="/samples/">

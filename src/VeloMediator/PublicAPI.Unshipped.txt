@@ -18,6 +18,7 @@ VeloMediator.Internal.BehaviorTarget
 VeloMediator.Internal.BehaviorTarget.Notification = 2 -> VeloMediator.Internal.BehaviorTarget
 VeloMediator.Internal.BehaviorTarget.Request = 0 -> VeloMediator.Internal.BehaviorTarget
 VeloMediator.Internal.BehaviorTarget.Stream = 1 -> VeloMediator.Internal.BehaviorTarget
+VeloMediator.Internal.DirectSend
 VeloMediator.Internal.ExplicitBehaviorCloser
 VeloMediator.Internal.ExplicitBehaviorCloser.ExplicitBehaviorCloser() -> void
 VeloMediator.Internal.HandlerNode<TRequest, TResponse, THandler>
@@ -64,6 +65,8 @@ abstract VeloMediator.Internal.ExplicitBehaviorCloser.TryClose(System.Type! requ
 override sealed VeloMediator.Internal.BehaviorNode<TRequest, TResponse>.Fail(VeloMediator.Failure! failure) -> TResponse
 static VeloMediator.Internal.BehaviorCatalog.Add(System.Type! behaviorType, VeloMediator.Internal.BehaviorCloser! closer) -> void
 static VeloMediator.Internal.BehaviorCatalog.Add(System.Type! behaviorType, VeloMediator.Internal.ExplicitBehaviorCloser! closer) -> void
+static VeloMediator.Internal.DirectSend.Publish<TNotification>(VeloMediator.IPublisher! publisher, TNotification notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+static VeloMediator.Internal.DirectSend.Send<TRequest, TResponse>(VeloMediator.ISender! sender, VeloMediator.IRequest<TResponse>! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 static VeloMediator.Internal.HandlerNode<TRequest, TResponse, THandler>.CreateFailure<T>(VeloMediator.Failure! failure) -> T
 static VeloMediator.Internal.NotificationBehaviorNode<TNotification, TBehavior>.Resolve(System.IServiceProvider! services) -> TBehavior!
 static VeloMediator.Internal.StreamBehaviorNode<TQuery, T, TBehavior>.Resolve(System.IServiceProvider! services) -> TBehavior!
