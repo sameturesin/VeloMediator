@@ -100,6 +100,18 @@ public sealed class TelemetryTests : IDisposable
     }
 
     [Fact]
+    public async Task Everything_else_is_an_error_even_near_a_cancellation()
+    {
+        await using var provider = Application.Build();
+        provider.GetRequiredService<Script>().Run = static (_, _, _) => throw new OperationCanceledException();
+        await using var scope = provider.CreateAsyncScope();
+        await Assert.ThrowsAsync<OperationCanceledException>(async () => await scope.ServiceProvider.GetRequiredService<IPublisher>().Publish(new OrderPlaced(1), Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => provider.Send(new Rename(-1), new CancellationToken(true)));
+        Assert.All(_activities, static a => Assert.Equal(ActivityStatusCode.Error, a.Status));
+        Assert.Equal(["System.OperationCanceledException", "System.InvalidOperationException"], _durations.Select(static d => d.Tags["error.type"]));
+    }
+
+    [Fact]
     public async Task Work_inside_a_stream_belongs_to_its_activity_after_each_item()
     {
         await using var provider = Application.Build(m => m.AddBehavior(typeof(InnerActivity<,>)));
