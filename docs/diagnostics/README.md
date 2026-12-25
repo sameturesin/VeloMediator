@@ -33,5 +33,9 @@
 | [VMED029](VMED029.md) | Error | Cache answers before the permission is checked |
 | [VMED030](VMED030.md) | Warning, off by default | Command does not say who may use it |
 | [VMED031](VMED031.md) | Warning | Failure of a result type is hidden |
+| [VMED032](VMED032.md) | Error | Domain event leaves its transaction |
+| [VMED033](VMED033.md) | Error | Stored message has no permanent name |
+| [VMED034](VMED034.md) | Warning | Outbox message is published directly |
+| [VMED035](VMED035.md) | Error | Repeated commands are not recognized |
 
 Messages appear in Turkish when the build tools run in Turkish.

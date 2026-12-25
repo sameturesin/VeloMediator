@@ -33,3 +33,7 @@ VMED028 | VeloMediator | Warning | Cache key leaves out a property
 VMED029 | VeloMediator | Error | Cache answers before the permission is checked
 VMED030 | VeloMediator | Disabled | Command does not say who may use it
 VMED031 | VeloMediator | Warning | Failure of a result type is hidden
+VMED032 | VeloMediator | Error | Domain event leaves its transaction
+VMED033 | VeloMediator | Error | Stored message has no permanent name
+VMED034 | VeloMediator | Warning | Outbox message is published directly
+VMED035 | VeloMediator | Error | Repeated commands are not recognized

@@ -16,6 +16,7 @@ internal static class PolicyAnalysis
     private const string Cached = "CachedAttribute";
     private const string Invalidates = "InvalidatesCacheAttribute";
     private const string Resilience = "ResilienceAttribute";
+    private const string Idempotent = "IIdempotent";
 
     /// <summary>Checks what can be seen at the declaration of one type.</summary>
     public static void AnalyzeType(SymbolAnalysisContext context, INamedTypeSymbol type)
@@ -34,6 +35,16 @@ internal static class PolicyAnalysis
         if (Discovery.IsConcrete(type) && Implements(type, "ICommand`1") && !Has(type, Permission) && !Has(type, "AllowEveryoneAttribute"))
         {
             Report(Diagnostics.NoPermissionDeclared);
+        }
+
+        if (Implements(type, "IDomainEvent") && Discovery.StrategyOf(type) is ("Parallel" or "Background") and var strategy)
+        {
+            Report(Diagnostics.EventLeavesTransaction, strategy);
+        }
+
+        if (Discovery.IsConcrete(type) && Implements(type, "IOutboxMessage") && !Has(type, "MessageNameAttribute"))
+        {
+            Report(Diagnostics.NoMessageName);
         }
 
         if (!Has(type, Cached))
@@ -61,15 +72,16 @@ internal static class PolicyAnalysis
         var misplaced = new HashSet<Location>();
         foreach (var message in messages.GroupBy(static m => m.Message, SymbolEqualityComparer.Default).Select(static g => g.First()))
         {
+            if (Implements(message.Message, Idempotent) && !IsHonored(Idempotent))
+            {
+                Report(Diagnostics.RepetitionNotRecognized);
+            }
+
             foreach (var name in new[] { Permission, Cached, Invalidates, Resilience }.Where(n => Has(message.Message, n)))
             {
-                if (!honored.Any(b => b.Names.Contains(name) && Applies(b.Behavior)))
+                if (!IsHonored(name))
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(
-                        name == Permission ? Diagnostics.PermissionNotChecked : Diagnostics.AttributeWithoutBehavior,
-                        message.Message.Locations.FirstOrDefault(l => l.IsInSource && context.Compilation.ContainsSyntaxTree(l.SourceTree!)) ?? setup,
-                        message.Message.Name,
-                        name.Substring(0, name.Length - "Attribute".Length)));
+                    Report(name == Permission ? Diagnostics.PermissionNotChecked : Diagnostics.AttributeWithoutBehavior, name.Substring(0, name.Length - "Attribute".Length));
                 }
             }
 
@@ -86,6 +98,13 @@ internal static class PolicyAnalysis
                     context.ReportDiagnostic(Diagnostic.Create(Diagnostics.CacheBeforePermission, cache.Location, cache.Behavior.Name, later.Behavior.Name));
                 }
             }
+
+            bool IsHonored(string name) => honored.Any(b => b.Names.Contains(name) && Applies(b.Behavior));
+
+            void Report(DiagnosticDescriptor descriptor, params object[] more) => context.ReportDiagnostic(Diagnostic.Create(
+                descriptor,
+                message.Message.Locations.FirstOrDefault(l => l.IsInSource && context.Compilation.ContainsSyntaxTree(l.SourceTree!)) ?? setup,
+                [message.Message.Name, .. more]));
 
             bool Applies(INamedTypeSymbol behavior) => Discovery.Match(context.Compilation, behavior, message) is not null;
         }

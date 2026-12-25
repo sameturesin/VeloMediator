@@ -41,6 +41,10 @@ internal static class Diagnostics
     public static readonly DiagnosticDescriptor CacheBeforePermission = Create("VMED029", DiagnosticSeverity.Error, atEnd: true);
     public static readonly DiagnosticDescriptor NoPermissionDeclared = Create("VMED030", DiagnosticSeverity.Warning, isEnabled: false);
     public static readonly DiagnosticDescriptor FailureIsHidden = Create("VMED031", DiagnosticSeverity.Warning);
+    public static readonly DiagnosticDescriptor EventLeavesTransaction = Create("VMED032", DiagnosticSeverity.Error);
+    public static readonly DiagnosticDescriptor NoMessageName = Create("VMED033", DiagnosticSeverity.Error);
+    public static readonly DiagnosticDescriptor OutboxIsSkipped = Create("VMED034", DiagnosticSeverity.Warning);
+    public static readonly DiagnosticDescriptor RepetitionNotRecognized = Create("VMED035", DiagnosticSeverity.Error, atEnd: true);
 #pragma warning restore RS2008
 
     public static ImmutableArray<DiagnosticDescriptor> All { get; } =
@@ -49,6 +53,7 @@ internal static class Diagnostics
         HandlersWithoutModule, ModuleNotAdded, BehaviorAppliesToNothing, NotARequest, SingletonUsesScoped, SendInHandler, SendCircle, TokenNotPassed,
         QueryChangesData, NeverSent, BehaviorNeedsModule, NotANotification, NoListener, NeverCalled, SeveralKinds,
         PermissionNotChecked, AttributeWithoutBehavior, CannotBeCached, KeyIsIncomplete, CacheBeforePermission, NoPermissionDeclared, FailureIsHidden,
+        EventLeavesTransaction, NoMessageName, OutboxIsSkipped, RepetitionNotRecognized,
     ];
 
     private static DiagnosticDescriptor Create(string id, DiagnosticSeverity severity, bool atEnd = false, bool isEnabled = true) => new(

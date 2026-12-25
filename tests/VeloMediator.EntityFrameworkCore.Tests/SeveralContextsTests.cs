@@ -55,7 +55,7 @@ public sealed class SeveralContextsTests(Databases databases)
         builder.Services.AddDbContextPool<BillingContext>(o => o.UseNpgsql(billing), 1);
         builder.Services.AddMediatorDatabase<ShopContext>(o => (assigned ? o.ForProjectOf<ShopModule>() : o).PollingInterval = TimeSpan.FromMilliseconds(100));
         builder.Services.AddMediatorDatabase<BillingContext>(o => (assigned ? o.ForProjectOf<BillingModule>() : o).PollingInterval = TimeSpan.FromMilliseconds(100));
-        builder.Services.AddMediator(static m => m.AddModule<ShopModule>().AddModule<BillingModule>().AddBehavior(typeof(TransactionBehavior<,>)));
+        builder.Services.AddMediator(static m => m.AddModule<ShopModule>().AddModule<BillingModule>().AddBehavior(typeof(TransactionBehavior<,>)).AddBehavior(typeof(IdempotencyBehavior<,>)));
         return builder.Build();
     }
 

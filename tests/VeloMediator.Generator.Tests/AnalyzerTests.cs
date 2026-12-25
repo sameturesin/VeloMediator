@@ -80,7 +80,21 @@ public sealed class AnalyzerTests
         { "VMED028", "[Cached(CacheScope.User)] public sealed class Get : IQuery<int>, ICacheKey { public int A { get; init; } string ICacheKey.CacheKey { get { return \"\"; } } }" },
         { "VMED029", Marked("[RequirePermission(\"x\")] " + CachedWell, Key) + Honoring("Check", "RequirePermission") + Honoring("Cache", "Cached") + Host("m.AddModule<AppModule>().AddBehavior(typeof(Cache<,>)).AddBehavior(typeof(Check<,>));") },
         { "VMED031", "public sealed class Result : IFailureResult<Result> { public static Result FromFailure(Failure f) => new(); }" },
+        { "VMED032", "[NotificationStrategy(PublishStrategy.Background)] public sealed record Placed : IDomainEvent;" },
+        { "VMED032", "[NotificationStrategy(PublishStrategy.Parallel)] public sealed record Placed : IDomainEvent;" },
+        { "VMED033", "public sealed record Placed : IOutboxMessage;" },
+        { "VMED033", "[MessageName(\"a\")] public record Base : IOutboxMessage; public sealed record Placed : Base;" },
+        { "VMED034", OutboxMessage + "public class Publisher { public ValueTask Go(IPublisher p, CancellationToken c) => p.Publish(new Placed(), c); }" },
+        { "VMED034", OutboxMessage + "public class Publisher { public ValueTask Go(IMediator p, Placed m, CancellationToken c) => p.Publish(m, c); }" },
+        { "VMED035", Valid + Pay("ICommand") + Host("m.AddModule<AppModule>();") },
+        { "VMED035", Valid + Pay("IQuery") + Once + Host("m.AddModule<AppModule>().AddBehavior(typeof(Log<,>)).AddBehavior(typeof(Once<,>));") + Behavior("Log", "IRequest<R>") + " [AllowEveryone] public sealed record Do(string IdempotencyKey) : ICommand<int>, IIdempotent; public sealed class DoHandler : IRequestHandler<Do, int> { public ValueTask<int> Handle(Do q, CancellationToken c) => default; }" },
     };
+
+    private const string OutboxMessage = "[MessageName(\"placed.v1\")] public sealed record Placed : IOutboxMessage; ";
+
+    private static readonly string Once = Honoring("Once", "IIdempotent", "ICommand<R>, IIdempotent").Replace("IIdempotentAttribute", "IIdempotent", StringComparison.Ordinal);
+
+    private static string Pay(string kind) => $" public sealed record Pay(string IdempotencyKey) : {kind}<int>, IIdempotent; public sealed class PayHandler : IRequestHandler<Pay, int> {{ public ValueTask<int> Handle(Pay q, CancellationToken c) => default; }}";
 
     private const string CachedWell = "[Cached(CacheScope.Everyone)]";
     private const string Key = " { public string CacheKey => \"\"; }";
@@ -147,6 +161,10 @@ public sealed class AnalyzerTests
         "[Cached(CacheScope.User)] public sealed record Get(int A) : IQuery<int>, ICacheKey { public string CacheKey => ToString(); }",
         "[Cached(CacheScope.User)] public sealed record Get(int A) : IQuery<int>, ICacheKey { public string CacheKey => $\"{this}\"; }",
         "public sealed class Result : IFailureResult<Result>, IHasFailure { public Failure? Failure => null; public static Result FromFailure(Failure f) => new(); }",
+        "public sealed record Placed : IDomainEvent; [NotificationStrategy(PublishStrategy.SequentialContinueOnError)] public sealed record Paid : IDomainEvent; [NotificationStrategy(PublishStrategy.Background)] public sealed record Other : INotification;",
+        OutboxMessage + "public abstract record Base : IOutboxMessage; public class Publisher { public ValueTask Go(IPublisher p, CancellationToken c) => p.Publish(new Other(), c); } public sealed record Other : IDomainEvent;",
+        Valid + Pay("ICommand") + Once + Host("m.AddModule<AppModule>().AddBehavior(typeof(Once<,>));"),
+        Valid + Pay("ICommand"),
         "public class Unrelated { public void AddBehavior(int x) { } void M(Unrelated u) => u.AddBehavior(1); }",
     ];
 

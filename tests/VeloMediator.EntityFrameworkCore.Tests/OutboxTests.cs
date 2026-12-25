@@ -243,7 +243,7 @@ public sealed class OutboxTests(Databases databases)
     [MessageName("shop.order-confirmed.v1")]
     private sealed record SameName : IOutboxMessage;
 
-    private sealed record NoName : IOutboxMessage;
+    private abstract record NoName : IOutboxMessage; // abstract, because the analyzer reports a concrete one
 
     [MessageName(" ")]
     private sealed record EmptyName : IOutboxMessage;

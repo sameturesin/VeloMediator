@@ -131,6 +131,11 @@ internal static class CallAnalysis
         var type = (INamedTypeSymbol)value.Type!;
         if (Discovery.KindsOf(type).Contains(MessageKind.Notification))
         {
+            if (type.AllInterfaces.Concat([type]).Any(static i => Discovery.Is(i, "IOutboxMessage")))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Diagnostics.OutboxIsSkipped, NameLocation(call), type.Name));
+            }
+
             // Only to find circles.
             foreach (var publisher in enclosing is null ? [] : HandledBy(enclosing, context.ContainingSymbol))
             {

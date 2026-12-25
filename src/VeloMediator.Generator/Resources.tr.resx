@@ -66,4 +66,12 @@
   <data name="VMED030_Message" xml:space="preserve"><value>'{0}' komutunda ne [RequirePermission] ne de [AllowEveryone] var</value></data>
   <data name="VMED031_Title" xml:space="preserve"><value>Sonuç tipinin hatası görünmüyor</value></data>
   <data name="VMED031_Message" xml:space="preserve"><value>'{0}' hata taşıyabiliyor ama IHasFailure uygulamıyor. Log, denetim ve önbellek onun hatalarını başarı sanır.</value></data>
+  <data name="VMED032_Title" xml:space="preserve"><value>Domain event transaction'ından kopuyor</value></data>
+  <data name="VMED032_Message" xml:space="preserve"><value>'{0}' bir IDomainEvent, yani handler'ları komutun transaction'ına aittir. {1} stratejisi buna izin vermez.</value></data>
+  <data name="VMED033_Title" xml:space="preserve"><value>Saklanan mesajın kalıcı adı yok</value></data>
+  <data name="VMED033_Message" xml:space="preserve"><value>'{0}' outbox'ta saklanır, bu yüzden kalıcı bir ad ister: [MessageName("orders.order-placed.v1")]</value></data>
+  <data name="VMED034_Title" xml:space="preserve"><value>Outbox mesajı doğrudan yayımlanıyor</value></data>
+  <data name="VMED034_Message" xml:space="preserve"><value>'{0}' bir IOutboxMessage, ama Publish handler'larını hemen çağırır ve hiçbir şey saklamaz. AddToOutbox kullanın veya onu bir entity içinde oluşturun.</value></data>
+  <data name="VMED035_Title" xml:space="preserve"><value>Tekrarlanan komutlar tanınmıyor</value></data>
+  <data name="VMED035_Message" xml:space="preserve"><value>'{0}' IIdempotent, ama ona uygulanan hiçbir behavior tekrarlanan komutları tanımıyor</value></data>
 </root>

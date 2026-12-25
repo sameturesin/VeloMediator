@@ -66,4 +66,12 @@
   <data name="VMED030_Message" xml:space="preserve"><value>Command '{0}' has neither [RequirePermission] nor [AllowEveryone]</value></data>
   <data name="VMED031_Title" xml:space="preserve"><value>Failure of a result type is hidden</value></data>
   <data name="VMED031_Message" xml:space="preserve"><value>'{0}' can hold a failure but does not implement IHasFailure. Logging, audit and caching would take its failures for successes.</value></data>
+  <data name="VMED032_Title" xml:space="preserve"><value>Domain event leaves its transaction</value></data>
+  <data name="VMED032_Message" xml:space="preserve"><value>'{0}' is an IDomainEvent, so its handlers belong to the transaction of the command. The strategy {1} does not allow that.</value></data>
+  <data name="VMED033_Title" xml:space="preserve"><value>Stored message has no permanent name</value></data>
+  <data name="VMED033_Message" xml:space="preserve"><value>'{0}' is stored in the outbox, so it needs a permanent name: [MessageName("orders.order-placed.v1")]</value></data>
+  <data name="VMED034_Title" xml:space="preserve"><value>Outbox message is published directly</value></data>
+  <data name="VMED034_Message" xml:space="preserve"><value>'{0}' is an IOutboxMessage, but Publish calls its handlers at once and stores nothing. Use AddToOutbox, or raise it in an entity.</value></data>
+  <data name="VMED035_Title" xml:space="preserve"><value>Repeated commands are not recognized</value></data>
+  <data name="VMED035_Message" xml:space="preserve"><value>'{0}' is IIdempotent, but no added behavior that applies to it recognizes repeated commands</value></data>
 </root>
