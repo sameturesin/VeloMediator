@@ -6,15 +6,15 @@ Written by the build. Behaviors are listed in the order in which they run.
 
 | Message | Response | Handler | Behaviors | Publishes |
 |---|---|---|---|---|
-| `CancelOrder` | `Result<Unit>` | `CancelOrderHandler` | LoggingBehavior<br>ValidationBehavior |  |
-| `PlaceOrder` | `Result<int>` | `PlaceOrderHandler` | LoggingBehavior<br>ValidationBehavior | `OrderPlaced` |
+| `CancelOrder` | `Result<Unit>` | `CancelOrderHandler` | LoggingBehavior<br>AuditBehavior<br>ValidationBehavior<br>CachingBehavior<br>ResilienceBehavior |  |
+| `PlaceOrder` | `Result<int>` | `PlaceOrderHandler` | LoggingBehavior<br>AuditBehavior<br>ValidationBehavior<br>CachingBehavior<br>ResilienceBehavior | `OrderPlaced` |
 
 ## Queries
 
 | Message | Response | Handler | Behaviors | Publishes |
 |---|---|---|---|---|
-| `GetProduct` | `Result<ProductDto>` | `GetProductHandler` | LoggingBehavior<br>ValidationBehavior |  |
-| `GetOrder` | `Result<OrderDto>` | `GetOrderHandler` | LoggingBehavior<br>ValidationBehavior |  |
+| `GetProduct` | `Result<ProductDto>` | `GetProductHandler` | LoggingBehavior<br>ValidationBehavior<br>CachingBehavior<br>ResilienceBehavior |  |
+| `GetOrder` | `Result<OrderDto>` | `GetOrderHandler` | LoggingBehavior<br>ValidationBehavior<br>CachingBehavior<br>ResilienceBehavior |  |
 
 ## Stream queries
 

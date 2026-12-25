@@ -9,6 +9,7 @@
     <ProjectReference Include="../Domain/Shop.Orders.Domain.csproj" />
     <ProjectReference Include="../../Kernel/Shop.Kernel.csproj" />
     <ProjectReference Include="../../Catalog/Shop.Catalog.csproj" />
+    <PackageReference Include="FluentValidation" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
   </ItemGroup>
 </Project>

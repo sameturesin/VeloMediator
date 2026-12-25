@@ -65,8 +65,9 @@ public sealed class ApiTests(ShopApplication application) : IClassFixture<ShopAp
         var response = await _client.PostAsJsonAsync("/orders", new PlaceOrder("", 0), Token);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Token);
-        Assert.Equal("invalid", problem.GetProperty("code").GetString());
-        Assert.Equal(2, problem.GetProperty("errors").GetArrayLength());
+        Assert.Equal("validation", problem.GetProperty("code").GetString());
+        Assert.Equal("Choose a product.", problem.GetProperty("errors").GetProperty("Product")[0].GetString());
+        Assert.Equal("Order between 1 and 100 pieces.", problem.GetProperty("errors").GetProperty("Count")[0].GetString());
     }
 
     [Fact]

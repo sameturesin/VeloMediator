@@ -2,8 +2,8 @@ using VeloMediator;
 
 namespace ModularSample.Kernel;
 
-/// <summary>The project's own result type. VeloMediator only asks for <see cref="IFailureResult{TSelf}"/>.</summary>
-public sealed class Result<T> : IFailureResult<Result<T>>
+/// <summary>The project's own result type. VeloMediator only asks for two small interfaces.</summary>
+public sealed class Result<T> : IFailureResult<Result<T>>, IHasFailure
 {
     private Result(T? value, Failure? failure) => (Value, Failure) = (value, failure);
 

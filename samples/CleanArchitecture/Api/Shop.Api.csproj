@@ -9,5 +9,8 @@
     <ProjectReference Include="../Orders/Application/Shop.Orders.Application.csproj" />
     <ProjectReference Include="../Catalog/Shop.Catalog.csproj" />
     <ProjectReference Include="../Kernel/Shop.Kernel.csproj" />
+    <ProjectReference Include="../../../src/VeloMediator.AspNetCore/VeloMediator.AspNetCore.csproj" />
+    <ProjectReference Include="../../../src/VeloMediator.Behaviors/VeloMediator.Behaviors.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
   </ItemGroup>
 </Project>

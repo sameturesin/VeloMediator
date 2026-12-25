@@ -1,3 +1,4 @@
+using FluentValidation;
 using Shop.Catalog;
 using Shop.Orders.Contracts;
 using Shop.Orders.Domain;
@@ -6,19 +7,14 @@ using VeloMediator;
 
 namespace Shop.Orders.Application;
 
-public sealed partial record PlaceOrder(string Product, int Count) : IShopCommand<int>, IValidatable
-{
-    public IEnumerable<FailureDetail> Validate()
-    {
-        if (string.IsNullOrWhiteSpace(Product))
-        {
-            yield return new FailureDetail(nameof(Product), "required", "Choose a product.");
-        }
+public sealed record PlaceOrder(string Product, int Count) : IShopCommand<int>;
 
-        if (Count is < 1 or > 100)
-        {
-            yield return new FailureDetail(nameof(Count), "range", "Order between 1 and 100 pieces.");
-        }
+internal sealed class PlaceOrderValidator : AbstractValidator<PlaceOrder>
+{
+    public PlaceOrderValidator()
+    {
+        RuleFor(static o => o.Product).NotEmpty().WithErrorCode("required").WithMessage("Choose a product.");
+        RuleFor(static o => o.Count).InclusiveBetween(1, 100).WithErrorCode("range").WithMessage("Order between 1 and 100 pieces.");
     }
 }
 

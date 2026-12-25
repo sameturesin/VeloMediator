@@ -3,17 +3,28 @@ using Shop.Orders.Application;
 using Shop.Orders.Infrastructure;
 using Shop.Kernel;
 using VeloMediator;
+using VeloMediator.AspNetCore;
+using VeloMediator.Behaviors;
+using Shop.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
-builder.Services.AddProblemDetails();
+builder.Services.AddMediatorProblemDetails();
+builder.Services.AddHybridCache();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IRequestUser, HttpUser>();
+builder.Services.AddSingleton<IAuditWriter, AuditToLog>();
 builder.Services.AddCatalog();
 builder.Services.AddOrders(builder.Configuration.GetConnectionString("Orders") ?? "Data Source=orders.db");
+builder.Services.AddOrdersValidators();
 builder.Services.AddMediator(m => m
     .AddModule<OrdersModule>()
     .AddModule<CatalogModule>()
     .AddBehavior(typeof(LoggingBehavior<,>))
-    .AddBehavior(typeof(ValidationBehavior<,>)));
+    .AddBehavior(typeof(AuditBehavior<,>))
+    .AddBehavior(typeof(ValidationBehavior<,>))
+    .AddBehavior(typeof(CachingBehavior<,>))
+    .AddBehavior(typeof(ResilienceBehavior<,>)));
 
 var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())

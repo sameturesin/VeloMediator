@@ -3,7 +3,7 @@ using VeloMediator;
 namespace Shop.Kernel;
 
 /// <summary>The value of a request, or the reason why there is none. This type belongs to the application, not to the mediator.</summary>
-public sealed class Result<T> : IFailureResult<Result<T>>
+public sealed class Result<T> : IFailureResult<Result<T>>, IHasFailure
 {
     private Result(T? value, Failure? failure) => (Value, Failure) = (value, failure);
 
