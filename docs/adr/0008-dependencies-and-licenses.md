@@ -8,6 +8,10 @@ Status: accepted. Checked on 2026-12-25 against nuget.org.
 - **Roslyn 5.0.0** for the generator. It is what SDK 10.0.100 contains; a generator built against a newer version does not load there.
 - **Benchmarks** pin `MediatR` to `[12.5.0]`.
 
+## Runtime dependencies in use
+
+`Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.0 and `Microsoft.Extensions.Hosting.Abstractions` 10.0.0 (both MIT). The second one is for the background queue (ADR 0006).
+
 ## Runtime dependencies planned
 
 | Package | Version checked | License | Used by |
@@ -23,6 +27,8 @@ The license of the exact version that is finally referenced is checked again whe
 ## Test and build tools
 
 xunit.v3 4.0.4 (Apache-2.0), Shouldly 4.3.0 (BSD-3-Clause), Testcontainers 4.17.0 (MIT), BenchmarkDotNet 0.15.8 (MIT), coverlet 10.1.1 (MIT), Stryker.NET 5.2.0 (Apache-2.0, read from the license file in the package).
+
+Added in Stage 3: Microsoft.Sbom.Targets 4.1.13 (MIT), only while packing. Samples: Microsoft.EntityFrameworkCore.Sqlite, Microsoft.AspNetCore.Mvc.Testing and Microsoft.Extensions.Logging.Abstractions 10.0.16 (all MIT).
 
 Removed in Stage 1: Verify 33.9.4. Its license is MIT, but its build asks for a paid sponsorship or a property that declares an exemption. Snapshot tests use a helper of about 40 lines instead.
 

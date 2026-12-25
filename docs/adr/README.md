@@ -7,9 +7,12 @@ Each record says what was decided, why, and what was measured or left unverified
 | [0001](0001-modules-and-manifest.md) | One generated module class for each project, with an assembly manifest |
 | [0002](0002-closing-open-behaviors.md) | Open generic behaviors are closed by generic virtual methods |
 | [0003](0003-pipeline-chain.md) | Pipeline of linked nodes with a 16-byte `next` value |
-| [0004](0004-send-routing.md) | Table routing for each provider; an interceptor only as opt-in |
+| [0004](0004-send-routing.md) | Table routing for each provider; interceptors only as opt-in |
 | [0005](0005-lifetimes-and-isolation.md) | Scoped handlers, transient behaviors and mediator, no provider state in statics |
 | [0006](0006-notifications.md) | Notification strategies, behaviors and exact type matching |
 | [0007](0007-failure-contract.md) | Failure contract without a `Result` type of our own |
 | [0008](0008-dependencies-and-licenses.md) | Dependency floors, Roslyn version and license policy |
 | [0009](0009-diagnostics-in-an-analyzer.md) | Diagnostics come from a separate analyzer |
+| [0010](0010-telemetry.md) | Traces and metrics in the core, never message content |
+| [0011](0011-message-map.md) | Message map written by the build |
+| [0012](0012-testing-and-templates.md) | Test package without dependencies, item templates |
