@@ -1,0 +1,9 @@
+#nullable enable
+VeloMediator.AspNetCore.FailureHttpExtensions
+VeloMediator.AspNetCore.MediatorProblemDetailsExtensions
+static VeloMediator.AspNetCore.FailureHttpExtensions.ToActionResult(this VeloMediator.Failure! failure) -> Microsoft.AspNetCore.Mvc.ObjectResult!
+static VeloMediator.AspNetCore.FailureHttpExtensions.ToActionResult<TResponse>(this TResponse response, System.Func<TResponse, Microsoft.AspNetCore.Mvc.ActionResult!>! success) -> Microsoft.AspNetCore.Mvc.ActionResult!
+static VeloMediator.AspNetCore.FailureHttpExtensions.ToHttpResult(this VeloMediator.Failure! failure) -> Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult!
+static VeloMediator.AspNetCore.FailureHttpExtensions.ToHttpResult<TResponse>(this TResponse response, System.Func<TResponse, Microsoft.AspNetCore.Http.IResult!>! success) -> Microsoft.AspNetCore.Http.IResult!
+static VeloMediator.AspNetCore.FailureHttpExtensions.ToProblemDetails(this VeloMediator.Failure! failure, int? statusCode = null) -> Microsoft.AspNetCore.Mvc.ProblemDetails!
+static VeloMediator.AspNetCore.MediatorProblemDetailsExtensions.AddMediatorProblemDetails(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

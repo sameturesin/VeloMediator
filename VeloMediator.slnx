@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/VeloMediator.Abstractions/VeloMediator.Abstractions.csproj" />
+    <Project Path="src/VeloMediator.AspNetCore/VeloMediator.AspNetCore.csproj" />
+    <Project Path="src/VeloMediator.Behaviors/VeloMediator.Behaviors.csproj" />
     <Project Path="src/VeloMediator.CodeFixes/VeloMediator.CodeFixes.csproj" />
     <Project Path="src/VeloMediator.Generator/VeloMediator.Generator.csproj" />
     <Project Path="src/VeloMediator/VeloMediator.csproj" />
@@ -8,6 +10,8 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="src/VeloMediator.Testing/VeloMediator.Testing.csproj" />
+    <Project Path="tests/VeloMediator.AspNetCore.Tests/VeloMediator.AspNetCore.Tests.csproj" />
+    <Project Path="tests/VeloMediator.Behaviors.Tests/VeloMediator.Behaviors.Tests.csproj" />
     <Project Path="tests/VeloMediator.Generator.Tests/VeloMediator.Generator.Tests.csproj" />
     <Project Path="tests/VeloMediator.Interceptor.Tests/VeloMediator.Interceptor.Tests.csproj" />
     <Project Path="tests/VeloMediator.Testing.Tests/VeloMediator.Testing.Tests.csproj" />

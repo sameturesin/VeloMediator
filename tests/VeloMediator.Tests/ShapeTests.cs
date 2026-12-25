@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace VeloMediator.Tests;
 
-public sealed class Result<T> : IFailureResult<Result<T>>
+public sealed class Result<T> : IFailureResult<Result<T>>, IHasFailure
 {
     public T? Value { get; init; }
 
@@ -11,7 +11,7 @@ public sealed class Result<T> : IFailureResult<Result<T>>
     static Result<T> IFailureResult<Result<T>>.FromFailure(Failure failure) => new() { Failure = failure };
 }
 
-public readonly record struct Outcome(Failure? Failure) : IFailureResult<Outcome>
+public readonly record struct Outcome(Failure? Failure) : IFailureResult<Outcome>, IHasFailure
 {
     // Explicit on purpose: generated code must not call it as a member of the type.
     static Outcome IFailureResult<Outcome>.FromFailure(Failure failure) => new(failure);

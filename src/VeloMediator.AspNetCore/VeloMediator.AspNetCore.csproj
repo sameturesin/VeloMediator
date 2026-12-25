@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>true</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <Title>VeloMediator.AspNetCore: failures of the VeloMediator mediator as HTTP responses</Title>
+    <Description>Turns the failures of VeloMediator requests into ProblemDetails responses, for minimal APIs, controllers and unhandled exceptions.</Description>
+    <PackageTags>mediator aspnetcore problemdetails rfc9457 minimal-api cqrs velomediator dotnet</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../VeloMediator.Abstractions/VeloMediator.Abstractions.csproj" />
+  </ItemGroup>
+</Project>
