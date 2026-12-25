@@ -46,9 +46,9 @@ VeloMediator.Behaviors.IAuditWriter
 VeloMediator.Behaviors.IAuditWriter.Write(VeloMediator.Behaviors.AuditEntry! entry, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 VeloMediator.Behaviors.IPermissionChecker
 VeloMediator.Behaviors.IPermissionChecker.Check(string! permission, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<VeloMediator.Behaviors.PermissionResult>
-VeloMediator.Behaviors.IRequestUser
-VeloMediator.Behaviors.IRequestUser.GroupId.get -> string?
-VeloMediator.Behaviors.IRequestUser.UserId.get -> string?
+VeloMediator.Behaviors.IRequestUser (forwarded, contained in VeloMediator.Abstractions)
+VeloMediator.Behaviors.IRequestUser.GroupId.get -> string? (forwarded, contained in VeloMediator.Abstractions)
+VeloMediator.Behaviors.IRequestUser.UserId.get -> string? (forwarded, contained in VeloMediator.Abstractions)
 VeloMediator.Behaviors.LoggingBehavior<TRequest, TResponse>
 VeloMediator.Behaviors.LoggingBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 VeloMediator.Behaviors.LoggingBehavior<TRequest, TResponse>.LoggingBehavior(Microsoft.Extensions.Logging.ILogger<VeloMediator.Behaviors.RequestLog!>! logger, Microsoft.Extensions.Options.IOptions<VeloMediator.Behaviors.RequestLoggingOptions!>! options) -> void

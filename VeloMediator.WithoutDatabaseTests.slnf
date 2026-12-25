@@ -1,0 +1,36 @@
+{
+  "solution": {
+    "path": "VeloMediator.slnx",
+    "projects": [
+      "src\\VeloMediator.Abstractions\\VeloMediator.Abstractions.csproj",
+      "src\\VeloMediator.AspNetCore\\VeloMediator.AspNetCore.csproj",
+      "src\\VeloMediator.Behaviors\\VeloMediator.Behaviors.csproj",
+      "src\\VeloMediator.CodeFixes\\VeloMediator.CodeFixes.csproj",
+      "src\\VeloMediator.EntityFrameworkCore\\VeloMediator.EntityFrameworkCore.csproj",
+      "src\\VeloMediator.Generator\\VeloMediator.Generator.csproj",
+      "src\\VeloMediator\\VeloMediator.csproj",
+      "templates\\VeloMediator.Templates.csproj",
+      "src\\VeloMediator.Testing\\VeloMediator.Testing.csproj",
+      "tests\\VeloMediator.AspNetCore.Tests\\VeloMediator.AspNetCore.Tests.csproj",
+      "tests\\VeloMediator.Behaviors.Tests\\VeloMediator.Behaviors.Tests.csproj",
+      "tests\\VeloMediator.Generator.Tests\\VeloMediator.Generator.Tests.csproj",
+      "tests\\VeloMediator.Interceptor.Tests\\VeloMediator.Interceptor.Tests.csproj",
+      "tests\\VeloMediator.Testing.Tests\\VeloMediator.Testing.Tests.csproj",
+      "tests\\VeloMediator.Tests\\VeloMediator.Tests.csproj",
+      "samples\\CleanArchitecture\\Api\\Shop.Api.csproj",
+      "samples\\CleanArchitecture\\Catalog\\Shop.Catalog.csproj",
+      "samples\\CleanArchitecture\\Kernel\\Shop.Kernel.csproj",
+      "samples\\CleanArchitecture\\Orders\\Application\\Shop.Orders.Application.csproj",
+      "samples\\CleanArchitecture\\Orders\\Contracts\\Shop.Orders.Contracts.csproj",
+      "samples\\CleanArchitecture\\Orders\\Domain\\Shop.Orders.Domain.csproj",
+      "samples\\CleanArchitecture\\Orders\\Infrastructure\\Shop.Orders.Infrastructure.csproj",
+      "samples\\CleanArchitecture\\Tests\\Shop.Tests.csproj",
+      "samples\\CoreSample\\CoreSample.csproj",
+      "samples\\ModularSample\\App\\App.csproj",
+      "samples\\ModularSample\\Billing\\Billing.csproj",
+      "samples\\ModularSample\\Catalog\\Catalog.csproj",
+      "samples\\ModularSample\\Orders\\Orders.csproj",
+      "samples\\ModularSample\\Kernel\\Kernel.csproj"
+    ]
+  }
+}

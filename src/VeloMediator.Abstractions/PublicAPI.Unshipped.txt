@@ -1,6 +1,9 @@
 #nullable enable
 VeloMediator.AllowEveryoneAttribute
 VeloMediator.AllowEveryoneAttribute.AllowEveryoneAttribute() -> void
+VeloMediator.Behaviors.IRequestUser
+VeloMediator.Behaviors.IRequestUser.GroupId.get -> string?
+VeloMediator.Behaviors.IRequestUser.UserId.get -> string?
 VeloMediator.CacheScope
 VeloMediator.CacheScope.Everyone = 0 -> VeloMediator.CacheScope
 VeloMediator.CacheScope.Group = 2 -> VeloMediator.CacheScope
@@ -57,16 +60,26 @@ VeloMediator.ICacheKey.CacheKey.get -> string!
 VeloMediator.ICacheTags
 VeloMediator.ICacheTags.CacheTags.get -> System.Collections.Generic.IEnumerable<string!>!
 VeloMediator.ICommand<TResponse>
+VeloMediator.IDomainEvent
 VeloMediator.IFailureResult<TSelf>
 VeloMediator.IFailureResult<TSelf>.FromFailure(VeloMediator.Failure! failure) -> TSelf
+VeloMediator.IHasDomainEvents
+VeloMediator.IHasDomainEvents.ClearDomainEvents() -> void
+VeloMediator.IHasDomainEvents.DomainEvents.get -> System.Collections.Generic.IReadOnlyCollection<VeloMediator.INotification!>!
 VeloMediator.IHasFailure
 VeloMediator.IHasFailure.Failure.get -> VeloMediator.Failure?
+VeloMediator.IIdempotent
+VeloMediator.IIdempotent.IdempotencyKey.get -> string!
 VeloMediator.IMediator
 VeloMediator.INotification
 VeloMediator.INotificationBehavior<TNotification>
 VeloMediator.INotificationBehavior<TNotification>.Handle(TNotification notification, VeloMediator.NotificationPipeline<TNotification> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+VeloMediator.INotificationCatalog
+VeloMediator.INotificationCatalog.ListenersOf(System.Type! notification) -> System.Collections.Generic.IReadOnlyList<VeloMediator.NotificationListener!>!
+VeloMediator.INotificationCatalog.Notifications.get -> System.Collections.Generic.IReadOnlyCollection<System.Type!>!
 VeloMediator.INotificationHandler<TNotification>
 VeloMediator.INotificationHandler<TNotification>.Handle(TNotification notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+VeloMediator.IOutboxMessage
 VeloMediator.IPipelineBehavior<TRequest, TResponse>
 VeloMediator.IPipelineBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 VeloMediator.IPublisher
@@ -92,6 +105,12 @@ VeloMediator.Lifetime
 VeloMediator.Lifetime.Scoped = 0 -> VeloMediator.Lifetime
 VeloMediator.Lifetime.Singleton = 1 -> VeloMediator.Lifetime
 VeloMediator.Lifetime.Transient = 2 -> VeloMediator.Lifetime
+VeloMediator.MessageNameAttribute
+VeloMediator.MessageNameAttribute.MessageNameAttribute(string! name) -> void
+VeloMediator.MessageNameAttribute.Name.get -> string!
+VeloMediator.NotificationListener
+VeloMediator.NotificationListener.Handler.get -> System.Type!
+VeloMediator.NotificationListener.NotificationListener(System.Type! handler) -> void
 VeloMediator.NotificationNode<TNotification>
 VeloMediator.NotificationNode<TNotification>.NotificationNode() -> void
 VeloMediator.NotificationPipeline<TNotification>
@@ -145,6 +164,7 @@ VeloMediator.StreamPipeline<TQuery, T>.StreamPipeline(VeloMediator.StreamNode<TQ
 VeloMediator.Unit
 VeloMediator.Unit.Equals(VeloMediator.Unit other) -> bool
 VeloMediator.Unit.Unit() -> void
+abstract VeloMediator.NotificationListener.Invoke(System.IServiceProvider! services, object! notification, System.Diagnostics.ActivityContext origin, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 abstract VeloMediator.NotificationNode<TNotification>.Invoke(System.IServiceProvider! services, TNotification notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 abstract VeloMediator.PipelineNode.InvokeObject(System.IServiceProvider! services, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<object?>
 abstract VeloMediator.PipelineNode<TRequest, TResponse>.Invoke(System.IServiceProvider! services, TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>

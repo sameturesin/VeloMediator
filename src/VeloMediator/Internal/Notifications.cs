@@ -108,6 +108,10 @@ internal sealed class NotificationEntry<TNotification>(PublishStrategy strategy,
     /// <summary>The handlers that the modules have added so far. Only used while the application is set up.</summary>
     public List<ListenerFactory<TNotification>> Factories => factories;
 
+    public override bool IsNotification => true;
+
+    public override IReadOnlyList<NotificationListener> Listeners() => Array.ConvertAll(Volatile.Read(ref _listeners) ?? Build(), l => (NotificationListener)new SingleListener(this, l));
+
     public override DispatchEntry Create(BehaviorRegistration[] behaviors, bool isRoot) => new NotificationEntry<TNotification>(strategy, factories, behaviors, isRoot);
 
     [DebuggerStepThrough, StackTraceHidden]
@@ -230,6 +234,17 @@ internal sealed class NotificationEntry<TNotification>(PublishStrategy strategy,
         }
 
         return listeners;
+    }
+
+    private sealed class SingleListener(DispatchEntry entry, Listener<TNotification> listener) : NotificationListener(listener.Handler)
+    {
+        public override ValueTask Invoke(IServiceProvider services, object notification, ActivityContext origin, CancellationToken cancellationToken)
+        {
+            var typed = (TNotification)notification;
+            return Telemetry.IsOn
+                ? Telemetry.Trace("Handle", entry, () => listener.First.Invoke(services, typed, cancellationToken), cancellationToken, origin)
+                : listener.First.Invoke(services, typed, cancellationToken);
+        }
     }
 
     private sealed class Work(DispatchEntry entry, Listener<TNotification>[] listeners, TNotification notification, ActivityContext publisher) : BackgroundWork

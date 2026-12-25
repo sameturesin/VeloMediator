@@ -4,6 +4,7 @@
     <Project Path="src/VeloMediator.AspNetCore/VeloMediator.AspNetCore.csproj" />
     <Project Path="src/VeloMediator.Behaviors/VeloMediator.Behaviors.csproj" />
     <Project Path="src/VeloMediator.CodeFixes/VeloMediator.CodeFixes.csproj" />
+    <Project Path="src/VeloMediator.EntityFrameworkCore/VeloMediator.EntityFrameworkCore.csproj" />
     <Project Path="src/VeloMediator.Generator/VeloMediator.Generator.csproj" />
     <Project Path="src/VeloMediator/VeloMediator.csproj" />
     <Project Path="templates/VeloMediator.Templates.csproj" />
@@ -12,6 +13,8 @@
     <Project Path="src/VeloMediator.Testing/VeloMediator.Testing.csproj" />
     <Project Path="tests/VeloMediator.AspNetCore.Tests/VeloMediator.AspNetCore.Tests.csproj" />
     <Project Path="tests/VeloMediator.Behaviors.Tests/VeloMediator.Behaviors.Tests.csproj" />
+    <Project Path="tests/VeloMediator.EntityFrameworkCore.TestApp/VeloMediator.EntityFrameworkCore.TestApp.csproj" />
+    <Project Path="tests/VeloMediator.EntityFrameworkCore.Tests/VeloMediator.EntityFrameworkCore.Tests.csproj" />
     <Project Path="tests/VeloMediator.Generator.Tests/VeloMediator.Generator.Tests.csproj" />
     <Project Path="tests/VeloMediator.Interceptor.Tests/VeloMediator.Interceptor.Tests.csproj" />
     <Project Path="tests/VeloMediator.Testing.Tests/VeloMediator.Testing.Tests.csproj" />

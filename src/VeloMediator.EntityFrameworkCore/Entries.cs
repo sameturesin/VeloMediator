@@ -1,0 +1,90 @@
+namespace VeloMediator.EntityFrameworkCore;
+
+/// <summary>A stored message that waits for its delivery, was delivered, or was given up.</summary>
+public sealed class OutboxEntry
+{
+    private OutboxEntry()
+    {
+    }
+
+    internal OutboxEntry(IOutboxMessage message, string name, string payload, string? traceParent)
+        => (Message, Name, Payload, TraceParent) = (message, name, payload, traceParent);
+
+    /// <summary>The permanent identifier of the message. Later messages have higher ones.</summary>
+    public Guid Id { get; private set; } = Guid.CreateVersion7();
+
+    /// <summary>The name from <see cref="MessageNameAttribute"/>.</summary>
+    public string Name { get; private set; } = "";
+
+    /// <summary>The message as JSON.</summary>
+    public string Payload { get; private set; } = "";
+
+    /// <summary>When the message was created, in UTC.</summary>
+    public DateTimeOffset CreatedAt { get; private set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>The trace in which the message was created, or null.</summary>
+    public string? TraceParent { get; private set; }
+
+    /// <summary>How often a delivery was started.</summary>
+    public int Attempts { get; private set; }
+
+    /// <summary>When the next delivery may start. While a delivery runs, this is the end of its lease. Null when nothing is left to do.</summary>
+    public DateTimeOffset? DueAt { get; private set; } = DateTimeOffset.UnixEpoch;
+
+    /// <summary>The delivery that is running, or null.</summary>
+    public Guid? LeaseId { get; private set; }
+
+    /// <summary>When all handlers had succeeded, or null.</summary>
+    public DateTimeOffset? DeliveredAt { get; private set; }
+
+    /// <summary>When the last attempt failed and the message was given up, or null.</summary>
+    public DateTimeOffset? GivenUpAt { get; private set; }
+
+    /// <summary>The type names of the exceptions of the last failed attempt, never their texts. Null when nothing has failed.</summary>
+    public string? LastError { get; private set; }
+
+    /// <summary>The object itself, only until it is saved.</summary>
+    internal IOutboxMessage? Message { get; }
+}
+
+/// <summary>Remembers that a handler has finished a message, so that it does not handle it again.</summary>
+public sealed class InboxEntry
+{
+    private InboxEntry()
+    {
+    }
+
+    /// <summary>The identifier of the message.</summary>
+    public Guid MessageId { get; private set; }
+
+    /// <summary>The full name of the handler class.</summary>
+    public string Handler { get; private set; } = "";
+
+    /// <summary>When the handler finished, in UTC.</summary>
+    public DateTimeOffset HandledAt { get; private set; }
+}
+
+/// <summary>Remembers the answer of a command, so that a repetition gets the same one.</summary>
+public sealed class IdempotencyEntry
+{
+    private IdempotencyEntry()
+    {
+    }
+
+    /// <summary>A hash of the user, the type of the command and the key.</summary>
+#pragma warning disable CA1819 // A column of the database.
+    public byte[] Id { get; private set; } = [];
+
+    /// <summary>A hash of the content, which must be the same in each repetition.</summary>
+    public byte[] ContentHash { get; private set; } = [];
+#pragma warning restore CA1819
+
+    /// <summary>The name of the command.</summary>
+    public string Command { get; private set; } = "";
+
+    /// <summary>The response as JSON.</summary>
+    public string? Response { get; private set; }
+
+    /// <summary>When the command ran, in UTC.</summary>
+    public DateTimeOffset CreatedAt { get; private set; }
+}

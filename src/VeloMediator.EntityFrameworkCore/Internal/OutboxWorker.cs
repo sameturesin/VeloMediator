@@ -1,0 +1,296 @@
+using System.Diagnostics;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace VeloMediator.EntityFrameworkCore.Internal;
+
+/// <summary>Delivers the messages of one outbox, and deletes old entries. Any number of processes may do this for the same database.</summary>
+internal sealed partial class OutboxWorker(Database database, DatabaseCatalog catalog, INotificationCatalog notifications, MessageTypes types, IServiceProvider services, ILoggerFactory loggers) : BackgroundService
+{
+    private static readonly TimeSpan s_cleaningInterval = TimeSpan.FromHours(1);
+    private static readonly TimeSpan s_lastMoment = TimeSpan.FromSeconds(2);
+
+    private readonly ILogger _logger = loggers.CreateLogger("VeloMediator.Outbox");
+    private readonly CancellationTokenSource _abort = new();
+
+    private MediatorDatabaseOptions Options => database.Options;
+
+    /// <summary>Takes no new messages, and gives those in progress as much time as the host allows.</summary>
+    public override async Task StopAsync(CancellationToken cancellationToken)
+    {
+        await base.StopAsync(cancellationToken).ConfigureAwait(false);
+        if (ExecuteTask is { IsCompleted: false } execution)
+        {
+            // The time is over. The handlers are canceled, and there is a moment to return their messages for the next server.
+            await _abort.CancelAsync().ConfigureAwait(false);
+            await execution.WaitAsync(s_lastMoment, CancellationToken.None).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+    }
+
+    public override void Dispose()
+    {
+        _abort.Dispose();
+        base.Dispose();
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        await Task.Yield(); // the start of the application does not wait for the database
+        var hasOutbox = await HasTable(typeof(OutboxEntry)).ConfigureAwait(false);
+        var running = new HashSet<Task>();
+        var nextCleaning = 0L;
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                if (Stopwatch.GetTimestamp() >= nextCleaning)
+                {
+                    nextCleaning = Stopwatch.GetTimestamp() + (long)(s_cleaningInterval.TotalSeconds * Stopwatch.Frequency);
+                    await Clean(stoppingToken).ConfigureAwait(false);
+                }
+
+                running.RemoveWhere(static t => t.IsCompleted);
+                var free = Options.Parallelism - running.Count;
+                var claimed = hasOutbox && free > 0 ? await Claim(free, stoppingToken).ConfigureAwait(false) : [];
+                foreach (var entry in claimed)
+                {
+                    running.Add(Task.Run(() => Deliver(entry), CancellationToken.None));
+                }
+
+                if (free == 0)
+                {
+                    await Task.WhenAny(running).WaitAsync(stoppingToken).ConfigureAwait(false);
+                }
+                else if (claimed.Count < free)
+                {
+                    await database.WakeUp.Wait(Options.PollingInterval, stoppingToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+#pragma warning disable CA1031 // The database may be away for a while. The worker must survive that.
+            catch (Exception e)
+#pragma warning restore CA1031
+            {
+                LogUnavailable(_logger, e, database.ContextType.Name);
+                await Task.Delay(Options.PollingInterval, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            }
+        }
+
+        await Task.WhenAll(running).ConfigureAwait(false);
+    }
+
+    private async Task<bool> HasTable(Type entity) => await InContext((c, _) => Task.FromResult(c.Model.FindEntityType(entity) is not null), CancellationToken.None).ConfigureAwait(false);
+
+    /// <summary>Takes due messages and reserves them for the time of the lease. The transaction is short: no lock is held during the delivery.</summary>
+    private Task<List<OutboxEntry>> Claim(int count, CancellationToken cancellationToken) => InContext(
+        async (context, ct) =>
+        {
+            var transaction = await context.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, ct).ConfigureAwait(false);
+            await using (transaction.ConfigureAwait(false))
+            {
+                var entries = await Dialect.Of(context).LockDue(context, count, ct).ConfigureAwait(false);
+                if (entries.Count == 0)
+                {
+                    return entries;
+                }
+
+                var ids = entries.ConvertAll(static e => e.Id);
+                var lease = Guid.NewGuid();
+                var seconds = Options.Lease.TotalSeconds;
+                await context.Set<OutboxEntry>().Where(e => ids.Contains(e.Id)).ExecuteUpdateAsync(
+                    s => s.SetProperty(static e => e.LeaseId, lease).SetProperty(static e => e.Attempts, static e => e.Attempts + 1).SetProperty(static e => e.DueAt, e => DateTimeOffset.UtcNow.AddSeconds(seconds)),
+                    ct).ConfigureAwait(false);
+                entries = await context.Set<OutboxEntry>().AsNoTracking().Where(e => ids.Contains(e.Id)).ToListAsync(ct).ConfigureAwait(false);
+                await transaction.CommitAsync(ct).ConfigureAwait(false);
+                return entries;
+            }
+        },
+        cancellationToken);
+
+    /// <summary>Runs all handlers of a message that have not finished it yet, and writes down how it went. Never throws.</summary>
+    private async Task Deliver(OutboxEntry entry)
+    {
+        try
+        {
+            // The handlers end before the lease does, so that no other server works on the message at the same time.
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(_abort.Token);
+            limit.CancelAfter(Options.Lease * 0.9);
+            var errors = await Run(entry, limit.Token).ConfigureAwait(false);
+            if (errors.Count == 0)
+            {
+                await Finish(entry, static s => s.SetProperty(static e => e.DeliveredAt, static e => DateTimeOffset.UtcNow).SetProperty(static e => e.DueAt, (DateTimeOffset?)null)).ConfigureAwait(false);
+            }
+            else if (_abort.IsCancellationRequested)
+            {
+                // The shutdown is not the fault of the message. Another server may continue at once.
+                await Finish(entry, static s => s.SetProperty(static e => e.Attempts, static e => e.Attempts - 1).SetProperty(static e => e.DueAt, static e => DateTimeOffset.UtcNow)).ConfigureAwait(false);
+            }
+            else
+            {
+                await Fail(entry, string.Join(", ", errors.Distinct())).ConfigureAwait(false);
+            }
+        }
+#pragma warning disable CA1031 // Nothing is lost: the message is delivered again after the lease.
+        catch (Exception e)
+#pragma warning restore CA1031
+        {
+            LogNotRecorded(_logger, e, entry.Id, entry.Name);
+        }
+    }
+
+    private async Task<List<string>> Run(OutboxEntry entry, CancellationToken cancellationToken)
+    {
+        // During a rolling update, an older server may see the message of a newer one. So this is repeated like any other error.
+        if (types.Find(entry.Name) is not { } type)
+        {
+            LogUnknown(_logger, entry.Id, entry.Name);
+            return ["Unknown message name"];
+        }
+
+        object message;
+        try
+        {
+            message = JsonSerializer.Deserialize(entry.Payload, type, Options.Json) ?? throw new JsonException();
+        }
+        catch (Exception e) when (e is JsonException or NotSupportedException)
+        {
+            // The text of the exception may contain a part of the message.
+            LogUnreadable(_logger, entry.Id, entry.Name, type);
+            return [e.GetType().FullName!];
+        }
+
+        _ = ActivityContext.TryParse(entry.TraceParent, null, isRemote: true, out var origin);
+        List<string> errors = [];
+        foreach (var listener in notifications.ListenersOf(type))
+        {
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await Handle(listener, entry.Id, message, origin, cancellationToken).ConfigureAwait(false);
+            }
+#pragma warning disable CA1031 // Any exception of a handler leads to another attempt.
+            catch (Exception e)
+#pragma warning restore CA1031
+            {
+                errors.Add(e.GetType().FullName!);
+                if (!_abort.IsCancellationRequested)
+                {
+                    LogHandlerFailed(_logger, e, listener.Handler, entry.Id, entry.Name, entry.Attempts);
+                }
+            }
+        }
+
+        return errors;
+    }
+
+    /// <summary>One handler in a scope and a transaction of its own. The entry in the inbox is part of that transaction.</summary>
+    private async Task Handle(NotificationListener listener, Guid id, object message, ActivityContext origin, CancellationToken cancellationToken)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var target = catalog.Find(listener.Handler.Assembly) ?? database;
+        var context = target.Resolve(scope.ServiceProvider);
+        await UnitOfWork.Run(
+            target,
+            context,
+            scope.ServiceProvider,
+            async ct =>
+            {
+                if (await Dialect.Of(context).TryAddInbox(context, id, InboxHandler.NameOf(listener.Handler), ct).ConfigureAwait(false))
+                {
+                    await listener.Invoke(scope.ServiceProvider, message, origin, ct).ConfigureAwait(false);
+                }
+
+                return true;
+            },
+            static _ => true,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task Fail(OutboxEntry entry, string error)
+    {
+        error = error.Length <= 400 ? error : error[..400];
+        if (entry.Attempts >= Options.MaxAttempts)
+        {
+            await Finish(entry, s => s.SetProperty(static e => e.GivenUpAt, static e => DateTimeOffset.UtcNow).SetProperty(static e => e.DueAt, (DateTimeOffset?)null).SetProperty(static e => e.LastError, error)).ConfigureAwait(false);
+            LogGivenUp(_logger, entry.Id, entry.Name, entry.Attempts);
+            return;
+        }
+
+        var seconds = Options.PauseAfter(entry.Attempts).TotalSeconds;
+        await Finish(entry, s => s.SetProperty(static e => e.DueAt, e => DateTimeOffset.UtcNow.AddSeconds(seconds)).SetProperty(static e => e.LastError, error)).ConfigureAwait(false);
+    }
+
+    private async Task Finish(OutboxEntry entry, Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<OutboxEntry>> set)
+    {
+        var updated = await InContext(
+            (c, ct) => c.Set<OutboxEntry>().Where(e => e.Id == entry.Id && e.LeaseId == entry.LeaseId).ExecuteUpdateAsync(
+                s =>
+                {
+                    set(s);
+                    s.SetProperty(static e => e.LeaseId, (Guid?)null);
+                },
+                ct),
+            CancellationToken.None).ConfigureAwait(false);
+        if (updated == 0)
+        {
+            LogLeaseLost(_logger, entry.Id, entry.Name);
+        }
+    }
+
+    private Task<int> Clean(CancellationToken cancellationToken) => InContext(
+        async (context, ct) =>
+        {
+            var deleted = 0;
+            if (context.Model.FindEntityType(typeof(IdempotencyEntry)) is not null)
+            {
+                var oldest = DateTimeOffset.UtcNow - Options.KeepResponses;
+                deleted += await context.Set<IdempotencyEntry>().Where(e => e.CreatedAt < oldest).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+            }
+
+            if (context.Model.FindEntityType(typeof(OutboxEntry)) is not null)
+            {
+                var oldest = DateTimeOffset.UtcNow - Options.KeepDelivered;
+                deleted += await context.Set<OutboxEntry>().Where(e => e.DeliveredAt < oldest).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+
+                // While the message exists, it may be delivered again.
+                deleted += await context.Set<InboxEntry>().Where(e => e.HandledAt < oldest && !context.Set<OutboxEntry>().Any(o => o.Id == e.MessageId)).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+            }
+
+            return deleted;
+        },
+        cancellationToken);
+
+    private async Task<T> InContext<T>(Func<DbContext, CancellationToken, Task<T>> work, CancellationToken cancellationToken)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var context = database.Resolve(scope.ServiceProvider);
+        return await context.Database.CreateExecutionStrategy().ExecuteAsync(0, (_, _, ct) => work(context, ct), null, cancellationToken).ConfigureAwait(false);
+    }
+
+    [LoggerMessage(1, LogLevel.Error, "The outbox of {Context} cannot be read. The worker tries again.")]
+    private static partial void LogUnavailable(ILogger logger, Exception exception, string context);
+
+    [LoggerMessage(2, LogLevel.Warning, "{Handler} failed for message {Id} ({Name}) in attempt {Attempt}")]
+    private static partial void LogHandlerFailed(ILogger logger, Exception exception, Type handler, Guid id, string name, int attempt);
+
+    [LoggerMessage(3, LogLevel.Error, "Message {Id} ({Name}) was given up after {Attempts} attempts. RetryOutboxMessageAsync delivers it again.")]
+    private static partial void LogGivenUp(ILogger logger, Guid id, string name, int attempts);
+
+    [LoggerMessage(4, LogLevel.Warning, "Message {Id} has the name {Name}, but no handler in this application listens to it")]
+    private static partial void LogUnknown(ILogger logger, Guid id, string name);
+
+    [LoggerMessage(5, LogLevel.Warning, "Message {Id} ({Name}) cannot be read as {Type}")]
+    private static partial void LogUnreadable(ILogger logger, Guid id, string name, Type type);
+
+    [LoggerMessage(6, LogLevel.Warning, "The delivery of message {Id} ({Name}) took longer than its lease. Another worker may have delivered it too.")]
+    private static partial void LogLeaseLost(ILogger logger, Guid id, string name);
+
+    [LoggerMessage(7, LogLevel.Error, "The result of message {Id} ({Name}) could not be saved. It is delivered again after its lease.")]
+    private static partial void LogNotRecorded(ILogger logger, Exception exception, Guid id, string name);
+}

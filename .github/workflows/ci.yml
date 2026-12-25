@@ -34,7 +34,12 @@ jobs:
             10.0.x
             11.0.x
       - run: dotnet build VeloMediator.slnx -c Release
-      - run: dotnet test --solution VeloMediator.slnx -c Release --no-build
+      - if: runner.os == 'Linux'
+        run: dotnet test --solution VeloMediator.slnx -c Release --no-build
+      # The database tests start SQL Server and PostgreSQL in Linux containers, which the Windows machines cannot run. So Windows does not
+      # test the package VeloMediator.EntityFrameworkCore. Linux does.
+      - if: runner.os == 'Windows'
+        run: dotnet test --solution VeloMediator.WithoutDatabaseTests.slnf -c Release --no-build
 
   native-aot:
     runs-on: ubuntu-latest
