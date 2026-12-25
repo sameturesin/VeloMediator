@@ -11,7 +11,7 @@ using VeloMediator;
 
 var config = ManualConfig.CreateEmpty().AddColumnProvider(DefaultColumnProviders.Instance).AddLogger(ConsoleLogger.Default).AddExporter(MarkdownExporter.GitHub)
     .AddDiagnoser(MemoryDiagnoser.Default)
-    .AddJob(Job.Default.WithWarmupCount(6).WithIterationCount(10).WithIterationTime(Perfolizer.Horology.TimeInterval.FromMilliseconds(200)));
+    .AddJob(Job.Default.WithWarmupCount(8).WithIterationCount(15).WithIterationTime(Perfolizer.Horology.TimeInterval.FromMilliseconds(200)));
 BenchmarkSwitcher.FromAssembly(typeof(SingletonSend).Assembly).Run(args, config);
 
 public sealed class Pong { public static readonly Pong Value = new(); }

@@ -20,7 +20,7 @@ internal sealed class GetOrderHandler(Trace trace) : IRequestHandler<GetOrder, R
 }
 [HandlerLifetime(Microsoft.Extensions.DependencyInjection.ServiceLifetime.Singleton)]
 internal sealed class CountOrdersHandler : IRequestHandler<CountOrders, int> { public ValueTask<int> Handle(CountOrders q, CancellationToken ct) => new(42); }
-internal sealed class CancelOrderHandler(Trace trace) : IRequestHandler<CancelOrder, Result> { public ValueTask<Result> Handle(CancelOrder c, CancellationToken ct) { trace.Steps.Add("handler"); return default; } }
+internal sealed class CancelOrderHandler(Trace trace) : IRequestHandler<CancelOrder, Result> { public ValueTask<Result> Handle(CancelOrder c, CancellationToken ct) { if (c.Id < 0) throw new InvalidOperationException("negative"); trace.Steps.Add("handler"); return default; } }
 internal sealed class RecalculateHandler(Trace trace) : IRequestHandler<Recalculate, Result> { public ValueTask<Result> Handle(Recalculate c, CancellationToken ct) { trace.Steps.Add("handler"); return default; } }
 internal sealed class RunInternalHandler(ISender sender) : IRequestHandler<RunInternal, Result<string>>
 {

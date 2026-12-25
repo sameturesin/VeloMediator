@@ -47,6 +47,9 @@ Check("two providers in parallel", true);
 var fake = new FakeSender();
 await new Consumer(fake).Go();
 Check("a fake ISender receives the call", fake.Count == 1);
+await InterceptedSend.Send<CountOrders, int>(fake, new CountOrders());
+Check("a fake ISender receives an intercepted call", fake.Count == 2);
+try { await Run(new CancelOrder(-1)); } catch (InvalidOperationException e) { var trace = e.StackTrace!; Check("mediator frames are hidden in the stack trace", !trace.Contains("VeloMediator.") && trace.Contains("CancelOrderHandler"), "\n" + trace); }
 Console.WriteLine(failures == 0 ? "ALL PASSED" : $"{failures} FAILED");
 return failures;
 
