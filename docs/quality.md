@@ -1,14 +1,16 @@
 # How well is it tested?
 
-Measured on 2026-12-25 at the end of Stage 3, on .NET 10.
+Measured on 2026-12-25 on .NET 10: the core at the end of Stage 3, the packages for behaviors and ASP.NET Core at the end of Stage 4.
 
 | Measure | Result |
 |---|---|
 | Line coverage of `VeloMediator` and `VeloMediator.Abstractions` | 94.8 % (branches 87.1 %) |
 | Line coverage of the generator and analyzers | 95.9 % |
+| Line coverage of `VeloMediator.Behaviors` | 94.8 % (branches 90.8 %) |
+| Line coverage of `VeloMediator.AspNetCore` | 100 % |
 | Mutation score of `VeloMediator` (Stryker.NET 5.2.0) | 79.7 %: 267 of 335 changes were noticed |
 
-Every runtime test runs four times: on .NET 10 and 11, with and without interceptors. CI also runs the tests on Windows, the samples as native AOT programs, and a new project built from the packages with the oldest supported SDK.
+Every test of the core runs four times: on .NET 10 and 11, with and without interceptors. No mutation test was run for the two newer packages. CI also runs the tests on Windows, the samples as native AOT programs, and a new project built from the packages with the oldest supported SDK.
 
 ## Changes that no test noticed
 

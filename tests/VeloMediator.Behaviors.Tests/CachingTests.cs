@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace VeloMediator.Behaviors.Tests;
@@ -82,6 +84,17 @@ public sealed class CachingTests
         Assert.Equal(1, (await app.Send(new GetPrice("a"), Token)).Value); // the command failed
         await app.Send(new Pay("a"), Token);
         Assert.Equal(4, (await app.Send(new GetPrice("a"), Token)).Value);
+    }
+
+    [Fact]
+    public async Task A_command_succeeds_even_if_the_cache_cannot_be_told()
+    {
+        await using var app = Create(static s => s.AddSingleton<HybridCache, BrokenCache>());
+        Assert.Equal(1, (await app.Send(new Pay("a"), Token)).Value);
+        var (level, text, exception) = Assert.Single(app.Logs.Entries);
+        Assert.Equal(LogLevel.Error, level);
+        Assert.StartsWith("Pay succeeded, but the cache could not be told.", text, StringComparison.Ordinal);
+        Assert.IsType<IOException>(exception);
     }
 
     [Fact]
@@ -197,6 +210,19 @@ public sealed class CachingTests
         await using var app = Create(static s => s.Remove(s.Single(static d => d.ServiceType == typeof(IRequestUser))));
         Assert.Equal(1, (await app.Send(new GetPrice("a"), Token)).Value);
         Assert.Contains("IRequestUser", (await Assert.ThrowsAsync<InvalidOperationException>(() => app.Send(new GetMine("a"), Token))).Message, StringComparison.Ordinal);
+    }
+
+    private sealed class BrokenCache : HybridCache
+    {
+        public override ValueTask<T> GetOrCreateAsync<TState, T>(
+            string key, TState state, Func<TState, CancellationToken, ValueTask<T>> factory, HybridCacheEntryOptions? options = null, IEnumerable<string>? tags = null, CancellationToken cancellationToken = default)
+            => throw new IOException();
+
+        public override ValueTask SetAsync<T>(string key, T value, HybridCacheEntryOptions? options = null, IEnumerable<string>? tags = null, CancellationToken cancellationToken = default) => throw new IOException();
+
+        public override ValueTask RemoveAsync(string key, CancellationToken cancellationToken = default) => throw new IOException();
+
+        public override ValueTask RemoveByTagAsync(string tag, CancellationToken cancellationToken = default) => throw new IOException();
     }
 
     // HybridCache does not use the plain MemoryDistributedCache, because it would only be a second memory.
