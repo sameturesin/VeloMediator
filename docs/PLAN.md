@@ -1,0 +1,63 @@
+# Plan
+
+Mark items when they are done, so that a new session can continue from here. Rules: `CLAUDE.md`. Decisions: `docs/adr`.
+
+**Now: Stage 0 is finished and waits for the owner's approval. Do not start Stage 1 before it.**
+
+A stage is done when the build has no warnings, all tests pass, and the documents are current. Every stage ends with a short report: what is done, what was verified with command output, what could not be verified, what is next.
+
+## Stage 0: discovery and plan
+- [x] Versions and licenses checked against nuget.org (ADR 0008)
+- [x] Prototypes: modules, behavior closing, chain, routing, isolation (ADR 0001 to 0005)
+- [x] Measurements (`docs/benchmarks/stage-0.md`)
+- [x] Public API draft, plan, pre-release checklist
+- [ ] Owner approval
+
+## Stage 1: core in one project
+- [ ] Solution, central package management, analyzers, `PublicApiAnalyzers`, SourceLink, deterministic build
+- [ ] CI: build and tests on `net10.0` and `net11.0`
+- [ ] `VeloMediator.Abstractions`; request, command, query
+- [ ] Runtime and generator for a single project; `Send(object)`
+- [ ] `VMED` errors: no handler, several handlers, wrong response type
+
+Accepted when: 0 B allocated for a singleton, synchronous send with 0, 3 and 6 behaviors, kept by a test; generator snapshot tests; a test proves that an unrelated edit does not produce output again; the core sample runs with native AOT.
+
+## Stage 2: modules, behaviors, diagnostics
+- [ ] Manifest, `AddModule`, `[ModuleBehavior]`, behaviors with other shapes
+- [ ] Failure contract (ADR 0007)
+- [ ] All diagnostics of the brief, each with English and Turkish text, a page, positive and negative tests, and a code fix where it makes sense
+
+Accepted when: a three-module sample with internal handlers runs on JIT and AOT; no behavior is skipped silently in any tested combination; concurrency, cancellation and constructor failure tests pass.
+
+## Stage 3: v1.0
+- [ ] Notifications with all strategies, streams, behaviors for both (ADR 0006)
+- [ ] Telemetry without allocation when nobody listens
+- [ ] Message map, `see cref` documentation on partial messages
+- [ ] `VeloMediator.Testing`
+- [ ] Full benchmark matrix of the brief, memory targets guarded in CI
+- [ ] Documentation in English and Turkish, migration guide, sample API
+- [ ] Package metadata, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, templates, SBOM, release workflow with trusted publishing, prefix reservation text
+- [ ] Packages tried from a local feed in an empty project
+
+Accepted when: core line coverage is at least 90 %, the mutation score is measured and its survivors reviewed, performance results are published as measured. **Stop for approval.**
+
+## Stage 4: v1.1, ready-made behaviors
+- [ ] Logging, validation, authorization, caching, resilience
+
+Accepted when: a missing cache scope is a compile error; commands are not retried unless asked; message content never reaches logs. **Stop for approval.**
+
+## Stage 5: v1.2, EF Core
+- [ ] Transaction, domain events, outbox, inbox, idempotency, stable message names
+
+Accepted when: tests on real SQL Server and PostgreSQL cover a crash before and after commit, two outbox workers, simultaneous use of one idempotency key, and retry with `EnableRetryOnFailure`. **Stop for approval.**
+
+## Release names
+The trusted publishing policy on nuget.org uses these values, so the release automation must use exactly the same: workflow `.github/workflows/publish.yml`, GitHub environment `nuget` with manual approval, repository `sameturesin/VeloMediator`, package owner `sameturesin`, package pattern `VeloMediator*`.
+
+## Known risks
+| Risk | Answer |
+|---|---|
+| Singleton send without behaviors is about 5 ns slower than Mediator | ADR 0004: cheaper table path first, opt-in interceptor if the gap remains |
+| Behavior order in the brief: resilience is outside the transaction, idempotency inside it | Correct for retries, but the retried attempt must start with a clean `ChangeTracker`. Tested in Stage 5 |
+| Two hosts reference one module but hide `AddModule` in a helper assembly | The warning can be suppressed; see ADR 0001 |
+| "Step into" skips generated code | The attributes are in place and stack traces are short; only a real debugger session can confirm stepping. Manual check in Stage 1 |

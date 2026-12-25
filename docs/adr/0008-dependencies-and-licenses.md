@@ -1,0 +1,32 @@
+# ADR 0008: Dependencies and licenses
+
+Status: accepted for Stage 1, pending approval of the plan. Checked on 2026-12-25 against nuget.org.
+
+## Decision
+
+- **Dependency floor.** Packages target `net10.0` and depend on the `10.0.x` versions of `Microsoft.Extensions.*` and EF Core, although `11.x` exists. A `net10.0` application is then not forced to upgrade. The `net11.0` test run uses the `11.x` versions.
+- **Roslyn 5.0.0** for the generator. It is what SDK 10.0.100 contains; a generator built against a newer version does not load there.
+- **Benchmarks** pin `MediatR` to `[12.5.0]`.
+
+## Runtime dependencies planned
+
+| Package | Version checked | License | Used by |
+|---|---|---|---|
+| Microsoft.Extensions.*.Abstractions | 11.0.1 | MIT | VeloMediator |
+| FluentValidation | 12.2.0 | Apache-2.0 | Behaviors |
+| Microsoft.Extensions.Caching.Hybrid | 11.1.0 | MIT | Behaviors |
+| Microsoft.Extensions.Resilience | 11.1.0 | MIT (brings Polly, BSD-3-Clause) | Behaviors |
+| Microsoft.EntityFrameworkCore | 11.0.1 | MIT | EntityFrameworkCore |
+
+The license of the exact version that is finally referenced is checked again when it is added.
+
+## Test and build tools
+
+xunit.v3 4.0.4 (Apache-2.0), Verify 33.9.4 (MIT), Shouldly 4.3.0 (BSD-3-Clause), Testcontainers 4.17.0 (MIT), BenchmarkDotNet 0.15.8 (MIT), coverlet 10.1.1 (MIT), Stryker.NET 5.2.0 (Apache-2.0, read from the license file in the package).
+
+Not used: FluentAssertions 8 and later (commercial), Microsoft.Testing.Extensions.CodeCoverage (license file, not an open source expression).
+
+## Other libraries, facts checked
+
+- MediatR: 12.5.0 is Apache-2.0 on nuget.org. From 13.0.0 the package has a license file instead. The vendor describes it as RPL-1.5 or commercial. The current version is 15.0.0.
+- Mediator: 3.0.2 is the latest stable version (MIT), 3.1.0-rc.1 the latest preview.
