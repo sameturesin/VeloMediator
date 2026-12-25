@@ -57,6 +57,10 @@ VeloMediator.MediatorManifestAttribute.MediatorManifestAttribute(System.Type! mo
 VeloMediator.MediatorManifestAttribute.Module.get -> System.Type!
 VeloMediator.MediatorModuleAttribute
 VeloMediator.MediatorModuleAttribute.MediatorModuleAttribute() -> void
+VeloMediator.MediatorPublishesAttribute
+VeloMediator.MediatorPublishesAttribute.Handler.get -> System.Type!
+VeloMediator.MediatorPublishesAttribute.MediatorPublishesAttribute(System.Type! handler, System.Type! notification) -> void
+VeloMediator.MediatorPublishesAttribute.Notification.get -> System.Type!
 VeloMediator.MediatorServiceCollectionExtensions
 VeloMediator.ModuleBehaviorAttribute
 VeloMediator.ModuleBehaviorAttribute.BehaviorType.get -> System.Type!

@@ -61,6 +61,20 @@ public sealed class GeneratorTests
             .AddBehavior(typeof(Log<,>)).AddBehavior(typeof(Audit<,>)).AddBehavior(typeof(Note<>)).AddBehavior(typeof(NoteAudited<>))); }
         """));
 
+    [Fact]
+    public void A_partial_message_documents_its_handlers() => Snapshot.Match(Compiler.Generate("""
+        namespace Shop;
+        public partial record Get : IQuery<int>;
+        public readonly partial record struct Moved : INotification;
+        public sealed partial class Do : ICommand<int>;
+        public sealed record NotPartial : INotification;
+        internal sealed class GetHandler : IRequestHandler<Get, int> { public ValueTask<int> Handle(Get q, CancellationToken c) => default; }
+        internal sealed class DoHandler : IRequestHandler<Do, int> { public ValueTask<int> Handle(Do q, CancellationToken c) => default; }
+        internal sealed class First : INotificationHandler<Moved>, INotificationHandler<NotPartial>
+        { public ValueTask Handle(Moved n, CancellationToken c) => default; public ValueTask Handle(NotPartial n, CancellationToken c) => default; }
+        internal sealed class Second : INotificationHandler<Moved> { public ValueTask Handle(Moved n, CancellationToken c) => default; }
+        """));
+
     private const string Calls = """
         public sealed record Get : IQuery<string?>;
         public record Open : ICommand<int>;
@@ -110,7 +124,7 @@ public sealed class GeneratorTests
         string[] steps = ["Handlers", "Behaviors"];
         Assert.All(steps, step => Assert.All(result.TrackedSteps[step].SelectMany(static s => s.Outputs), static o => Assert.True(o.Reason is IncrementalStepRunReason.Cached or IncrementalStepRunReason.Unchanged)));
         var outputs = result.TrackedOutputSteps.SelectMany(static s => s.Value).SelectMany(static s => s.Outputs).ToArray();
-        Assert.Equal(3, outputs.Length);
+        Assert.Equal(5, outputs.Length);
         Assert.All(outputs, static o => Assert.Equal(IncrementalStepRunReason.Cached, o.Reason));
     }
 

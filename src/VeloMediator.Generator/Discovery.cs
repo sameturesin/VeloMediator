@@ -64,6 +64,11 @@ internal static class Discovery
         : request.AllInterfaces.Any(static i => Is(i, "IQuery`1")) ? "Query"
         : "Request";
 
+    public static string StrategyOf(ITypeSymbol notification)
+        => notification.GetAttributes().FirstOrDefault(static a => a.AttributeClass is { } c && Is(c, "NotificationStrategyAttribute")) is { ConstructorArguments.Length: 1 } attribute
+            ? attribute.ConstructorArguments[0].Value switch { 1 => "SequentialContinueOnError", 2 => "Parallel", 3 => "Background", _ => "Sequential" }
+            : "Sequential";
+
     public static bool IsQuery(ITypeSymbol message) => message.AllInterfaces.Any(static i => Is(i, "IQuery`1") || Is(i, "IStreamQuery`1"));
 
     /// <summary>A class that can be registered as a handler: not abstract, not generic, and visible to other files of its project.</summary>
@@ -128,7 +133,14 @@ internal static class Discovery
         => node is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "AddMediator" } };
 
     public static bool IsAddMediator(SyntaxNode node, SemanticModel model, CancellationToken cancellationToken)
-        => model.GetSymbolInfo(node, cancellationToken).Symbol is IMethodSymbol { ContainingType: { } type } && Is(type, "MediatorServiceCollectionExtensions");
+        => Called(node, model, cancellationToken) is { ContainingType: { } type } && Is(type, "MediatorServiceCollectionExtensions");
+
+    /// <summary>
+    /// The method that a call means. While the generator runs, a module of the same project does not implement its interface yet, so
+    /// a call around AddModule may still contain an error and only have a candidate.
+    /// </summary>
+    private static IMethodSymbol? Called(SyntaxNode node, SemanticModel model, CancellationToken cancellationToken)
+        => model.GetSymbolInfo(node, cancellationToken) is var info ? (info.Symbol ?? info.CandidateSymbols.FirstOrDefault()) as IMethodSymbol : null;
 
     /// <summary>
     /// The names of all modules in AddModule&lt;T&gt; calls of a project. Only syntax is read, because an editor asks for this on every
@@ -155,7 +167,7 @@ internal static class Discovery
         var argument = call.ArgumentList.Arguments.FirstOrDefault(static a => a.NameColon?.Name.Identifier.ValueText == "behaviorType") ?? call.ArgumentList.Arguments[0];
         behavior = null;
         location = argument.GetLocation();
-        if (model.GetSymbolInfo(call, cancellationToken).Symbol is not IMethodSymbol { ContainingType: { Name: "MediatorBuilder" } builder } || !Is(builder, "MediatorBuilder"))
+        if (Called(call, model, cancellationToken) is not { ContainingType: { Name: "MediatorBuilder" } builder } || !Is(builder, "MediatorBuilder"))
         {
             return false;
         }

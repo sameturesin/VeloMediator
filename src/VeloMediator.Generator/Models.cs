@@ -6,7 +6,11 @@ namespace VeloMediator.Generator;
 /// <param name="Kind">The builder method that registers it: Request, Command, Query, Stream or Notification.</param>
 /// <param name="CanFail">The response implements IFailureResult.</param>
 /// <param name="Strategy">How the handlers of a notification run; otherwise null.</param>
-internal sealed record HandlerModel(string Request, string Response, string Handler, string Kind, string Lifetime, bool CanFail, string? Strategy);
+/// <param name="Declaration">For a message that is declared partial in the same project; otherwise null.</param>
+internal sealed record HandlerModel(string Request, string Response, string Handler, string Kind, string Lifetime, bool CanFail, string? Strategy, MessageDeclaration? Declaration);
+
+/// <param name="Keyword">The words between partial and the name.</param>
+internal sealed record MessageDeclaration(string Namespace, string Keyword, string Name);
 
 /// <param name="Behaviors">The behaviors of [ModuleBehavior].</param>
 internal sealed record ModuleModel(string Namespace, string Name, EquatableArray<BehaviorModel> Behaviors);

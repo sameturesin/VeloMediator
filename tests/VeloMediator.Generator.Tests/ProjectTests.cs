@@ -122,6 +122,32 @@ public sealed class ProjectTests
             Orders(more: "internal sealed record Placed : INotification; internal sealed class PlacedHandler : INotificationHandler<Placed> { public ValueTask Handle(Placed n, CancellationToken c) => default; }")));
 
     [Fact]
+    public void The_message_map_covers_all_modules()
+    {
+        var kernel = Compiler.Project("Kernel", true, [], Kernel);
+        var orders = Compiler.Project("Orders", true, [kernel], Orders(more: """
+            public sealed record Placed(int Id) : INotification;
+            public sealed record Ship(int Id) : ICommand<int>;
+            internal sealed class ShipHandler(IPublisher publisher) : IRequestHandler<Ship, int>
+            { public async ValueTask<int> Handle(Ship q, CancellationToken c) { await publisher.Publish(new Placed(q.Id), c); return 1; } }
+            """));
+        var application = Compiler.Create("Host", [kernel, orders], [
+            Host("m.AddModule<Orders.OrdersModule>().AddModule<HostModule>().AddBehavior(typeof(Outer<,>)).AddBehavior(typeof(Kernel.Audit<,>));"),
+            """
+            [MediatorModule] public sealed partial class HostModule;
+            public sealed class Outer<Q, R> : IPipelineBehavior<Q, R> where Q : IRequest<R> { public ValueTask<R> Handle(Q q, RequestPipeline<Q, R> next, CancellationToken c) => next.Invoke(q, c); }
+            [NotificationStrategy(PublishStrategy.Background)] public sealed record Told : INotification;
+            internal sealed class Tell(IMediator mediator) : INotificationHandler<Orders.Placed> { public ValueTask Handle(Orders.Placed n, CancellationToken c) => mediator.Publish(new Told(), c); }
+            internal sealed class Second : INotificationHandler<Orders.Placed>, INotificationHandler<Told>
+            { public ValueTask Handle(Orders.Placed n, CancellationToken c) => default; public ValueTask Handle(Told n, CancellationToken c) => default; }
+            """]);
+        var text = Compiler.Generate(application, map: true);
+        Snapshot.Match(text[text.IndexOf("/*markdown", StringComparison.Ordinal)..]);
+        using var json = System.Text.Json.JsonDocument.Parse(text[(text.IndexOf("/*json", StringComparison.Ordinal) + 6)..text.IndexOf("json*/", StringComparison.Ordinal)]);
+        Assert.Equal("Host", json.RootElement.GetProperty("application").GetString());
+    }
+
+    [Fact]
     public void The_generated_code_of_an_application_with_modules_compiles()
     {
         var kernel = Compiler.Project("Kernel", true, [], Kernel);

@@ -38,3 +38,17 @@ public sealed class MediatorHandlerAttribute(Type request, Type handler) : Attri
     /// <summary>Its handler.</summary>
     public Type Handler { get; } = handler;
 }
+
+/// <summary>Written by the generator when the message map is on: a notification that a handler publishes. Never read at run time.</summary>
+/// <param name="handler">The handler.</param>
+/// <param name="notification">The notification.</param>
+[EditorBrowsable(EditorBrowsableState.Never)]
+[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
+public sealed class MediatorPublishesAttribute(Type handler, Type notification) : Attribute
+{
+    /// <summary>The handler.</summary>
+    public Type Handler { get; } = handler;
+
+    /// <summary>The notification.</summary>
+    public Type Notification { get; } = notification;
+}

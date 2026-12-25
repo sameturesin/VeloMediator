@@ -1,0 +1,4 @@
+<Project>
+  <!-- The package brings this file along. -->
+  <Import Project="$(MSBuildThisFileDirectory)../../src/VeloMediator/buildTransitive/VeloMediator.targets" />
+</Project>

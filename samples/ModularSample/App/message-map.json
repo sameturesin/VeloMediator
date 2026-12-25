@@ -1,0 +1,47 @@
+{
+  "application": "ModularSample.App",
+  "messages": [
+    {
+      "message": "ModularSample.Billing.SendInvoice",
+      "kind": "command",
+      "response": "ModularSample.Kernel.Result<string>",
+      "handlers": [{ "type": "ModularSample.Billing.SendInvoiceHandler", "assembly": "ModularSample.Billing", "publishes": [] }],
+      "behaviors": ["ModularSample.Kernel.LogBehavior<TRequest, TResponse>", "ModularSample.Kernel.AuditBehavior<TRequest, TValue>"]
+    },
+    {
+      "message": "ModularSample.Orders.CloseDay",
+      "kind": "command",
+      "response": "ModularSample.Kernel.Result<decimal>",
+      "handlers": [{ "type": "ModularSample.Orders.CloseDayHandler", "assembly": "ModularSample.Orders", "publishes": [] }],
+      "behaviors": ["ModularSample.Kernel.LogBehavior<TRequest, TResponse>", "ModularSample.Kernel.AuditBehavior<TRequest, TValue>"]
+    },
+    {
+      "message": "ModularSample.Orders.PlaceOrder",
+      "kind": "command",
+      "response": "ModularSample.Kernel.Result<int>",
+      "handlers": [{ "type": "ModularSample.Orders.PlaceOrderHandler", "assembly": "ModularSample.Orders", "publishes": ["ModularSample.Orders.OrderPlaced"] }],
+      "behaviors": ["ModularSample.Kernel.LogBehavior<TRequest, TResponse>", "ModularSample.Kernel.AuditBehavior<TRequest, TValue>", "ModularSample.Kernel.ValidationBehavior<TRequest, TResponse>"]
+    },
+    {
+      "message": "ModularSample.Catalog.GetPrice",
+      "kind": "query",
+      "response": "ModularSample.Kernel.Result<decimal>",
+      "handlers": [{ "type": "ModularSample.Catalog.GetPriceHandler", "assembly": "ModularSample.Catalog", "publishes": [] }],
+      "behaviors": ["ModularSample.Kernel.LogBehavior<TRequest, TResponse>"]
+    },
+    {
+      "message": "ModularSample.Catalog.ListPrices",
+      "kind": "stream",
+      "response": "ModularSample.Catalog.PricedProduct",
+      "handlers": [{ "type": "ModularSample.Catalog.ListPricesHandler", "assembly": "ModularSample.Catalog", "publishes": [] }],
+      "behaviors": ["ModularSample.Kernel.CountItemsBehavior<TQuery, T>"]
+    },
+    {
+      "message": "ModularSample.Orders.OrderPlaced",
+      "kind": "notification",
+      "strategy": "Sequential",
+      "handlers": [{ "type": "ModularSample.Billing.NoteOpenAmount", "assembly": "ModularSample.Billing", "publishes": [] }],
+      "behaviors": ["ModularSample.Kernel.LogNotificationBehavior<TNotification>"]
+    }
+  ]
+}

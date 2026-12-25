@@ -9,7 +9,8 @@ namespace ModularSample.Orders;
 [ModuleBehavior(typeof(ValidationBehavior<,>))]
 public sealed partial class OrdersModule;
 
-public sealed record PlaceOrder(string Product, int Count) : ICommand<Result<int>>, IValidated, IAudited
+/// <summary>Orders a product. Because the record is partial, its documentation in the editor also names the handler.</summary>
+public sealed partial record PlaceOrder(string Product, int Count) : ICommand<Result<int>>, IValidated, IAudited
 {
     public string? Problem => Count > 0 ? null : "Order at least one.";
 }

@@ -84,6 +84,20 @@ public sealed class MediatorGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(calls, static (c, model) => EmitInterceptors(c, model));
 
         context.RegisterSourceOutput(modules.Select(static (m, _) => m is null ? null : m with { Behaviors = default }).Combine(handlers), static (c, model) => EmitModule(c, model.Left, model.Right));
+        context.RegisterSourceOutput(handlers, static (c, model) => EmitLinks(c, model));
+
+        // Implementation only: an editor does not need the map while somebody types.
+        var map = context.AnalyzerConfigOptionsProvider
+            .Select(static (o, _) => o.GlobalOptions.TryGetValue("build_property.VeloMediatorMessageMap", out var value) && value.Equals("true", System.StringComparison.OrdinalIgnoreCase))
+            .Combine(context.CompilationProvider)
+            .Select(static (x, ct) => x.Left ? MessageMap.Create(x.Right, ct) : null);
+        context.RegisterImplementationSourceOutput(map, static (c, text) =>
+        {
+            if (text is not null)
+            {
+                c.AddSource(MessageMap.FileName, text);
+            }
+        });
         context.RegisterSourceOutput(behaviors, static (c, model) => EmitBehaviors(c, model));
     }
 
@@ -108,7 +122,8 @@ public sealed class MediatorGenerator : IIncrementalGenerator
                     Discovery.RegistrationOf(h),
                     lifetime,
                     h.Kind == MessageKind.Request && h.Response.AllInterfaces.Any(f => Discovery.Is(f, "IFailureResult`1") && SymbolEqualityComparer.Default.Equals(f.TypeArguments[0], h.Response)),
-                    h.Kind == MessageKind.Notification ? StrategyOf(h.Message) : null)),
+                    h.Kind == MessageKind.Notification ? Discovery.StrategyOf(h.Message) : null,
+                    PartialDeclaration(h.Message))),
         ];
     }
 
@@ -147,10 +162,15 @@ public sealed class MediatorGenerator : IIncrementalGenerator
         };
     }
 
-    private static string StrategyOf(ITypeSymbol notification)
-        => notification.GetAttributes().FirstOrDefault(static a => a.AttributeClass is { } c && Discovery.Is(c, "NotificationStrategyAttribute")) is { ConstructorArguments.Length: 1 } attribute
-            ? attribute.ConstructorArguments[0].Value switch { 1 => "SequentialContinueOnError", 2 => "Parallel", 3 => "Background", _ => "Sequential" }
-            : "Sequential";
+    /// <summary>How to continue a partial message of this project, so that its documentation can point to the handler; otherwise null.</summary>
+    private static MessageDeclaration? PartialDeclaration(ITypeSymbol message)
+        => message is INamedTypeSymbol { ContainingType: null, IsGenericType: false } type && type.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is TypeDeclarationSyntax syntax
+            && syntax.Modifiers.Any(SyntaxKind.PartialKeyword)
+            ? new(
+                type.ContainingNamespace.IsGlobalNamespace ? "" : type.ContainingNamespace.ToDisplayString(NamespaceFormat),
+                (type.IsRecord, type.IsValueType) switch { (true, true) => "record struct", (true, false) => "record", (false, true) => "struct", _ => "class" },
+                type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat))
+            : null;
 
     private static BehaviorModel? ReadBehavior(Compilation compilation, INamedTypeSymbol? behavior, CancellationToken cancellationToken)
     {
@@ -335,6 +355,30 @@ var (types, strategy) = h.Strategy is null ? ($"{h.Request}, {h.Response}", "") 
         }
 
         context.AddSource("VeloMediator.Module.g.cs", source.ToString());
+    }
+
+    /// <summary>In an editor, the documentation of a partial message leads to its handlers.</summary>
+    private static void EmitLinks(SourceProductionContext context, EquatableArray<HandlerModel> handlers)
+    {
+        var source = new StringBuilder(Header);
+        var messages = handlers.Items.Where(static h => h.Declaration is not null).GroupBy(static h => h.Declaration!).GroupBy(static g => g.Key.Namespace).OrderBy(static g => g.Key, System.StringComparer.Ordinal).ToArray();
+        if (messages.Length == 0)
+        {
+            return;
+        }
+
+        foreach (var scope in messages)
+        {
+            source.Append(scope.Key.Length > 0 ? $"\nnamespace {scope.Key}\n{{\n" : "\n");
+            foreach (var message in scope)
+            {
+                source.Append($"    /// <remarks>Handled by {string.Join(", ", message.Select(static h => $"<see cref=\"{h.Handler}\"/>").Distinct())}.</remarks>\n    partial {message.Key.Keyword} {message.Key.Name};\n");
+            }
+
+            source.Append(scope.Key.Length > 0 ? "}\n" : "");
+        }
+
+        context.AddSource("VeloMediator.Links.g.cs", source.ToString());
     }
 
     private static void EmitInterceptors(SourceProductionContext context, EquatableArray<InterceptedCall> calls)

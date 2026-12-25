@@ -3,4 +3,29 @@
   <PropertyGroup Condition="'$(VeloMediatorInterceptors)' == 'true'">
     <InterceptorsNamespaces>$(InterceptorsNamespaces);VeloMediator.Generated</InterceptorsNamespaces>
   </PropertyGroup>
+
+  <!--
+    <VeloMediatorMessageMap>true</VeloMediatorMessageMap>, best in Directory.Build.props, writes message-map.md and message-map.json beside
+    each project that calls AddMediator. Off by default.
+  -->
+  <ItemGroup>
+    <CompilerVisibleProperty Include="VeloMediatorMessageMap" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(VeloMediatorMessageMap)' == 'true'">
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <CompilerGeneratedFilesOutputPath Condition="'$(CompilerGeneratedFilesOutputPath)' == ''">$(IntermediateOutputPath)generated</CompilerGeneratedFilesOutputPath>
+    <VeloMediatorMessageMapFolder Condition="'$(VeloMediatorMessageMapFolder)' == ''">$(MSBuildProjectDirectory)</VeloMediatorMessageMapFolder>
+  </PropertyGroup>
+  <Target Name="WriteVeloMediatorMessageMap" AfterTargets="CoreCompile" Condition="'$(VeloMediatorMessageMap)' == 'true' and '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_VeloMediatorMapSource>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(CompilerGeneratedFilesOutputPath)', 'VeloMediator.Generator', 'VeloMediator.Generator.MediatorGenerator', 'VeloMediator.Map.g.cs'))</_VeloMediatorMapSource>
+      <_VeloMediatorMap Condition="Exists('$(_VeloMediatorMapSource)')">$([System.IO.File]::ReadAllText('$(_VeloMediatorMapSource)'))</_VeloMediatorMap>
+    </PropertyGroup>
+    <PropertyGroup Condition="$(_VeloMediatorMap.Contains('/*markdown'))">
+      <_VeloMediatorMapMarkdown>$([System.Text.RegularExpressions.Regex]::Replace($(_VeloMediatorMap), '(?s)^.*/\*markdown\n(.*)\nmarkdown\*/.*$', '$1'))</_VeloMediatorMapMarkdown>
+      <_VeloMediatorMapJson>$([System.Text.RegularExpressions.Regex]::Replace($(_VeloMediatorMap), '(?s)^.*/\*json\n(.*)\njson\*/.*$', '$1'))</_VeloMediatorMapJson>
+    </PropertyGroup>
+    <WriteLinesToFile Condition="'$(_VeloMediatorMapMarkdown)' != ''" File="$(VeloMediatorMessageMapFolder)/message-map.md" Lines="$([MSBuild]::Escape($(_VeloMediatorMapMarkdown)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile Condition="'$(_VeloMediatorMapJson)' != ''" File="$(VeloMediatorMessageMapFolder)/message-map.json" Lines="$([MSBuild]::Escape($(_VeloMediatorMapJson)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
 </Project>
