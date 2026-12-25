@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - run: dotnet build VeloMediator.slnx -c Release
+      - run: dotnet test --solution VeloMediator.slnx -c Release --no-build
+
+  native-aot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - run: dotnet publish samples/CoreSample -c Release -r linux-x64 -o out
+      - run: ./out/CoreSample
+
+  # The packages must work with the oldest supported SDK, whose compiler is older than the one that builds the repository.
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            10.0.100
+            11.0.x
+      - name: Fail on a dependency with a known vulnerability
+        run: |
+          dotnet restore VeloMediator.slnx
+          dotnet list VeloMediator.slnx package --vulnerable --include-transitive | tee vulnerable.txt
+          ! grep -q 'has the following vulnerable packages' vulnerable.txt
+      - run: dotnet pack VeloMediator.slnx -c Release -o "$RUNNER_TEMP/feed"
+      - name: Build and run the sample from the packages with SDK 10.0.100
+        run: ./build/check-package.sh "$RUNNER_TEMP/feed" 10.0.100
