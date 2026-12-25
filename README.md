@@ -384,6 +384,8 @@ dotnet build VeloMediator.slnx
 dotnet test --solution VeloMediator.slnx
 ```
 
+[How well it is tested](docs/quality.md): coverage, mutation score, and what the tests do not notice.
+
 Issues and questions are welcome. Pull requests from outside are not merged until a contributor agreement is in place, see [CONTRIBUTING](CONTRIBUTING.md). Report security problems [privately](SECURITY.md).
 
 ## License

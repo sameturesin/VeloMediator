@@ -2,7 +2,7 @@
 
 Mark items when they are done, so that a new session can continue from here. Rules: `CLAUDE.md`. Decisions: `docs/adr`.
 
-**Now: Stage 3.** The owner approved the plan on 2026-12-25. The next stop for approval is the end of Stage 3.
+**Now: Stage 3 is finished and waits for the owner's approval.** Results: `docs/quality.md`, `docs/benchmarks/stage-3.md`. Before a release, the owner completes `docs/YAYIN-ONCESI.md`.
 
 A stage is done when the build has no warnings, all tests pass, and the documents are current. Every stage ends with a short report: what is done, what was verified with command output, what could not be verified, what is next.
 
