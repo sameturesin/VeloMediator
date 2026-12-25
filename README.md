@@ -13,6 +13,8 @@ A mediator for .NET that finds your handlers at compile time. Commands and queri
 - [Getting started](#getting-started)
 - [Messages and handlers](#messages-and-handlers)
 - [Pipeline behaviors](#pipeline-behaviors)
+- [Several projects](#several-projects)
+- [Failing without exceptions](#failing-without-exceptions)
 - [Lifetimes](#lifetimes)
 - [Build errors instead of run-time surprises](#build-errors-instead-of-run-time-surprises)
 - [Testing your code](#testing-your-code)
@@ -161,6 +163,47 @@ builder.Services.AddMediator(m =>
 - `next` can be invoked more than once, so a behavior can retry.
 - Behaviors and the handler are created when the pipeline reaches them. A behavior that answers early never creates the handler or its dependencies.
 
+## Several projects
+
+Every project with handlers has its own module, and its messages and handlers may be `internal`. The application chooses the modules and the behaviors:
+
+```csharp
+builder.Services.AddMediator(m => m
+    .AddModule<OrdersModule>()
+    .AddModule<BillingModule>()
+    .AddBehavior(typeof(LoggingBehavior<,>)));
+```
+
+A module that is referenced but not added is a build warning. A behavior also runs for the internal messages of a module. Only a behavior with a constraint of its own, such as `where TRequest : IAuditable`, needs one more line, because the application cannot name internal messages. The build fails if you forget it:
+
+```csharp
+[MediatorModule]
+[ModuleBehavior(typeof(AuditBehavior<,>))]
+public sealed partial class OrdersModule;
+```
+
+[samples/ModularSample](samples/ModularSample) shows an application with three modules.
+
+## Failing without exceptions
+
+Keep your own result type and implement one interface on it:
+
+```csharp
+public sealed class Result<T> : IFailureResult<Result<T>>
+{
+    public static Result<T> FromFailure(Failure failure) => new(failure);
+    // ...
+}
+```
+
+A behavior can now answer for any request, without knowing its response type:
+
+```csharp
+return next.Fail(new Failure(FailureKind.Validation, "invalid", "The name is missing."));
+```
+
+If the response type does not implement `IFailureResult`, `Fail` throws a `RequestFailedException` that carries the same failure.
+
 ## Lifetimes
 
 | Part | Default | Change it with |
@@ -183,7 +226,12 @@ A transient behavior may use scoped services, and it is cheaper than a scoped on
 | [VMED006](docs/diagnostics/VMED006.md) | the module class is not a valid partial class |
 | [VMED007](docs/diagnostics/VMED007.md) | a project has several modules |
 | [VMED008](docs/diagnostics/VMED008.md) | `AddBehavior` gets something other than a `typeof(...)` literal |
-| [VMED009](docs/diagnostics/VMED009.md) | a behavior has type parameters that are not supported yet |
+| [VMED009](docs/diagnostics/VMED009.md) | the type arguments of a behavior do not follow from the request and its response |
+| [VMED013](docs/diagnostics/VMED013.md) | something that is not a request is sent |
+| [VMED014](docs/diagnostics/VMED014.md) | a singleton takes a scoped service, such as a `DbContext` |
+| [VMED020](docs/diagnostics/VMED020.md) | a behavior cannot reach an internal message of a module |
+
+There are also warnings, for example when a handler does not pass on its `CancellationToken`, when a query calls `SaveChanges`, or when a referenced module is not added. [All codes](docs/diagnostics/README.md)
 
 Every code links to a page with an example and its fix. The messages are also available in Turkish.
 
@@ -227,10 +275,11 @@ To read the generated code, set `EmitCompilerGeneratedFiles` to `true` in your p
 |---|---|
 | Commands, queries, requests, `Send(object)` | Works |
 | Behaviors, including constraints | Works |
-| Build errors VMED001 to VMED009 | Works |
+| Build errors and warnings VMED001 to VMED020 | Works |
 | Native AOT and trimming | Works |
-| Several projects with internal messages in one application | Next |
-| Failures without exceptions for your own `Result` type | Next |
+| Several projects with internal messages in one application | Works |
+| Failures without exceptions for your own `Result` type | Works |
+| Code fixes for the build errors | Next |
 | Notifications, streams, telemetry, test helpers | Planned for 1.0 |
 | Ready-made logging, validation, authorization, caching, resilience | Planned for 1.1 |
 | EF Core transactions, outbox, inbox, idempotency | Planned for 1.2 |

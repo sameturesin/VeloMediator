@@ -71,7 +71,8 @@ internal static class CallAnalysis
 
         var sent = new HashSet<ITypeSymbol>(state.Sends.Select(static s => s.Request), SymbolEqualityComparer.Default);
         var isLibrary = context.Compilation.Options.OutputKind == OutputKind.DynamicallyLinkedLibrary;
-        foreach (var request in state.Requests.Where(r => !sent.Contains(r) && !(isLibrary && MediatorAnalyzer.IsPublic(r))))
+        var handled = new HashSet<ITypeSymbol>(state.Handlers.Select(static h => h.Request), SymbolEqualityComparer.Default);
+        foreach (var request in state.Requests.Where(r => handled.Contains(r) && !sent.Contains(r) && !(isLibrary && MediatorAnalyzer.IsPublic(r))))
         {
             context.ReportDiagnostic(Diagnostic.Create(Diagnostics.NeverSent, request.Locations[0], request.Name));
         }

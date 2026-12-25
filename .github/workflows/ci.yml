@@ -50,6 +50,8 @@ jobs:
             11.0.x
       - run: dotnet publish samples/CoreSample -c Release -r linux-x64 -o out
       - run: ./out/CoreSample
+      - run: dotnet publish samples/ModularSample/App -c Release -r linux-x64 -o out-modular
+      - run: ./out-modular/ModularSample.App
 
   # The packages must work with the oldest supported SDK, whose compiler is older than the one that builds the repository.
   package:
