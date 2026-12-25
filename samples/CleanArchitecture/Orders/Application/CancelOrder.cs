@@ -21,7 +21,6 @@ internal sealed class CancelOrderHandler(IOrdersDb db) : IRequestHandler<CancelO
             return new Failure(FailureKind.Conflict, "order.cancelled", "The order was cancelled before.");
         }
 
-        await db.SaveChangesAsync(cancellationToken);
         return Unit.Value;
     }
 }

@@ -6,8 +6,8 @@ Written by the build. Behaviors are listed in the order in which they run.
 
 | Message | Response | Handler | Behaviors | Publishes |
 |---|---|---|---|---|
-| `CancelOrder` | `Result<Unit>` | `CancelOrderHandler` | LoggingBehavior<br>AuditBehavior<br>ValidationBehavior<br>CachingBehavior<br>ResilienceBehavior |  |
-| `PlaceOrder` | `Result<int>` | `PlaceOrderHandler` | LoggingBehavior<br>AuditBehavior<br>ValidationBehavior<br>CachingBehavior<br>ResilienceBehavior | `OrderPlaced` |
+| `CancelOrder` | `Result<Unit>` | `CancelOrderHandler` | LoggingBehavior<br>AuditBehavior<br>ValidationBehavior<br>CachingBehavior<br>ResilienceBehavior<br>TransactionBehavior |  |
+| `PlaceOrder` | `Result<int>` | `PlaceOrderHandler` | LoggingBehavior<br>AuditBehavior<br>ValidationBehavior<br>CachingBehavior<br>ResilienceBehavior<br>TransactionBehavior | `OrderPlaced` |
 
 ## Queries
 

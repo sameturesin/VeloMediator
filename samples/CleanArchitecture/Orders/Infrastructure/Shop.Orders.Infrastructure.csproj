@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Application/Shop.Orders.Application.csproj" />
+    <ProjectReference Include="../../../../src/VeloMediator.EntityFrameworkCore/VeloMediator.EntityFrameworkCore.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
   </ItemGroup>
 </Project>

@@ -35,6 +35,7 @@ internal sealed class GetOrderHandler(ShopDbContext db) : IRequestHandler<GetOrd
 | `VeloMediator.Abstractions` | Projects that only contain messages |
 | `VeloMediator.Behaviors` | Logging, validation, authorization, audit, caching, timeouts and retries |
 | `VeloMediator.AspNetCore` | Failures as ProblemDetails responses |
+| `VeloMediator.EntityFrameworkCore` | Transactions, domain events, outbox, idempotent commands |
 | `VeloMediator.Testing` | A fake mediator and a message recorder for tests |
 | `VeloMediator.Templates` | `dotnet new velo-command` and others |
 

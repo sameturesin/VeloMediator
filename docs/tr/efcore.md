@@ -1,0 +1,178 @@
+# EF Core: transaction, outbox, idempotency
+
+```shell
+dotnet add package VeloMediator.EntityFrameworkCore --prerelease
+```
+
+```csharp
+builder.Services.AddDbContext<ShopDb>(o => o.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure()));
+builder.Services.AddMediatorDatabase<ShopDb>();
+builder.Services.AddMediator(m => m
+    .AddModule<ShopModule>()
+    // log, doğrulama, yetki, önbellek, dayanıklılık
+    .AddBehavior(typeof(TransactionBehavior<,>))
+    .AddBehavior(typeof(IdempotencyBehavior<,>)));
+```
+
+Outbox ve idempotency için context'te üç tablo gerekir. Şu satırı ve bir migration ekleyin:
+
+```csharp
+protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddMediatorTables(); // veya AddMediatorTables("messaging")
+```
+
+| Bölüm | Çalıştığı veritabanları |
+|---|---|
+| Transaction ve domain event | EF Core'un bütün ilişkisel sağlayıcıları |
+| Outbox, inbox, idempotency | SQL Server ve PostgreSQL. SQL Server 2022 ve PostgreSQL 17 üzerinde test edildi |
+
+[Denemek için bir program](../../samples/OutboxSample)
+
+## Transaction
+
+Her komut tek bir transaction içinde çalışır. Sorgular çalışmaz.
+
+- **Başarı:** behavior `SaveChangesAsync` çağırır ve commit eder. Handler'ın kaydetmesi gerekmez. İsterse kaydedebilir, örneğin veritabanının verdiği numarayı almak için.
+- **Exception veya `Failure` taşıyan yanıt:** her şey geri alınır, handler'ın önceden kaydettikleri de. Context değişikliklerini unutur; böylece aynı scope'taki sonraki komut onları yanlışlıkla kaydetmez.
+- **Bir handler'ın gönderdiği komut** aynı transaction'a katılır. İçteki komut başarısız olur da dıştaki yine de başarı bildirirse exception oluşur ve hiçbir şey kaydedilmez.
+- **Sizin başlattığınız transaction**'a katılınır ve o açık bırakılır.
+- **İptal**, commit başlayana kadar her şeyi geri alır. Commit'in kendisi iptal edilmez, çünkü gerçekleşip gerçekleşmediğini kimse söyleyemezdi.
+
+### Yeniden deneme
+
+`EnableRetryOnFailure` açıksa, deadlock gibi geçici bir hatadan sonra **handler'ın tamamı** yeni bir transaction ve boş bir change tracker ile tekrar çalışır. Bu yüzden e-posta sunucusu gibi başka sistemlere yapılan çağrıları handler'a koymayın. Outbox bunun içindir.
+
+Bağlantı commit sırasında koparsa değişiklik kaydedilmiş de olabilir, edilmemiş de. Bu durumda komut tekrarlanmaz ve `CommitOutcomeUnknownException` alırsınız. Aynı idempotency anahtarını tekrar gönderen istemci iki durumda da doğru yanıtı alır.
+
+## Domain event
+
+Entity, başından geçenleri toplar. Handler'ların ne zaman çalışacağını event'in tipi söyler:
+
+| Tip | Handler'lar ne zaman çalışır | Bir handler hata verirse |
+|---|---|---|
+| `IDomainEvent` | transaction'ın **içinde**, değişiklikler kaydedilmeden hemen önce | bütün komut geri alınır |
+| `IOutboxMessage` | commit'ten **sonra**, arka planda | başarana veya vazgeçilene kadar tekrarlanır |
+
+```csharp
+public sealed class Order : IHasDomainEvents
+{
+    private readonly List<INotification> _events = [];
+
+    public void Cancel()
+    {
+        IsCancelled = true;
+        _events.Add(new StockReleased(Product, Count));       // IDomainEvent
+        _events.Add(new CancellationMailDue(Id, Customer));   // IOutboxMessage
+    }
+
+    public IReadOnlyCollection<INotification> DomainEvents => _events;
+
+    public void ClearDomainEvents() => _events.Clear();
+}
+```
+
+- Domain event handler'ları aynı `DbContext`'i kullanır ve yeni event oluşturan entity'leri değiştirebilir. Kaydetmeleri gerekmez.
+- Event'ler context kaydederken okunur. `ExecuteUpdate` entity'lere uğramaz, bu yüzden event oluşturmaz.
+- Yeni entity'nin anahtarını veritabanı veriyorsa event, anahtar oluşmadan önce yaratılır. Kendiniz ürettiğiniz bir `Guid` kullanın veya önce kaydedip event'i sonra oluşturun.
+- `AddMediatorTables`, EF Core'a `DomainEvents`'in bir ilişki olmadığını söyler. Tabloları kullanmıyorsanız `modelBuilder.Ignore<INotification>()` yazın.
+
+## Outbox
+
+E-postayı commit'ten sonra gönderirseniz, süreç arada durduğunda e-posta kaybolur. Commit'ten önce gönderirseniz hiç gerçekleşmemiş bir şeyi duyurabilirsiniz. Outbox, mesajı veriyle **aynı commit'te** saklar ve arka plandaki bir worker onu teslim eder.
+
+```csharp
+[MessageName("orders.cancellation-mail-due.v1")]
+public sealed record CancellationMailDue(int OrderId, string Customer) : IOutboxMessage;
+
+internal sealed class SendCancellationMail(IMailer mailer) : INotificationHandler<CancellationMailDue> { /* her zamanki gibi */ }
+```
+
+Mesajı entity içinde oluşturun veya kaydetmeden önce `db.AddToOutbox(new CancellationMailDue(...))` ile doğrudan ekleyin. İkisi komutların dışında da çalışır. `Publish` kullanmayın, outbox'ı atlar ([VMED034](../diagnostics/VMED034.md)).
+
+### En az bir kez
+
+**Mesaj en az bir kez teslim edilir, yani bir handler onu yeniden görebilir.** Paket, önleyebildiğini önler:
+
+- Her handler kendi transaction'ında çalışır. Aynı transaction'da *inbox*, bu handler'ın bu mesajı bitirdiğini not eder. Bu yüzden handler'ın **veritabanında** yaptığı değişiklikler, süreç işin ortasında çökse bile bir kez olur.
+- Birkaç handler'dan biri hata verirse yalnız o tekrarlanır.
+
+Önleyemediği durum: e-posta sunucusu mesajı kabul etti, ama not kaydedilmeden süreç çöktü. İkinci e-posta sorun olacaksa karşı sistemin tanıdığı bir kimlik gönderin.
+
+Mesajlar arasında garanti edilen bir sıra yoktur.
+
+### Birden çok sunucu, hata, çökme
+
+- Worker istediğiniz kadar sunucuda çalışabilir. Satırlar `FOR UPDATE SKIP LOCKED` veya `UPDLOCK, READPAST, ROWLOCK` ile kilitlenir; sunucular birbirini beklemeden işi paylaşır.
+- Worker mesajı sınırlı bir süre için *kiralar*, varsayılan 5 dakikadır. Sunucu ölürse süre dolunca başka biri devralır. Handler'lar kiralama bitmeden kısa süre önce iptal edilir; bu yüzden cancellation token'a uymalı ve bu süreden kısa sürmelidir.
+- Hatadan sonra bekleme 5 saniyeden başlar, en çok 1 saate çıkar. 10 denemeden sonra mesajdan vazgeçilir: `GivenUpAt` dolu olarak tabloda kalır, bir hata loglanır. Nedeni giderdikten sonra `db.RetryOutboxMessageAsync(id)` onu yeniden teslim eder.
+- Kapanışta, host beklediği sürece çalışan handler'lar işini bitirebilir. Sonra iptal edilirler ve mesajları hemen sıradaki sunucuya geçer.
+- Trace, komuttan handler'a kadar sürer.
+
+```csharp
+builder.Services.AddMediatorDatabase<ShopDb>(o =>
+{
+    o.Parallelism = 8;                          // bu süreçte aynı anda işlenen mesaj; varsayılan 4
+    o.PollingInterval = TimeSpan.FromSeconds(5); // yalnız başka sunucuların mesajları ve yeniden denemeler için; varsayılan 2 sn
+    o.Lease = TimeSpan.FromMinutes(10);
+    o.MaxAttempts = 20;
+    o.KeepDelivered = TimeSpan.FromDays(1);     // varsayılan 7 gün
+    o.RunWorker = false;                        // yalnız yazan programlarda
+});
+```
+
+Aynı süreçten gelen mesaj commit'ten hemen sonra teslim edilir, worker sıradaki kontrolü beklemez. Bu sinyal yalnız behavior commit ettiğinde veya `SaveChanges` transaction olmadan çalıştığında gönderilir. Kendi commit'inizden sonra mesajı sıradaki kontrol bulur.
+
+`GivenUpAt` dolu satırları **izleyin**, örneğin bir health check ile:
+
+```csharp
+var lost = await db.Set<OutboxEntry>().CountAsync(e => e.GivenUpAt != null, cancellationToken);
+```
+
+### Ad ve sürüm
+
+Tabloda sınıfın adı değil, `[MessageName]` içindeki ad durur. Sınıfın adını ve yerini değiştirebilirsiniz. Tablodan yalnız bu uygulamada handler'ı olan tipler oluşturulabilir; değiştirilmiş bir satır başka bir tip yükletemez.
+
+Eski mesajlar onlarsız da anlamlıysa yeni özellik ekleyebilirsiniz. Başka her değişiklikte sonraki sürümle (`...v2`) yeni bir sınıf ekleyin ve eski mesajlar bitene kadar eskisini tutun. Kademeli güncelleme sırasında eski bir sunucu yeni bir adla karşılaşabilir. Daha sonra yeniden dener, böylece mesajı yeni bir sunucu alır.
+
+Mesajlar temizlenene kadar okunabilir JSON olarak saklanır. Kişisel veri yerine kimlik numarası saklayın. Loglarda yalnız ad, kimlik ve exception bulunur. **Exception, handler'ınızın fırlattığı biçimde loglanır**; metnine içerik koymayın.
+
+## Idempotency
+
+Kullanıcı düğmeye iki kez basar veya yanıt kaybolduğu için istemci isteği tekrarlar. İstemciden gelen bir anahtarla komut bir kez çalışır, her tekrar saklanan yanıtı alır:
+
+```csharp
+public sealed record PlaceOrder(string IdempotencyKey, string Product) : ICommand<Result<int>>, IIdempotent;
+
+app.MapPost("/orders", (OrderBody body, [FromHeader(Name = "Idempotency-Key")] string key, ISender sender, CancellationToken ct)
+    => sender.Send(new PlaceOrder(key, body.Product), ct));
+```
+
+| Durum | Yanıt |
+|---|---|
+| Kullanıcı, komut, anahtar ve içerik aynı | Saklanan yanıt. Handler çalışmaz |
+| Anahtar aynı, içerik farklı | `Conflict` türünde `Failure`, kodu `idempotency.key-reused` |
+| İkisi aynı anda | İkincisi birinciyi bekler, sonra onun yanıtını alır |
+| Birincisi başarısız oldu | Hiçbir şey saklanmadı. Komut aynı anahtarla yeniden gönderilebilir |
+| Anahtar yok veya 200 karakterden uzun | `Validation` türünde `Failure`, kodu `idempotency.key-invalid` |
+
+- Anahtar, komutun transaction'ında saklanır. Yalnız birinin var olduğu bir an yoktur.
+- Anahtarlar kullanıcıya aittir; bu yüzden bir [`IRequestUser`](hazir-behaviorlar.md) kaydedin. **Oturum açmamış bütün kullanıcılar aynı anahtar alanını paylaşır**; orada tahmin edilmesi zor anahtarlar kullanın, örneğin rastgele bir `Guid`.
+- Yanıt 1 gün boyunca JSON olarak saklanır (`KeepResponses`). Sonra aynı anahtar komutu yeniden çalıştırır. JSON'dan geri okunamayan bir tip, ilk tekrarda değil ilk çağrıda exception verir. Kendi `Result` tipiniz büyük olasılıkla JSON'un kullanabileceği bir constructor veya `JsonConverter` ister; ayarlar `o.Json` ile verilir.
+- Yanıt tipi `Failure` desteklemiyorsa yukarıdaki başarısızlıklar exception olur.
+
+## Birden çok context
+
+Hangi projenin hangi context'i kullandığını söyleyin:
+
+```csharp
+builder.Services.AddMediatorDatabase<OrdersDb>(o => o.ForProjectOf<OrdersModule>());
+builder.Services.AddMediatorDatabase<BillingDb>(o => o.ForProjectOf<BillingModule>());
+```
+
+Komut, kendi projesinin context'ini kullanır. Outbox handler'ı, handler'ın bulunduğu projenin context'ini kullanır ve inbox kaydı orada saklanır. Böylece mesaj bir veritabanından diğerine geçebilir ve handler'ın işi yine bir kez olur. İki veritabanını kapsayan tek transaction mümkün değildir.
+
+## Sınırlar
+
+- EF Core'un kendisi native AOT'yi tam desteklemez, bu yüzden bu paket de desteklediğini söylemez.
+- Bu, farklı uygulamalar arasında bir mesaj kuyruğu değildir. Kuyruğa ulaşmak için bir outbox handler'ı içinden ona yayımlayın.
+
+Sonraki: [ASP.NET Core'da hatalar](aspnetcore.md)

@@ -34,7 +34,7 @@ public sealed record PricesChanged : INotification;
 
 ## Arka plan "kaybolabilir" demektir
 
-`Background`, bekleyen bildirimleri bellekte tutar. **Süreç çökerse kaybolurlar.** Arada bir eksik kalması sorun olmayan işlerde kullanın, örneğin önbellek ısıtma. Sipariş onayı böyle bir iş değildir.
+`Background`, bekleyen bildirimleri bellekte tutar. **Süreç çökerse kaybolurlar.** Arada bir eksik kalması sorun olmayan işlerde kullanın, örneğin önbellek ısıtma. Sipariş onayı böyle bir iş değildir; onun için [outbox](efcore.md#outbox) kullanın.
 
 - Kuyruk 1000 bildirim alır. Doluysa `Publish` bekler. Arka plandan yayımlayan handler kendini beklemez; işi doğrudan yapar.
 - Bildirimler tek tek işlenir.

@@ -2,7 +2,7 @@
 
 Mark items when they are done, so that a new session can continue from here. Rules: `CLAUDE.md`. Decisions: `docs/adr`.
 
-**Now: Stage 4.** The owner approved Stage 3 on 2026-12-25. Its results: `docs/quality.md`, `docs/benchmarks/stage-3.md`. Before a release, the owner completes `docs/YAYIN-ONCESI.md`.
+**Now: Stage 5.** The owner approved Stage 4 on 2026-12-25. Results: `docs/quality.md`, `docs/benchmarks/stage-3.md`. Before a release, the owner completes `docs/YAYIN-ONCESI.md`.
 
 A stage is done when the build has no warnings, all tests pass, and the documents are current. Every stage ends with a short report: what is done, what was verified with command output, what could not be verified, what is next.
 
@@ -51,12 +51,15 @@ Accepted when: core line coverage is at least 90 %, the mutation score is measur
 - [x] Logging, validation, authorization, caching, resilience (ADR 0013, 0014)
 - [x] Audit behavior: which command, who, when and with what outcome; never the content
 - [x] `VeloMediator.AspNetCore`: a `Failure` as a ProblemDetails response (ADR 0015)
-- [ ] Owner approval
+- [x] Owner approval (2026-12-25)
 
 Accepted when: a missing cache scope is a compile error; commands are not retried unless asked; message content never reaches logs. **Stop for approval.**
 
 ## Stage 5: v1.2, EF Core
-- [ ] Transaction, domain events, outbox, inbox, idempotency, stable message names
+- [x] Transaction, domain events (ADR 0016), outbox, inbox, stable message names (ADR 0017), idempotency (ADR 0018)
+- [x] Diagnostics VMED032 to VMED035
+- [x] Guide in English and Turkish, sample, the package tried from a local feed
+- [ ] Owner approval
 
 Accepted when: tests on real SQL Server and PostgreSQL cover a crash before and after commit, two outbox workers, simultaneous use of one idempotency key, and retry with `EnableRetryOnFailure`. **Stop for approval.**
 

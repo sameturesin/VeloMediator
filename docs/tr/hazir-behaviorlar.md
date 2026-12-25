@@ -170,4 +170,4 @@ public sealed class MyAuthorizationBehavior<TRequest, TResponse> : IPipelineBeha
     where TRequest : IRequest<TResponse> { /* ... */ }
 ```
 
-Sonraki: [ASP.NET Core'da hatalar](aspnetcore.md)
+Sonraki: [EF Core: transaction, outbox, idempotency](efcore.md)

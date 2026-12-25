@@ -29,7 +29,7 @@ internal sealed class PlaceOrderHandler(IOrdersDb db, IProductPrices prices, IPu
 
         var order = Order.Place(request.Product, request.Count, price);
         db.Orders.Add(order);
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken); // needed here only because the database chooses the number of the order
         await publisher.Publish(new OrderPlaced(order.Id, order.Product, order.Count), cancellationToken);
         return order.Id;
     }

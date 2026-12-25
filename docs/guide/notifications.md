@@ -34,7 +34,7 @@ public sealed record PricesChanged : INotification;
 
 ## Background means: may be lost
 
-`Background` keeps the waiting notifications in memory. **If the process crashes, they are gone.** Use it for work that may be missing now and then, such as warming a cache. An order confirmation is not such work.
+`Background` keeps the waiting notifications in memory. **If the process crashes, they are gone.** Use it for work that may be missing now and then, such as warming a cache. An order confirmation is not such work; use the [outbox](efcore.md#outbox).
 
 - The queue holds 1000 notifications. When it is full, `Publish` waits. A handler that publishes from the background never waits for itself: it does the work directly.
 - One notification is handled at a time.

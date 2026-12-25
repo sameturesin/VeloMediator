@@ -7,7 +7,7 @@ A small shop as a web API with controllers, EF Core and SQLite.
 | `Api` | Controllers, and what the ready-made behaviors need to know about HTTP |
 | `Orders/Domain` | The order and its rules. No reference to anything |
 | `Orders/Application` | Messages and handlers, with an interface for the database |
-| `Orders/Infrastructure` | EF Core |
+| `Orders/Infrastructure` | EF Core. Each command runs in one transaction |
 | `Orders/Contracts` | The notification that other modules may listen to |
 | `Catalog` | A module that is too small for layers |
 | `Kernel` | `Result` and the message interfaces of this shop |

@@ -6,14 +6,14 @@
       "kind": "command",
       "response": "Shop.Kernel.Result<VeloMediator.Unit>",
       "handlers": [{ "type": "Shop.Orders.Application.CancelOrderHandler", "assembly": "Shop.Orders.Application", "publishes": [] }],
-      "behaviors": ["VeloMediator.Behaviors.LoggingBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.AuditBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.ValidationBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.ResilienceBehavior<TRequest, TResponse>"]
+      "behaviors": ["VeloMediator.Behaviors.LoggingBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.AuditBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.ValidationBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.ResilienceBehavior<TRequest, TResponse>", "VeloMediator.EntityFrameworkCore.TransactionBehavior<TRequest, TResponse>"]
     },
     {
       "message": "Shop.Orders.Application.PlaceOrder",
       "kind": "command",
       "response": "Shop.Kernel.Result<int>",
       "handlers": [{ "type": "Shop.Orders.Application.PlaceOrderHandler", "assembly": "Shop.Orders.Application", "publishes": ["Shop.Orders.Contracts.OrderPlaced"] }],
-      "behaviors": ["VeloMediator.Behaviors.LoggingBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.AuditBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.ValidationBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.ResilienceBehavior<TRequest, TResponse>"]
+      "behaviors": ["VeloMediator.Behaviors.LoggingBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.AuditBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.ValidationBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>", "VeloMediator.Behaviors.ResilienceBehavior<TRequest, TResponse>", "VeloMediator.EntityFrameworkCore.TransactionBehavior<TRequest, TResponse>"]
     },
     {
       "message": "Shop.Catalog.GetProduct",

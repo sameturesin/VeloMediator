@@ -127,7 +127,7 @@ dotnet new install VeloMediator.Templates
 dotnet new velo-query -n GetOrder --response "Order?"
 ```
 
-[Step by step, with a program to copy](docs/guide/getting-started.md) · Samples: [a small console program](samples/CoreSample), [three modules](samples/ModularSample), [a web API with EF Core in Clean Architecture](samples/CleanArchitecture)
+[Step by step, with a program to copy](docs/guide/getting-started.md) · Samples: [a small console program](samples/CoreSample), [three modules](samples/ModularSample), [a web API with EF Core in Clean Architecture](samples/CleanArchitecture), [an outbox with PostgreSQL](samples/OutboxSample)
 
 ## Messages and handlers
 
@@ -213,6 +213,27 @@ builder.Services.AddMediator(m => m
 The dangerous mistakes do not compile: a permission that no behavior checks, a cached query that does not say whose data it holds, and a cache in front of the permission check. The content of messages never reaches the log. [More](docs/guide/ready-made-behaviors.md)
 
 `VeloMediator.AspNetCore` turns a failure into a ProblemDetails response, for minimal APIs and controllers. [More](docs/guide/aspnetcore.md)
+
+### EF Core: transactions, outbox, idempotency
+
+`VeloMediator.EntityFrameworkCore` runs each command in one transaction. The type of an event says when its handlers run, and a stored message is written in the same commit as your data:
+
+```csharp
+builder.Services.AddMediatorDatabase<ShopDb>();
+builder.Services.AddMediator(m => m
+    .AddModule<ShopModule>()
+    .AddBehavior(typeof(TransactionBehavior<,>))     // commit on success, take back on failure
+    .AddBehavior(typeof(IdempotencyBehavior<,>)));   // the second click gets the first answer
+
+public sealed record PlaceOrder(string IdempotencyKey, string Product) : ICommand<Result<int>>, IIdempotent;
+
+public sealed record OrderPlaced(string Product) : IDomainEvent;       // handled inside the transaction
+
+[MessageName("orders.receipt-due.v1")]
+public sealed record ReceiptDue(Guid OrderId) : IOutboxMessage;        // stored, then delivered after the commit
+```
+
+Messages are delivered **at least once**. Several servers share the work, failed handlers are repeated with growing pauses, and the changes that a handler makes in the database happen once. Tested on real SQL Server and PostgreSQL, with processes that are killed in the middle of the work. [More](docs/guide/efcore.md)
 
 ## Notifications
 
@@ -321,6 +342,9 @@ A transient behavior may use scoped services, and it is cheaper than a scoped on
 | [VMED025](docs/diagnostics/VMED025.md) | a message requires a permission, but nothing checks it |
 | [VMED027](docs/diagnostics/VMED027.md) | something that is not a query, or has no key, is marked as cached |
 | [VMED029](docs/diagnostics/VMED029.md) | the cache would answer before the permission is checked |
+| [VMED032](docs/diagnostics/VMED032.md) | a domain event would leave its transaction |
+| [VMED033](docs/diagnostics/VMED033.md) | a stored message has no permanent name |
+| [VMED035](docs/diagnostics/VMED035.md) | a command has an idempotency key, but nothing looks at it |
 
 There are also warnings, for example when a handler does not pass on its `CancellationToken`, when a query calls `SaveChanges`, or when a referenced module is not added. [All codes](docs/diagnostics/README.md)
 
@@ -392,7 +416,7 @@ To read the generated code, set `EmitCompilerGeneratedFiles` to `true` in your p
 | Commands, queries, requests, `Send(object)` | Works |
 | Behaviors, including constraints | Works |
 | Notifications with four strategies, streams, behaviors for both | Works |
-| Build errors and warnings VMED001 to VMED031 | Works |
+| Build errors and warnings VMED001 to VMED035 | Works |
 | Native AOT and trimming | Works |
 | Several projects with internal messages in one application | Works |
 | Failures without exceptions for your own `Result` type | Works |
@@ -402,8 +426,8 @@ To read the generated code, set `EmitCompilerGeneratedFiles` to `true` in your p
 | Test helpers and `dotnet new` templates | Works |
 | Ready-made logging, validation, authorization, audit, caching, timeouts and retries | Works |
 | ProblemDetails for ASP.NET Core | Works |
+| EF Core transactions and domain events; outbox, inbox and idempotency on SQL Server and PostgreSQL | Works |
 | A tool that rewrites MediatR handlers and behaviors | Planned right after 1.0 |
-| EF Core transactions, outbox, inbox, idempotency | Planned for 1.2 |
 
 Details are in the [plan](docs/PLAN.md) and the [overview of the public API](docs/api/PUBLIC-API.md).
 
@@ -415,6 +439,8 @@ You need the .NET 11 SDK and the .NET 10 runtime.
 dotnet build VeloMediator.slnx
 dotnet test --solution VeloMediator.slnx
 ```
+
+The EF Core tests start SQL Server and PostgreSQL in Docker, and they fail without it. `VeloMediator.WithoutDatabaseTests.slnf` leaves them out.
 
 [How well it is tested](docs/quality.md): coverage, mutation score, and what the tests do not notice.
 

@@ -14,14 +14,7 @@ Status: accepted. Checked on 2026-12-25 against nuget.org.
 
 Added in Stage 4, only for `VeloMediator.Behaviors`: FluentValidation 12.2.0 (Apache-2.0), Microsoft.Extensions.Caching.Abstractions 10.0.0 (MIT; it contains the abstract `HybridCache`, so the implementation is the choice of the application) and Microsoft.Extensions.Resilience 10.0.0 (MIT; brings Polly, BSD-3-Clause). `VeloMediator.AspNetCore` uses only the shared framework.
 
-## Runtime dependencies planned
-
-| Package | Version checked | License | Used by |
-|---|---|---|---|
-| Microsoft.Extensions.*.Abstractions | 11.0.1 | MIT | VeloMediator |
-| Microsoft.EntityFrameworkCore | 11.0.1 | MIT | EntityFrameworkCore |
-
-The license of the exact version that is finally referenced is checked again when it is added.
+Added in Stage 5, only for `VeloMediator.EntityFrameworkCore`: Microsoft.EntityFrameworkCore.Relational 10.0.0 (MIT). The provider is the choice of the application. Tests and samples also use Microsoft.EntityFrameworkCore.SqlServer 10.0.16 and 11.0.1 (MIT), Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4 and 11.0.0 (PostgreSQL license), and Testcontainers.MsSql and Testcontainers.PostgreSql 4.17.0 (MIT).
 
 ## Test and build tools
 

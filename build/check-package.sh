@@ -75,6 +75,16 @@ sed 's#Microsoft.NET.Sdk"#Microsoft.NET.Sdk.Web"#; /OutputType/s#<OutputType>Exe
   [ "$answers" = "200 200 1 301" ] && [ "$codes" = "400 401" ] && echo "The ready-made behaviors work" || { echo "Got: $answers / $codes"; exit 1; }
 )
 rm -r ready
+# Transactions, the outbox and idempotency. This needs a PostgreSQL server, given in VELOMEDIATOR_TEST_POSTGRESQL.
+mkdir outbox && cp nuget.config global.json "$root"/samples/OutboxSample/*.cs outbox
+sed 's#Include="VeloMediator.Testing"#Include="VeloMediator.EntityFrameworkCore"#; s#Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0"#Include="Microsoft.Extensions.Hosting" Version="10.0.0"#; /Extensions.Hosting/a <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />' PackageCheck.csproj >outbox/Outbox.csproj
+(
+  cd outbox && dotnet build
+  if [ -z "${VELOMEDIATOR_TEST_POSTGRESQL:-}" ]; then echo "NOT CHECKED: the outbox sample was only compiled, because there is no PostgreSQL"; exit 0; fi
+  output=$(dotnet bin/Debug/net10.0/Outbox.dll "$VELOMEDIATOR_TEST_POSTGRESQL;Database=outbox_sample")
+  grep -q "In the database: 1 payment, 1 line of history, 1 message" <<<"$output" && echo "The outbox sample works" || { echo "$output"; exit 1; }
+)
+rm -r outbox
 # The analyzer must be in the package too.
 echo 'public sealed record Lost : VeloMediator.IQuery<int>;' >Lost.cs
 if output=$(dotnet build 2>&1); then echo "VMED001 was not reported"; exit 1; fi

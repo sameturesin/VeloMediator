@@ -1,0 +1,178 @@
+# EF Core: transactions, outbox, idempotency
+
+```shell
+dotnet add package VeloMediator.EntityFrameworkCore --prerelease
+```
+
+```csharp
+builder.Services.AddDbContext<ShopDb>(o => o.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure()));
+builder.Services.AddMediatorDatabase<ShopDb>();
+builder.Services.AddMediator(m => m
+    .AddModule<ShopModule>()
+    // logging, validation, authorization, caching, resilience
+    .AddBehavior(typeof(TransactionBehavior<,>))
+    .AddBehavior(typeof(IdempotencyBehavior<,>)));
+```
+
+For the outbox and idempotency, the context needs three tables. Add this line and a migration:
+
+```csharp
+protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddMediatorTables(); // or AddMediatorTables("messaging")
+```
+
+| Part | Works with |
+|---|---|
+| Transactions and domain events | every relational provider of EF Core |
+| Outbox, inbox, idempotency | SQL Server and PostgreSQL. Tested on SQL Server 2022 and PostgreSQL 17 |
+
+[A program to try](../../samples/OutboxSample)
+
+## Transactions
+
+Every command runs in one transaction. Queries do not.
+
+- **Success:** the behavior calls `SaveChangesAsync` and commits. The handler does not have to save. It may, for example to get a number that the database chooses.
+- **Exception, or a response with a `Failure`:** everything is taken back, also what the handler had already saved. The context forgets its changes, so the next command in the same scope does not save them by accident.
+- **A command that is sent by a handler** joins the transaction. If it fails and the outer command reports success anyway, there is an exception and nothing is saved.
+- **A transaction that you began yourself** is joined and left open.
+- **Cancellation** takes everything back until the commit starts. The commit itself is not canceled, because nobody could say whether it happened.
+
+### Retries
+
+With `EnableRetryOnFailure`, the **whole handler** runs again after a transient error such as a deadlock, with a new transaction and an empty change tracker. So keep calls to other systems, such as a mail server, out of the handler. That is what the outbox is for.
+
+If the connection is lost during the commit, the change may have been saved or not. The command is then not repeated, and you get a `CommitOutcomeUnknownException`. A client that sends the same idempotency key again gets the right answer in both cases.
+
+## Domain events
+
+An entity collects what has happened to it. The type of the event says when its handlers run:
+
+| Type | Handlers run | When a handler fails |
+|---|---|---|
+| `IDomainEvent` | **inside** the transaction, right before the changes are saved | the whole command is taken back |
+| `IOutboxMessage` | **after** the commit, in the background | it is repeated until it succeeds or is given up |
+
+```csharp
+public sealed class Order : IHasDomainEvents
+{
+    private readonly List<INotification> _events = [];
+
+    public void Cancel()
+    {
+        IsCancelled = true;
+        _events.Add(new StockReleased(Product, Count));       // IDomainEvent
+        _events.Add(new CancellationMailDue(Id, Customer));   // IOutboxMessage
+    }
+
+    public IReadOnlyCollection<INotification> DomainEvents => _events;
+
+    public void ClearDomainEvents() => _events.Clear();
+}
+```
+
+- Handlers of domain events use the same `DbContext`, and may change entities that raise further events. They do not have to save.
+- Events are read when the context saves. An `ExecuteUpdate` goes past the entities, so it raises nothing.
+- If the database chooses the key of a new entity, the event is created before the key exists. Use a `Guid` that you create yourself, or save first and raise the event after that.
+- `AddMediatorTables` tells EF Core that `DomainEvents` is not a relationship. Without the tables, write `modelBuilder.Ignore<INotification>()`.
+
+## Outbox
+
+Sending a mail after the commit loses it when the process stops in between. Sending it before the commit may announce something that never happened. The outbox stores the message **in the same commit** as the data, and a background worker delivers it.
+
+```csharp
+[MessageName("orders.cancellation-mail-due.v1")]
+public sealed record CancellationMailDue(int OrderId, string Customer) : IOutboxMessage;
+
+internal sealed class SendCancellationMail(IMailer mailer) : INotificationHandler<CancellationMailDue> { /* as always */ }
+```
+
+Raise it in an entity, or store it directly with `db.AddToOutbox(new CancellationMailDue(...))` before you save. Both also work outside of commands. Do not use `Publish`, which would skip the outbox ([VMED034](../diagnostics/VMED034.md)).
+
+### At least once
+
+**A message is delivered at least once, so a handler may see it again.** The package prevents what it can:
+
+- Each handler runs in a transaction of its own. In the same transaction the *inbox* notes that this handler has finished this message. So changes that a handler makes **in the database** happen once, also when the process crashes in the middle.
+- When one of several handlers fails, only that one is repeated.
+
+What it cannot prevent: the mail server accepted the mail, and then the process crashed before the note was saved. If a second mail would be a problem, pass an identifier that the other system recognizes.
+
+There is no guaranteed order between messages.
+
+### Several servers, errors, crashes
+
+- Any number of servers may run the worker. They lock rows with `FOR UPDATE SKIP LOCKED` or `UPDLOCK, READPAST, ROWLOCK`, so they share the work without waiting for each other.
+- A worker *leases* a message for a limited time, 5 minutes by default. If the server dies, another one takes over when that time has passed. Handlers are canceled shortly before the end of the lease, so they must respect their cancellation token and be faster than that.
+- After an error, the pause grows from 5 seconds to at most 1 hour. After 10 attempts the message is given up: it stays in the table with `GivenUpAt`, an error is logged, and `db.RetryOutboxMessageAsync(id)` delivers it again after you have fixed the reason.
+- On shutdown, running handlers may finish as long as the host waits. After that they are canceled, and their messages go to the next server at once.
+- Traces continue from the command to the handler.
+
+```csharp
+builder.Services.AddMediatorDatabase<ShopDb>(o =>
+{
+    o.Parallelism = 8;                          // messages at the same time in this process; default 4
+    o.PollingInterval = TimeSpan.FromSeconds(5); // only for messages of other servers and for retries; default 2 s
+    o.Lease = TimeSpan.FromMinutes(10);
+    o.MaxAttempts = 20;
+    o.KeepDelivered = TimeSpan.FromDays(1);     // default 7 days
+    o.RunWorker = false;                        // in programs that only write
+});
+```
+
+A message from the same process is delivered right after its commit; the worker does not wait for the next poll. That signal is only sent when the behavior commits, or when `SaveChanges` runs without a transaction. After a commit of your own, the next poll finds the message.
+
+**Watch** for rows with `GivenUpAt`, for example with a health check:
+
+```csharp
+var lost = await db.Set<OutboxEntry>().CountAsync(e => e.GivenUpAt != null, cancellationToken);
+```
+
+### Names and versions
+
+The table holds the name from `[MessageName]`, never the name of a class. You can rename and move the class. Only types with a handler in this application can be created from the table, so a changed row cannot load any other type.
+
+Properties may be added if old messages without them still make sense. For any other change, add a class with the next version (`...v2`) and keep the old one until the old messages are gone. During a rolling update an old server may meet a new name. It tries again later, so a new server gets the message.
+
+Messages are stored as readable JSON until they are cleaned up. Store identifiers rather than personal data. Logs only contain the name, the identifier and the exception. **The exception is logged as your handler threw it**, so do not put content into its text.
+
+## Idempotency
+
+A user presses the button twice, or a client repeats a request because the answer was lost. With a key from the client, the command runs once, and each repetition gets the stored answer:
+
+```csharp
+public sealed record PlaceOrder(string IdempotencyKey, string Product) : ICommand<Result<int>>, IIdempotent;
+
+app.MapPost("/orders", (OrderBody body, [FromHeader(Name = "Idempotency-Key")] string key, ISender sender, CancellationToken ct)
+    => sender.Send(new PlaceOrder(key, body.Product), ct));
+```
+
+| Situation | Answer |
+|---|---|
+| Same user, command, key and content | The stored response. The handler does not run |
+| Same key, other content | `Failure` of kind `Conflict`, code `idempotency.key-reused` |
+| Two at the same time | The second one waits for the first, then gets its response |
+| The first one failed | Nothing was stored. The command may be sent again with the same key |
+| No key, or more than 200 characters | `Failure` of kind `Validation`, code `idempotency.key-invalid` |
+
+- The key is stored in the transaction of the command. There is no moment at which only one of the two exists.
+- Keys belong to a user, so register an [`IRequestUser`](ready-made-behaviors.md). **All users without a sign-in share their keys**; make the keys hard to guess there, for example a random `Guid`.
+- The response is stored as JSON for 1 day (`KeepResponses`). After that, the same key runs the command again. A type that JSON cannot read back is an exception on the first call, not on the first repetition. Your own `Result` type probably needs a constructor that JSON can use, or a `JsonConverter`; `o.Json` takes the settings.
+- Without `Failure` support in the response type, the failures above are exceptions.
+
+## Several contexts
+
+Say which project uses which context:
+
+```csharp
+builder.Services.AddMediatorDatabase<OrdersDb>(o => o.ForProjectOf<OrdersModule>());
+builder.Services.AddMediatorDatabase<BillingDb>(o => o.ForProjectOf<BillingModule>());
+```
+
+A command uses the context of its project. An outbox handler uses the context of the project that contains the handler, and its inbox entry is stored there. So a message can go from one database to another, and the work of the handler still happens once. A single transaction over two databases is not possible.
+
+## Limits
+
+- EF Core itself does not fully support native AOT, so this package does not claim to.
+- This is not a message queue between different applications. To reach one, publish to it in an outbox handler.
+
+Next: [failures in ASP.NET Core](aspnetcore.md)

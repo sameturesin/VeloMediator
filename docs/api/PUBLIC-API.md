@@ -130,6 +130,22 @@ result.ToActionResult(r => Ok(r.Value));                       // also failure.T
 failure.ToProblemDetails(422);
 ```
 
+## VeloMediator.EntityFrameworkCore
+
+```csharp
+services.AddMediatorDatabase<ShopDb>(o => o.MaxAttempts = 20); // in addition to AddDbContext
+modelBuilder.AddMediatorTables();                              // outbox, inbox, idempotent commands
+m.AddBehavior(typeof(TransactionBehavior<,>)).AddBehavior(typeof(IdempotencyBehavior<,>));
+db.AddToOutbox(message);
+await db.RetryOutboxMessageAsync(id, cancellationToken);
+
+// In VeloMediator.Abstractions, so that a domain project needs nothing else:
+public interface IDomainEvent : INotification;                 // handled inside the transaction
+public interface IOutboxMessage : INotification;               // stored, then handled after the commit; needs [MessageName]
+public interface IHasDomainEvents { IReadOnlyCollection<INotification> DomainEvents { get; } void ClearDomainEvents(); }
+public interface IIdempotent { string IdempotencyKey { get; } }
+```
+
 ## Differences that a MediatR user will notice
 
 | MediatR | VeloMediator |

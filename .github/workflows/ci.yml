@@ -62,6 +62,13 @@ jobs:
   package:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres: # for the outbox sample in check-package.sh
+        image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+        env:
+          POSTGRES_PASSWORD: only-for-this-run
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,3 +86,5 @@ jobs:
       - run: dotnet pack VeloMediator.slnx -c Release -p:GenerateSBOM=true -o "$RUNNER_TEMP/feed"
       - name: Build and run the sample from the packages with SDK 10.0.100
         run: ./build/check-package.sh "$RUNNER_TEMP/feed" 10.0.100
+        env:
+          VELOMEDIATOR_TEST_POSTGRESQL: Host=localhost;Username=postgres;Password=only-for-this-run

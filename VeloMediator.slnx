@@ -35,5 +35,6 @@
     <Project Path="samples/ModularSample/Catalog/Catalog.csproj" />
     <Project Path="samples/ModularSample/Orders/Orders.csproj" />
     <Project Path="samples/ModularSample/Kernel/Kernel.csproj" />
+    <Project Path="samples/OutboxSample/OutboxSample.csproj" />
   </Folder>
 </Solution>

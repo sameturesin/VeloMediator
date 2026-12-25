@@ -170,4 +170,4 @@ public sealed class MyAuthorizationBehavior<TRequest, TResponse> : IPipelineBeha
     where TRequest : IRequest<TResponse> { /* ... */ }
 ```
 
-Next: [failures in ASP.NET Core](aspnetcore.md)
+Next: [EF Core: transactions, outbox, idempotency](efcore.md)

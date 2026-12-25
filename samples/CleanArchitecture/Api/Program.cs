@@ -5,6 +5,7 @@ using Shop.Kernel;
 using VeloMediator;
 using VeloMediator.AspNetCore;
 using VeloMediator.Behaviors;
+using VeloMediator.EntityFrameworkCore;
 using Shop.Api;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,7 +25,8 @@ builder.Services.AddMediator(m => m
     .AddBehavior(typeof(AuditBehavior<,>))
     .AddBehavior(typeof(ValidationBehavior<,>))
     .AddBehavior(typeof(CachingBehavior<,>))
-    .AddBehavior(typeof(ResilienceBehavior<,>)));
+    .AddBehavior(typeof(ResilienceBehavior<,>))
+    .AddBehavior(typeof(TransactionBehavior<,>)));
 
 var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- An application outside this repository has one PackageReference to VeloMediator instead of the first and the last line. -->
+    <ProjectReference Include="../../src/VeloMediator/VeloMediator.csproj" />
+    <ProjectReference Include="../../src/VeloMediator.EntityFrameworkCore/VeloMediator.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="../../src/VeloMediator.Generator/VeloMediator.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

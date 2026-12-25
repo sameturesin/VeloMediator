@@ -30,7 +30,8 @@
       "samples\\ModularSample\\Billing\\Billing.csproj",
       "samples\\ModularSample\\Catalog\\Catalog.csproj",
       "samples\\ModularSample\\Orders\\Orders.csproj",
-      "samples\\ModularSample\\Kernel\\Kernel.csproj"
+      "samples\\ModularSample\\Kernel\\Kernel.csproj",
+      "samples\\OutboxSample\\OutboxSample.csproj"
     ]
   }
 }
