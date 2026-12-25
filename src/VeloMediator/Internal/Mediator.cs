@@ -38,12 +38,10 @@ internal sealed class Mediator : IMediator
         ArgumentNullException.ThrowIfNull(notification);
 
         // The variable may have a base type, but the handlers of the exact type are called.
-        return DispatchTable.TryFind(_table, notification.GetType()) switch
-        {
-            null => default,
-            NotificationEntry<TNotification> entry => entry.Publish(_services, notification, cancellationToken),
-            var entry => entry.PublishObject(_services, notification, cancellationToken),
-        };
+        var entry = DispatchTable.TryFind(_table, notification.GetType());
+        return entry is null ? default
+            : typeof(TNotification).IsValueType ? ((NotificationEntry<TNotification>)entry).Publish(_services, notification, cancellationToken)
+            : entry.PublishObject(_services, notification, cancellationToken);
     }
 
     public ValueTask Publish(object notification, CancellationToken cancellationToken = default)

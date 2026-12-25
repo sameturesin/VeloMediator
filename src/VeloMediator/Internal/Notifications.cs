@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace VeloMediator.Internal;
@@ -99,6 +100,9 @@ internal sealed class NotificationEntry<TNotification>(PublishStrategy strategy,
 {
     private Listener<TNotification>[]? _listeners;
 
+    // Only for the sequential strategy, whose cost matters most: the first steps of all handlers.
+    private NotificationNode<TNotification>[]? _sequential;
+
     public PublishStrategy Strategy => strategy;
 
     /// <summary>The handlers that the modules have added so far. Only used while the application is set up.</summary>
@@ -106,52 +110,59 @@ internal sealed class NotificationEntry<TNotification>(PublishStrategy strategy,
 
     public override DispatchEntry Create(BehaviorRegistration[] behaviors, bool isRoot) => new NotificationEntry<TNotification>(strategy, factories, behaviors, isRoot);
 
-    public override ValueTask PublishObject(IServiceProvider services, object notification, CancellationToken cancellationToken)
-        => Publish(services, (TNotification)notification, cancellationToken);
-
     [DebuggerStepThrough, StackTraceHidden]
-    public ValueTask Publish(IServiceProvider services, TNotification notification, CancellationToken cancellationToken)
+    public override ValueTask PublishObject(IServiceProvider services, object notification, CancellationToken cancellationToken)
     {
-        var listeners = Volatile.Read(ref _listeners) ?? Build();
-        return strategy switch
-        {
-            PublishStrategy.Sequential => Sequential(listeners, services, notification, cancellationToken),
-            PublishStrategy.SequentialContinueOnError => ContinueOnError(listeners, services, notification, cancellationToken),
-            PublishStrategy.Parallel => Parallel(listeners, services, notification, cancellationToken),
-            _ => services.GetRequiredService<BackgroundQueue>().Enqueue(new Work(listeners, notification), cancellationToken),
-        };
+        // The row was found by the exact type of the object, so the cast needs no check. A checked cast to a type parameter is slow.
+        var typed = typeof(TNotification).IsValueType ? (TNotification)notification : Unsafe.As<object, TNotification>(ref notification);
+        return Publish(services, typed, cancellationToken);
     }
 
     // Allocates nothing as long as the handlers complete synchronously.
     [DebuggerStepThrough, StackTraceHidden]
-    private static ValueTask Sequential(Listener<TNotification>[] listeners, IServiceProvider services, TNotification notification, CancellationToken cancellationToken)
+    public ValueTask Publish(IServiceProvider services, TNotification notification, CancellationToken cancellationToken)
     {
-        for (var i = 0; i < listeners.Length; i++)
+        var steps = Volatile.Read(ref _sequential);
+        if (steps is null)
         {
-            var task = listeners[i].First.Invoke(services, notification, cancellationToken);
-            if (i == listeners.Length - 1)
-            {
-                return task;
-            }
+            return Other(services, notification, cancellationToken);
+        }
 
+        var last = steps.Length - 1;
+        for (var i = 0; i < last; i++)
+        {
+            var task = steps[i].Invoke(services, notification, cancellationToken);
             if (!task.IsCompletedSuccessfully)
             {
-                return Rest(task, i + 1, listeners, services, notification, cancellationToken);
+                return Rest(task, i + 1, steps, services, notification, cancellationToken);
             }
 
-            task.GetAwaiter().GetResult();
+            task.GetAwaiter().GetResult(); // a pooled source may be behind the task
         }
 
-        return default;
+        return steps[last].Invoke(services, notification, cancellationToken);
+    }
 
-        static async ValueTask Rest(ValueTask current, int next, Listener<TNotification>[] listeners, IServiceProvider services, TNotification notification, CancellationToken cancellationToken)
+    private static async ValueTask Rest(ValueTask current, int next, NotificationNode<TNotification>[] steps, IServiceProvider services, TNotification notification, CancellationToken cancellationToken)
+    {
+        await current.ConfigureAwait(false);
+        for (var i = next; i < steps.Length; i++)
         {
-            await current.ConfigureAwait(false);
-            for (var i = next; i < listeners.Length; i++)
-            {
-                await listeners[i].First.Invoke(services, notification, cancellationToken).ConfigureAwait(false);
-            }
+            await steps[i].Invoke(services, notification, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    [DebuggerStepThrough, StackTraceHidden]
+    private ValueTask Other(IServiceProvider services, TNotification notification, CancellationToken cancellationToken)
+    {
+        var listeners = Volatile.Read(ref _listeners) ?? Build();
+        return strategy switch
+        {
+            PublishStrategy.Sequential => Publish(services, notification, cancellationToken), // built just now
+            PublishStrategy.SequentialContinueOnError => ContinueOnError(listeners, services, notification, cancellationToken),
+            PublishStrategy.Parallel => Parallel(listeners, services, notification, cancellationToken),
+            _ => services.GetRequiredService<BackgroundQueue>().Enqueue(new Work(listeners, notification), cancellationToken),
+        };
     }
 
     private static async ValueTask ContinueOnError(Listener<TNotification>[] listeners, IServiceProvider services, TNotification notification, CancellationToken cancellationToken)
@@ -212,7 +223,13 @@ internal sealed class NotificationEntry<TNotification>(PublishStrategy strategy,
             ThrowNeedsScope();
         }
 
-        return Interlocked.CompareExchange(ref _listeners, listeners, null) ?? listeners;
+        listeners = Interlocked.CompareExchange(ref _listeners, listeners, null) ?? listeners;
+        if (strategy == PublishStrategy.Sequential)
+        {
+            Volatile.Write(ref _sequential, Array.ConvertAll(listeners, static l => l.First));
+        }
+
+        return listeners;
     }
 
     private sealed class Work(Listener<TNotification>[] listeners, TNotification notification) : BackgroundWork

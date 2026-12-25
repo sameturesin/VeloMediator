@@ -31,6 +31,12 @@ def messages(count, value_task, attribute=""):
     result = "public sealed class Pong { public static readonly Pong Value = new(); }\n"
     result += handler("Ping", f"public {task} Handle(Ping r, CancellationToken ct) => {sync};", attribute)
     result += handler("PingAsync", is_async, attribute)
+    note_task, note_sync = ("ValueTask", "default") if value_task else ("Task", "Task.CompletedTask")
+    for listeners in (1, 5):
+        result += f"public sealed record Note{listeners} : INotification;\n"
+        for i in range(listeners):
+            result += (f"{attribute}public sealed class Note{listeners}Handler{i} : INotificationHandler<Note{listeners}> "
+                       f"{{ public {note_task} Handle(Note{listeners} n, CancellationToken ct) => {note_sync}; }}\n")
     for i in range(count - 2):
         result += handler(f"Filler{i}", f"public {task} Handle(Filler{i} r, CancellationToken ct) => {sync};", attribute)
     return result
