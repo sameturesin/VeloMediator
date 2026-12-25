@@ -106,6 +106,17 @@ public sealed class SeveralContextsTests(Databases databases)
         Assert.Contains("ForProjectOf", error.Message, StringComparison.Ordinal);
     }
 
+    public sealed class NoTablesContext(DbContextOptions<NoTablesContext> options) : DbContext(options);
+
+    [Fact]
+    public async Task A_context_without_the_tables_is_explained()
+    {
+        await using var provider = new ServiceCollection().AddDbContext<NoTablesContext>(static o => o.UseNpgsql("Host=nowhere")).AddMediatorDatabase<NoTablesContext>().BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<NoTablesContext>();
+        Assert.Contains("AddMediatorTables", Assert.Throws<InvalidOperationException>(() => db.AddToOutbox(new OrderConfirmed("x"))).Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Registering_a_context_twice_is_an_error()
         => Assert.Throws<InvalidOperationException>(static () => new ServiceCollection().AddMediatorDatabase<ShopContext>().AddMediatorDatabase<ShopContext>());

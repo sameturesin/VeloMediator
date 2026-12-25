@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using VeloMediator.EntityFrameworkCore.TestApp;
 
 namespace VeloMediator.EntityFrameworkCore.Tests;
@@ -95,6 +96,16 @@ public sealed class IdempotencyTests(Databases databases)
 
         gate.SetResult();
         Assert.Equal(1, (await slow).Value);
+    }
+
+    [Fact]
+    public async Task The_same_command_twice_in_one_transaction_has_no_answer_yet()
+    {
+        await using var shop = await Shop.Create(databases, Server.PostgreSql);
+        shop.Script.Work = static async (call, _, services, ct) => call == 1 ? await services.GetRequiredService<ISender>().Send(new WorkOnce("key", "x"), ct) : 1;
+        var failure = (await shop.Send(new WorkOnce("key", "x"))).Failure!;
+        Assert.Equal((FailureKind.Unavailable, "idempotency.in-progress"), (failure.Kind, failure.Code));
+        Assert.Equal(1, shop.Script.Calls);
     }
 
     [Theory]

@@ -123,6 +123,29 @@ public sealed class OutboxTests(Databases databases)
         Assert.DoesNotContain(shop.Logs.Entries, static l => l.Contains("longer than its lease", StringComparison.Ordinal));
     }
 
+    [Theory, OnBothServers]
+    public async Task A_handler_that_ignores_its_cancellation_still_changes_the_data_once(Server server)
+    {
+        await using var shop = await Shop.Create(databases, server, static o => o.Lease = TimeSpan.FromSeconds(1));
+        var mail = shop.Script.Mail;
+        shop.Script.Mail = async (e, db, _) =>
+        {
+            await mail(e, db, CancellationToken.None);
+            await db.SaveChangesAsync(CancellationToken.None);
+            await Task.Delay(2500, CancellationToken.None);
+        };
+        shop.Script.Print = static (_, _, _) => Task.CompletedTask;
+        await Add(shop, new OrderConfirmed("pen"));
+        await shop.Start();
+        await Shop.Until(() => Task.FromResult(shop.Logs.Entries.Any(static l => l.Contains("longer than its lease", StringComparison.Ordinal))));
+
+        // From now on the handler is quick, so that a repetition can succeed.
+        shop.Script.Mail = mail;
+        await UntilDone(shop);
+        Assert.Equal(["mail pen"], await shop.Notes());
+        Assert.True(Assert.Single(await shop.Outbox()).Attempts > 1);
+    }
+
     [Fact]
     public async Task Names_that_nobody_knows_and_text_that_is_no_message_do_not_stop_the_others()
     {
