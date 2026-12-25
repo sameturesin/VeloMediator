@@ -1,0 +1,54 @@
+{
+  "application": "Shop.Api",
+  "messages": [
+    {
+      "message": "Shop.Orders.Application.CancelOrder",
+      "kind": "command",
+      "response": "Shop.Kernel.Result<VeloMediator.Unit>",
+      "handlers": [{ "type": "Shop.Orders.Application.CancelOrderHandler", "assembly": "Shop.Orders.Application", "publishes": [] }],
+      "behaviors": ["Shop.Kernel.LoggingBehavior<TRequest, TResponse>", "Shop.Kernel.ValidationBehavior<TRequest, TResponse>"]
+    },
+    {
+      "message": "Shop.Orders.Application.PlaceOrder",
+      "kind": "command",
+      "response": "Shop.Kernel.Result<int>",
+      "handlers": [{ "type": "Shop.Orders.Application.PlaceOrderHandler", "assembly": "Shop.Orders.Application", "publishes": ["Shop.Orders.Contracts.OrderPlaced"] }],
+      "behaviors": ["Shop.Kernel.LoggingBehavior<TRequest, TResponse>", "Shop.Kernel.ValidationBehavior<TRequest, TResponse>"]
+    },
+    {
+      "message": "Shop.Catalog.GetProduct",
+      "kind": "query",
+      "response": "Shop.Kernel.Result<Shop.Catalog.ProductDto>",
+      "handlers": [{ "type": "Shop.Catalog.GetProductHandler", "assembly": "Shop.Catalog", "publishes": [] }],
+      "behaviors": ["Shop.Kernel.LoggingBehavior<TRequest, TResponse>", "Shop.Kernel.ValidationBehavior<TRequest, TResponse>"]
+    },
+    {
+      "message": "Shop.Orders.Application.GetOrder",
+      "kind": "query",
+      "response": "Shop.Kernel.Result<Shop.Orders.Application.OrderDto>",
+      "handlers": [{ "type": "Shop.Orders.Application.GetOrderHandler", "assembly": "Shop.Orders.Application", "publishes": [] }],
+      "behaviors": ["Shop.Kernel.LoggingBehavior<TRequest, TResponse>", "Shop.Kernel.ValidationBehavior<TRequest, TResponse>"]
+    },
+    {
+      "message": "Shop.Orders.Application.ExportOrders",
+      "kind": "stream",
+      "response": "Shop.Orders.Application.OrderDto",
+      "handlers": [{ "type": "Shop.Orders.Application.ExportOrdersHandler", "assembly": "Shop.Orders.Application", "publishes": [] }],
+      "behaviors": []
+    },
+    {
+      "message": "Shop.Catalog.StockIsLow",
+      "kind": "notification",
+      "strategy": "Background",
+      "handlers": [{ "type": "Shop.Catalog.NoteLowStock", "assembly": "Shop.Catalog", "publishes": [] }],
+      "behaviors": []
+    },
+    {
+      "message": "Shop.Orders.Contracts.OrderPlaced",
+      "kind": "notification",
+      "strategy": "Sequential",
+      "handlers": [{ "type": "Shop.Catalog.TakeFromStock", "assembly": "Shop.Catalog", "publishes": ["Shop.Catalog.StockIsLow"] }],
+      "behaviors": []
+    }
+  ]
+}

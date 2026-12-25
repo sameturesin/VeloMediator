@@ -8,3 +8,4 @@ StrykerOutput/
 .vs/
 .idea/
 *.received.*
+*.db

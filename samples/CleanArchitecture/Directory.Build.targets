@@ -1,0 +1,8 @@
+<Project>
+  <!-- An application outside this repository has one PackageReference to VeloMediator instead of these lines. -->
+  <ItemGroup Condition="'$(UsesMediator)' == 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/VeloMediator/VeloMediator.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/VeloMediator.Generator/VeloMediator.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Import Project="$(MSBuildThisFileDirectory)../../src/VeloMediator/buildTransitive/VeloMediator.targets" />
+</Project>

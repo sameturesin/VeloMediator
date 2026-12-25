@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Shop.Orders.Application</RootNamespace>
+    <AssemblyName>Shop.Orders.Application</AssemblyName>
+    <UsesMediator>true</UsesMediator>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Contracts/Shop.Orders.Contracts.csproj" />
+    <ProjectReference Include="../Domain/Shop.Orders.Domain.csproj" />
+    <ProjectReference Include="../../Kernel/Shop.Kernel.csproj" />
+    <ProjectReference Include="../../Catalog/Shop.Catalog.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+</Project>

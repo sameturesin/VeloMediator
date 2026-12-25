@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Shop.Orders.Infrastructure</RootNamespace>
+    <AssemblyName>Shop.Orders.Infrastructure</AssemblyName>
+    <UsesMediator>true</UsesMediator>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Application/Shop.Orders.Application.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+</Project>

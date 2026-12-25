@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Shop.Orders.Domain</RootNamespace>
+    <AssemblyName>Shop.Orders.Domain</AssemblyName>
+    <UsesMediator>false</UsesMediator>
+  </PropertyGroup>
+</Project>

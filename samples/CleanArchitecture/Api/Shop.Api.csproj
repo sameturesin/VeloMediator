@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>Shop.Api</RootNamespace>
+    <AssemblyName>Shop.Api</AssemblyName>
+    <UsesMediator>true</UsesMediator>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Orders/Infrastructure/Shop.Orders.Infrastructure.csproj" />
+    <ProjectReference Include="../Orders/Application/Shop.Orders.Application.csproj" />
+    <ProjectReference Include="../Catalog/Shop.Catalog.csproj" />
+    <ProjectReference Include="../Kernel/Shop.Kernel.csproj" />
+  </ItemGroup>
+</Project>

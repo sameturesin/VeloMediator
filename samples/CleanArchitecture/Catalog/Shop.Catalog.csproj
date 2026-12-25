@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Shop.Catalog</RootNamespace>
+    <AssemblyName>Shop.Catalog</AssemblyName>
+    <UsesMediator>true</UsesMediator>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Orders/Contracts/Shop.Orders.Contracts.csproj" />
+    <ProjectReference Include="../Kernel/Shop.Kernel.csproj" />
+  </ItemGroup>
+</Project>
