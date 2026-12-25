@@ -422,4 +422,4 @@ Issues and questions are welcome. Pull requests from outside are not merged unti
 
 ## License
 
-[Apache-2.0](LICENSE). VeloMediator is not affiliated with or endorsed by MediatR, Lucky Penny Software or the Mediator project.
+Copyright (c) 2026 Samet ÜRESİN. Licensed under [Apache-2.0](LICENSE). VeloMediator is not affiliated with or endorsed by MediatR, Lucky Penny Software or the Mediator project.
