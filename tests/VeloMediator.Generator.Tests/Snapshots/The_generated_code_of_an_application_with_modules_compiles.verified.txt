@@ -37,7 +37,7 @@ file sealed class Closer0 : global::VeloMediator.Internal.ExplicitBehaviorCloser
     {
         node = null;
         if (request == typeof(global::Orders.Place)) { node = new Node0<global::Orders.Place, int>(lifetime); return true; }
-        if (request.FullName == "Orders.Outer+Secret" && request.Assembly == typeof(global::Orders.OrdersModule).Assembly) return true; // Excluded by the constraints.
+        if (request.ToString() == "Orders.Outer+Secret" && request.Assembly == typeof(global::Orders.OrdersModule).Assembly) return true; // Excluded by the constraints.
         return false;
     }
 }

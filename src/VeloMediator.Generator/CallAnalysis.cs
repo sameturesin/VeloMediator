@@ -13,10 +13,14 @@ internal static class CallAnalysis
     {
         var call = (IInvocationOperation)context.Operation;
         var method = call.TargetMethod;
-        var type = EnclosingType(context.ContainingSymbol, static t => Discovery.HandlerInterfaces(t).Any() || t.AllInterfaces.Any(static i => Discovery.Is(i, "IPipelineBehavior`2")));
-        if (method.Name == "Send" && IsSender(method.ContainingType))
+        var type = EnclosingType(context.ContainingSymbol, static t => Discovery.HandledBy(t).Any() || Discovery.IsBehavior(t));
+        if (method.Name is "Send" or "Stream" && Implements(method.ContainingType, "ISender"))
         {
             AnalyzeSend(context, state, call, type);
+        }
+        else if (method.Name == "Publish" && Implements(method.ContainingType, "IPublisher"))
+        {
+            AnalyzePublish(context, state, call, type);
         }
         else if (method.Name is "AddScoped" or "AddDbContext")
         {
@@ -38,7 +42,7 @@ internal static class CallAnalysis
                 && method.ContainingNamespace?.ToDisplayString().StartsWith("Microsoft.EntityFrameworkCore", System.StringComparison.Ordinal) == true))
         {
             var requests = HandledBy(type, context.ContainingSymbol);
-            if (requests.Length > 0 && requests.All(static r => Discovery.KindOf(r) == "Query"))
+            if (requests.Length > 0 && requests.All(Discovery.IsQuery))
             {
                 context.ReportDiagnostic(Diagnostic.Create(Diagnostics.QueryChangesData, NameLocation(call), requests[0].Name, method.Name));
             }
@@ -71,7 +75,7 @@ internal static class CallAnalysis
 
         var sent = new HashSet<ITypeSymbol>(state.Sends.Select(static s => s.Request), SymbolEqualityComparer.Default);
         var isLibrary = context.Compilation.Options.OutputKind == OutputKind.DynamicallyLinkedLibrary;
-        var handled = new HashSet<ITypeSymbol>(state.Handlers.Select(static h => h.Request), SymbolEqualityComparer.Default);
+        var handled = new HashSet<ITypeSymbol>(state.Handlers.Select(static h => h.Message), SymbolEqualityComparer.Default);
         foreach (var request in state.Requests.Where(r => handled.Contains(r) && !sent.Contains(r) && !(isLibrary && MediatorAnalyzer.IsPublic(r))))
         {
             context.ReportDiagnostic(Diagnostic.Create(Diagnostics.NeverSent, request.Locations[0], request.Name));
@@ -80,29 +84,16 @@ internal static class CallAnalysis
 
     private static void AnalyzeSend(OperationAnalysisContext context, State state, IInvocationOperation call, INamedTypeSymbol? enclosing)
     {
-        if (call.Arguments.FirstOrDefault(static a => a.Parameter?.Ordinal == 0)?.Value is not { } value)
-        {
-            return;
-        }
-
-        // The compiler converts the argument to IRequest<T> or object. The interesting type is the one before that.
-        while (value is IConversionOperation { IsImplicit: true } conversion)
-        {
-            value = conversion.Operand;
-        }
-
-        var isExact = value is IObjectCreationOperation;
-        if (value.Type is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } type || type.SpecialType == SpecialType.System_Object
-            || (type.IsAbstract && !isExact))
+        if (ReadMessage(call, out var isExact) is not { } value)
         {
             state.SendsUnknown = true;
             return;
         }
 
-        if (!Discovery.Responses(type).Any())
+        var type = (INamedTypeSymbol)value.Type!;
+        if (!Discovery.KindsOf(type).Contains(call.TargetMethod.Name == "Stream" ? MessageKind.Stream : MessageKind.Request))
         {
-            // A class that is not sealed may hold a derived type that is a request.
-            if (isExact || type.IsSealed || type.IsValueType)
+            if (isExact)
             {
                 context.ReportDiagnostic(Diagnostic.Create(Diagnostics.NotARequest, value.Syntax.GetLocation(), type.Name));
             }
@@ -118,11 +109,54 @@ internal static class CallAnalysis
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(Diagnostics.SendInHandler, NameLocation(call), type.Name));
+        // Something that happened may well lead to a command. A request inside a request is the problem.
+        if (!senders.All(static s => Discovery.KindsOf(s).Contains(MessageKind.Notification)))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Diagnostics.SendInHandler, NameLocation(call), type.Name));
+        }
+
         foreach (var sender in senders)
         {
             state.Sends.Add((type, sender, value.Syntax.GetLocation()));
         }
+    }
+
+    private static void AnalyzePublish(OperationAnalysisContext context, State state, IInvocationOperation call, INamedTypeSymbol? enclosing)
+    {
+        if (ReadMessage(call, out var isExact) is not { } value)
+        {
+            return;
+        }
+
+        var type = (INamedTypeSymbol)value.Type!;
+        if (Discovery.KindsOf(type).Contains(MessageKind.Notification))
+        {
+            // Only to find circles.
+            foreach (var publisher in enclosing is null ? [] : HandledBy(enclosing, context.ContainingSymbol))
+            {
+                state.Sends.Add((type, publisher, value.Syntax.GetLocation()));
+            }
+        }
+        else if (isExact)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Diagnostics.NotANotification, value.Syntax.GetLocation(), type.Name));
+        }
+    }
+
+    /// <summary>The first argument as the caller wrote it, or null when its type says nothing about the message.</summary>
+    /// <param name="call">The call.</param>
+    /// <param name="isExact">False when the variable may hold a derived type.</param>
+    private static IOperation? ReadMessage(IInvocationOperation call, out bool isExact)
+    {
+        // The compiler converts the argument to IRequest<T> or object. The interesting type is the one before that.
+        var value = call.Arguments.FirstOrDefault(static a => a.Parameter?.Ordinal == 0)?.Value;
+        while (value is IConversionOperation { IsImplicit: true } conversion)
+        {
+            value = conversion.Operand;
+        }
+
+        isExact = value is IObjectCreationOperation || value?.Type is { IsSealed: true } or { IsValueType: true };
+        return value?.Type is { SpecialType: not SpecialType.System_Object } type && Discovery.IsConcrete(type) ? value : null;
     }
 
     /// <summary>Remembers the service of AddScoped&lt;T&gt;, AddScoped(typeof(T)) and AddDbContext&lt;T&gt;.</summary>
@@ -218,7 +252,7 @@ internal static class CallAnalysis
     /// <summary>The requests that the code in a handler works for: that of the Handle method around it, or all of the class.</summary>
     private static ITypeSymbol[] HandledBy(INamedTypeSymbol handler, ISymbol containing)
     {
-        var all = Discovery.HandlerInterfaces(handler).Select(static i => i.TypeArguments[0]).ToArray();
+        var all = Discovery.HandledBy(handler).Select(static h => h.Message).ToArray();
         if (containing is IMethodSymbol { Parameters.Length: > 0 } method && all.FirstOrDefault(r => SymbolEqualityComparer.Default.Equals(r, method.Parameters[0].Type)) is { } own)
         {
             return [own];
@@ -240,7 +274,8 @@ internal static class CallAnalysis
         return null;
     }
 
-    private static bool IsSender(INamedTypeSymbol? type) => type is not null && (Discovery.Is(type, "ISender") || type.AllInterfaces.Any(static i => Discovery.Is(i, "ISender")));
+    private static bool Implements(INamedTypeSymbol? type, string contract)
+        => type is not null && (Discovery.Is(type, contract) || type.AllInterfaces.Any(i => Discovery.Is(i, contract)));
 
     private static bool IsSingletonHandler(INamedTypeSymbol handler)
         => handler.GetAttributes().Any(static a => a.AttributeClass is { } c && Discovery.Is(c, Discovery.LifetimeAttribute) && a.ConstructorArguments.FirstOrDefault().Value is 1);

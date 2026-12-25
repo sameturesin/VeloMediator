@@ -13,7 +13,7 @@
 | [VMED009](VMED009.md) | Error | Behavior has an unsupported shape |
 | [VMED010](VMED010.md) | Warning | Handlers without a module |
 | [VMED011](VMED011.md) | Warning | Module is not added |
-| [VMED012](VMED012.md) | Warning | Behavior applies to no request |
+| [VMED012](VMED012.md) | Warning | Behavior applies to no message |
 | [VMED013](VMED013.md) | Error | Sent object is not a request |
 | [VMED014](VMED014.md) | Error | Singleton uses a scoped service |
 | [VMED015](VMED015.md) | Warning | Handler sends another request |
@@ -22,5 +22,9 @@
 | [VMED018](VMED018.md) | Warning | Query changes data |
 | [VMED019](VMED019.md) | Info | Request is never sent |
 | [VMED020](VMED020.md) | Error | Behavior cannot reach an internal request |
+| [VMED021](VMED021.md) | Error | Published object is not a notification |
+| [VMED022](VMED022.md) | Info | Nobody listens to a notification |
+| [VMED023](VMED023.md) | Warning | Notification handler is never called |
+| [VMED024](VMED024.md) | Error | Message is of several kinds |
 
 Messages appear in Turkish when the build tools run in Turkish.

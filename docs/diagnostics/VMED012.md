@@ -1,4 +1,4 @@
-# VMED012: Behavior applies to no request
+# VMED012: Behavior applies to no message
 
 The constraints of the behavior exclude every request that the application and its modules handle, so it never runs. A typical reason is a marker interface that no message implements.
 

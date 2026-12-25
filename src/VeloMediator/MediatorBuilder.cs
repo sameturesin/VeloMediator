@@ -15,7 +15,11 @@ public sealed class MediatorBuilder
 
     internal MediatorBuilder(IServiceCollection services) => _services = services;
 
-    internal Dictionary<Type, DispatchEntry> Requests { get; } = [];
+    internal Dictionary<Type, DispatchEntry> Messages { get; } = [];
+
+    internal BackgroundOptions BackgroundOptions { get; } = new();
+
+    internal bool UsesBackground { get; private set; }
 
     internal List<BehaviorRegistration> Behaviors { get; } = [];
 
@@ -33,7 +37,11 @@ public sealed class MediatorBuilder
         return this;
     }
 
-    /// <summary>Adds a behavior for every request that satisfies its generic constraints. The first behavior added is the outermost.</summary>
+    /// <summary>
+    /// Adds a behavior for every message that it can handle: an <see cref="IPipelineBehavior{TRequest,TResponse}"/> for requests, an
+    /// <see cref="IStreamBehavior{TQuery,T}"/> for stream queries, an <see cref="INotificationBehavior{TNotification}"/> for notifications.
+    /// Its generic constraints limit it further. The first behavior added is the outermost.
+    /// </summary>
     /// <param name="behaviorType">
     /// The type as a literal, for example <c>typeof(LoggingBehavior&lt;,&gt;)</c>. The generator must see it, so a variable does not work.
     /// A behavior for a single request is a class that is not generic.
@@ -65,6 +73,16 @@ public sealed class MediatorBuilder
 
         _services.TryAdd(new ServiceDescriptor(behaviorType, behaviorType, lifetime));
         Behaviors.Add(new(behaviorType, lifetime));
+        return this;
+    }
+
+    /// <summary>Changes the queue of notifications with <see cref="PublishStrategy.Background"/>.</summary>
+    /// <param name="configure">Changes the options.</param>
+    /// <returns>This builder.</returns>
+    public MediatorBuilder ConfigureBackground(Action<BackgroundOptions> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(BackgroundOptions);
         return this;
     }
 
@@ -104,6 +122,84 @@ public sealed class MediatorBuilder
         where THandler : class, IRequestHandler<TRequest, TResponse>
         => Add<TRequest, TResponse, THandler>(lifetime, createNode, static (closer, l) => closer.CloseQuery<TRequest, TResponse>(l));
 
+    /// <summary>Called by generated code.</summary>
+    /// <typeparam name="TQuery">The stream query.</typeparam>
+    /// <typeparam name="T">The items.</typeparam>
+    /// <typeparam name="THandler">The handler.</typeparam>
+    /// <param name="lifetime">The lifetime of the handler.</param>
+    /// <param name="createNode">Creates the pipeline step that calls the handler.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void AddStream<TQuery, T, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(ServiceLifetime lifetime, Func<StreamHandlerNode<TQuery, T, THandler>> createNode)
+        where TQuery : IStreamQuery<T>
+        where THandler : class, IStreamQueryHandler<TQuery, T>
+    {
+        AddMessage(typeof(TQuery), new StreamEntry<T>(typeof(TQuery), CreatePipeline, [], isRoot: false));
+        AddHandler(typeof(THandler), lifetime);
+        AddCheck(typeof(TQuery).IsValueType || typeof(T).IsValueType, CreateNodes);
+
+        (StreamNode<T> First, bool AllSingleton) CreatePipeline(IReadOnlyList<BehaviorRegistration> behaviors)
+        {
+            StreamNode<TQuery, T> first = createNode();
+            var nodes = CreateNodes(behaviors);
+            for (var i = nodes.Count - 1; i >= 0; i--)
+            {
+                nodes[i].NextNode = first;
+                first = nodes[i];
+            }
+
+            return (first, lifetime == ServiceLifetime.Singleton && nodes.TrueForAll(static n => n.Lifetime == ServiceLifetime.Singleton));
+        }
+
+        List<StreamBehaviorNode<TQuery, T>> CreateNodes(IReadOnlyList<BehaviorRegistration> behaviors)
+            => Close(behaviors, BehaviorTarget.Stream, typeof(TQuery), static (closer, l) => closer.CloseStream<TQuery, T>(l));
+    }
+
+    /// <summary>Called by generated code, once for each handler.</summary>
+    /// <typeparam name="TNotification">The notification.</typeparam>
+    /// <typeparam name="THandler">The handler.</typeparam>
+    /// <param name="lifetime">The lifetime of the handler.</param>
+    /// <param name="strategy">How the handlers of the notification run.</param>
+    /// <param name="createNode">Creates the pipeline step that calls the handler.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void AddNotification<TNotification, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(ServiceLifetime lifetime, PublishStrategy strategy, Func<NotificationHandlerNode<TNotification, THandler>> createNode)
+        where TNotification : INotification
+        where THandler : class, INotificationHandler<TNotification>
+    {
+        if (!Messages.TryGetValue(typeof(TNotification), out var entry))
+        {
+            entry = new NotificationEntry<TNotification>(strategy, [], [], isRoot: false);
+            Messages.Add(typeof(TNotification), entry);
+        }
+
+        if (entry is not NotificationEntry<TNotification> notifications)
+        {
+            throw new MediatorConfigurationException($"'{typeof(TNotification)}' is both a request and a notification. Use two types.");
+        }
+
+        notifications.Factories.Add(CreateListener);
+        UsesBackground |= strategy == PublishStrategy.Background;
+        AddHandler(typeof(THandler), lifetime);
+        AddCheck(typeof(TNotification).IsValueType, CreateNodes);
+
+        Listener<TNotification> CreateListener(IReadOnlyList<BehaviorRegistration> behaviors)
+        {
+            var handler = createNode();
+            handler.IsSingleton = lifetime == ServiceLifetime.Singleton;
+            NotificationNode<TNotification> first = handler;
+            var nodes = CreateNodes(behaviors);
+            for (var i = nodes.Count - 1; i >= 0; i--)
+            {
+                nodes[i].NextNode = first;
+                first = nodes[i];
+            }
+
+            return new(first, handler.IsSingleton && nodes.TrueForAll(static n => n.Lifetime == ServiceLifetime.Singleton), typeof(THandler));
+        }
+
+        List<NotificationBehaviorNode<TNotification>> CreateNodes(IReadOnlyList<BehaviorRegistration> behaviors)
+            => Close(behaviors, BehaviorTarget.Notification, typeof(TNotification), static (closer, l) => closer.CloseNotification<TNotification>(l));
+    }
+
     internal void Complete()
     {
         // Behaviors with constraints of their own are closed here once, so that a missing decision fails at startup and not on the
@@ -122,33 +218,10 @@ public sealed class MediatorBuilder
         where TRequest : IRequest<TResponse>
         where THandler : class, IRequestHandler<TRequest, TResponse>
     {
-        // TryAdd: one handler class may handle several requests, and an application may register the class itself first.
-        _services.TryAdd(new ServiceDescriptor(typeof(THandler), typeof(THandler), lifetime));
-
         var singleton = lifetime == ServiceLifetime.Singleton;
-        if (!Requests.TryAdd(typeof(TRequest), new DispatchEntry<TResponse>(typeof(TRequest), CreatePipeline, [], isRoot: false)))
-        {
-            throw new MediatorConfigurationException($"More than one handler is registered for '{typeof(TRequest)}'.");
-        }
-
-        _checks.Add(Check);
-
-        void Check(IReadOnlyList<BehaviorRegistration> decided)
-        {
-            var behaviors = typeof(TResponse).IsValueType || typeof(TRequest).IsValueType ? Behaviors : decided;
-            if (behaviors.Count == 0)
-            {
-                return;
-            }
-
-            foreach (var node in CreateNodes(behaviors))
-            {
-                if (node.NeedsClosedRegistration)
-                {
-                    node.Register(_services);
-                }
-            }
-        }
+        AddMessage(typeof(TRequest), new DispatchEntry<TResponse>(typeof(TRequest), CreatePipeline, [], isRoot: false));
+        AddHandler(typeof(THandler), lifetime);
+        AddCheck(typeof(TResponse).IsValueType || typeof(TRequest).IsValueType, CreateNodes);
 
         (PipelineNode<TResponse> First, bool AllSingleton) CreatePipeline(IReadOnlyList<BehaviorRegistration> behaviors)
         {
@@ -156,30 +229,67 @@ public sealed class MediatorBuilder
             handler.IsSingleton = singleton;
             PipelineNode<TRequest, TResponse> first = handler;
             var nodes = CreateNodes(behaviors);
-            for (var i = nodes.Length - 1; i >= 0; i--)
+            for (var i = nodes.Count - 1; i >= 0; i--)
             {
                 nodes[i].NextNode = first;
                 first = nodes[i];
             }
 
-            return (first, singleton && Array.TrueForAll(nodes, static n => n.Lifetime == ServiceLifetime.Singleton));
+            return (first, singleton && nodes.TrueForAll(static n => n.Lifetime == ServiceLifetime.Singleton));
         }
 
-        BehaviorNode<TRequest, TResponse>[] CreateNodes(IReadOnlyList<BehaviorRegistration> behaviors)
+        List<BehaviorNode<TRequest, TResponse>> CreateNodes(IReadOnlyList<BehaviorRegistration> behaviors)
+            => Close(behaviors, BehaviorTarget.Request, typeof(TRequest), close);
+    }
+
+    private void AddMessage(Type message, DispatchEntry entry)
+    {
+        if (!Messages.TryAdd(message, entry))
         {
-            var nodes = new List<BehaviorNode<TRequest, TResponse>>(behaviors.Count);
-            foreach (var behavior in behaviors)
+            throw new MediatorConfigurationException($"More than one handler is registered for '{message}'.");
+        }
+    }
+
+    // TryAdd: one handler class may handle several messages, and an application may register the class itself first.
+    private void AddHandler([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] Type handler, ServiceLifetime lifetime)
+        => _services.TryAdd(new ServiceDescriptor(handler, handler, lifetime));
+
+    private void AddCheck(bool hasValueType, Func<IReadOnlyList<BehaviorRegistration>, IReadOnlyList<IBehaviorNode>> createNodes)
+        => _checks.Add(decided =>
+        {
+            var behaviors = hasValueType ? Behaviors : decided;
+            if (behaviors.Count == 0)
             {
-                var node = BehaviorCatalog.TryGetCloser(behavior.Behavior, out var closer)
-                    ? close(closer, behavior.Lifetime)
-                    : BehaviorCatalog.CloseExplicit<TRequest, TResponse>(behavior.Behavior, behavior.Lifetime);
-                if (node is not null)
-                {
-                    nodes.Add(node);
-                }
+                return;
             }
 
-            return [.. nodes];
+            foreach (var node in createNodes(behaviors))
+            {
+                // The container refuses to close an open generic over a value type when dynamic code is unavailable (native AOT), so
+                // such a closed type needs its own registration. All others use the open one (ADR 0002).
+                if (Array.Exists(node.BehaviorType.GenericTypeArguments, static t => t.IsValueType))
+                {
+                    _services.Add(new ServiceDescriptor(node.BehaviorType, node.BehaviorType, node.Lifetime));
+                }
+            }
+        });
+
+    /// <summary>Closes all behaviors that apply to a message, in their order.</summary>
+    private static List<TNode> Close<TNode>(IReadOnlyList<BehaviorRegistration> behaviors, BehaviorTarget target, Type message, Func<BehaviorCloser, ServiceLifetime, TNode?> close)
+        where TNode : class
+    {
+        var nodes = new List<TNode>(behaviors.Count);
+        foreach (var behavior in behaviors)
+        {
+            var node = BehaviorCatalog.TryGetCloser(behavior.Behavior, out var closer)
+                ? close(closer, behavior.Lifetime)
+                : (TNode?)BehaviorCatalog.CloseExplicit(behavior.Behavior, target, message, behavior.Lifetime);
+            if (node is not null)
+            {
+                nodes.Add(node);
+            }
         }
+
+        return nodes;
     }
 }

@@ -195,7 +195,7 @@ internal static class Application
 {
     public static ServiceProvider Build(Action<MediatorBuilder>? behaviors = null, Action<IServiceCollection>? services = null)
     {
-        var collection = new ServiceCollection().AddScoped<Trace>().AddSingleton<FlakySwitch>().AddTransient<FlakyDependency>();
+        var collection = new ServiceCollection().AddScoped<Trace>().AddSingleton<FlakySwitch>().AddTransient<FlakyDependency>().AddSingleton<Script>().AddScoped<ScopeId>();
         services?.Invoke(collection);
         collection.AddMediator(m =>
         {

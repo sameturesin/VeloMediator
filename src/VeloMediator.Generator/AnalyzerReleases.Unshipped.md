@@ -13,7 +13,7 @@ VMED008 | VeloMediator | Error | Behavior must be a typeof literal
 VMED009 | VeloMediator | Error | Behavior has an unsupported shape
 VMED010 | VeloMediator | Warning | Handlers without a module
 VMED011 | VeloMediator | Warning | Module is not added
-VMED012 | VeloMediator | Warning | Behavior applies to no request
+VMED012 | VeloMediator | Warning | Behavior applies to no message
 VMED013 | VeloMediator | Error | Sent object is not a request
 VMED014 | VeloMediator | Error | Singleton uses a scoped service
 VMED015 | VeloMediator | Warning | Handler sends another request
@@ -22,3 +22,7 @@ VMED017 | VeloMediator | Warning | Cancellation token is not passed on
 VMED018 | VeloMediator | Warning | Query changes data
 VMED019 | VeloMediator | Info | Request is never sent
 VMED020 | VeloMediator | Error | Behavior cannot reach an internal request
+VMED021 | VeloMediator | Error | Published object is not a notification
+VMED022 | VeloMediator | Info | Nobody listens to a notification
+VMED023 | VeloMediator | Warning | Notification handler is never called
+VMED024 | VeloMediator | Error | Message is of several kinds

@@ -9,7 +9,7 @@ namespace VeloMediator.Internal;
 /// <typeparam name="TRequest">The request.</typeparam>
 /// <typeparam name="TResponse">The response.</typeparam>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public abstract class BehaviorNode<TRequest, TResponse> : PipelineNode<TRequest, TResponse>
+public abstract class BehaviorNode<TRequest, TResponse> : PipelineNode<TRequest, TResponse>, IBehaviorNode
     where TRequest : IRequest<TResponse>
 {
     private protected BehaviorNode(ServiceLifetime lifetime) => Lifetime = lifetime;
@@ -18,13 +18,13 @@ public abstract class BehaviorNode<TRequest, TResponse> : PipelineNode<TRequest,
 
     internal ServiceLifetime Lifetime { get; }
 
-    /// <summary>
-    /// The container refuses to close an open generic over a value type when dynamic code is unavailable (native AOT), so such a closed
-    /// type needs its own registration. All others use the open one (ADR 0002).
-    /// </summary>
-    internal abstract bool NeedsClosedRegistration { get; }
+    ServiceLifetime IBehaviorNode.Lifetime => Lifetime;
 
-    internal abstract void Register(IServiceCollection services);
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
+    Type IBehaviorNode.BehaviorType => BehaviorType;
+
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
+    internal abstract Type BehaviorType { get; }
 
     /// <inheritdoc />
     public sealed override TResponse Fail(Failure failure) => NextNode.Fail(failure);
@@ -53,9 +53,8 @@ public abstract class BehaviorNode<TRequest, TResponse, [DynamicallyAccessedMemb
     // Nodes belong to one provider. Only a singleton behavior is kept, and only after it was constructed successfully.
     private TBehavior? _singleton;
 
-    internal override bool NeedsClosedRegistration => Array.Exists(typeof(TBehavior).GenericTypeArguments, static t => t.IsValueType);
-
-    internal override void Register(IServiceCollection services) => services.Add(new ServiceDescriptor(typeof(TBehavior), typeof(TBehavior), Lifetime));
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
+    internal override Type BehaviorType => typeof(TBehavior);
 
     /// <summary>Gets the behavior for the current scope.</summary>
     /// <param name="services">The provider of the current scope.</param>

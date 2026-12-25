@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -66,9 +67,15 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
         {
             Report(Diagnostics.SeveralResponses, type.Name);
         }
-        else if (responses.Length == 1 && type.TypeKind is TypeKind.Class or TypeKind.Struct && !type.IsAbstract && !Discovery.IsGeneric(type))
+
+        var kinds = Discovery.KindsOf(type).ToArray();
+        if (kinds.Length > 1)
         {
-            state.Requests.Add(type);
+            Report(Diagnostics.SeveralKinds, type.Name);
+        }
+        else if (kinds.Length == 1 && responses.Length <= 1 && Discovery.IsConcrete(type) && !Discovery.IsGeneric(type))
+        {
+            (kinds[0] == MessageKind.Notification ? state.Notifications : state.Requests).Add(type);
         }
 
         if (type is not { TypeKind: TypeKind.Class, IsAbstract: false })
@@ -76,18 +83,21 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        foreach (var i in Discovery.HandlerInterfaces(type))
+        foreach (var handled in Discovery.HandledBy(type))
         {
-            var (request, response) = (i.TypeArguments[0], i.TypeArguments[1]);
-            var declared = Discovery.Responses(request).ToArray();
-            if (declared.Length == 1 && !SymbolEqualityComparer.Default.Equals(declared[0], response))
+            var declared = Discovery.Responses(handled.Message).ToArray();
+            if (handled.Kind == MessageKind.Request && declared.Length == 1 && !SymbolEqualityComparer.Default.Equals(declared[0], handled.Response))
             {
-                Report(Diagnostics.WrongResponse, type.Name, response.ToDisplayString(), request.Name, declared[0].ToDisplayString());
+                Report(Diagnostics.WrongResponse, type.Name, handled.Response.ToDisplayString(), handled.Message.Name, declared[0].ToDisplayString());
             }
 
-            if (Discovery.IsUsableHandler(type) && Discovery.IsVisibleInAssembly(request) && Discovery.IsVisibleInAssembly(response))
+            if (handled.Kind == MessageKind.Notification && !Discovery.IsConcrete(handled.Message) && handled.Message is not ITypeParameterSymbol)
             {
-                state.Handlers.Add((request, type));
+                Report(Diagnostics.NeverCalled, type.Name, handled.Message.Name);
+            }
+            else if (Discovery.IsUsableHandler(type) && Discovery.IsRegistered(handled))
+            {
+                state.Handlers.Add(handled);
             }
             else
             {
@@ -144,13 +154,13 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
 
         foreach (var module in state.ReferencedModules.Where(m => state.IsAdded(m.Module) && !m.Declares(behavior)))
         {
-            foreach (var handled in module.Requests)
+            foreach (var handled in module.Messages)
             {
-                if (!(Discovery.IsAccessible(context.Compilation, handled.Request) && Discovery.IsAccessible(context.Compilation, handled.Response))
-                    && Discovery.Match(context.Compilation, behavior, handled.Request, handled.Response) is not null)
+                if (!(Discovery.IsAccessible(context.Compilation, handled.Message) && Discovery.IsAccessible(context.Compilation, handled.Response))
+                    && Discovery.Match(context.Compilation, behavior, handled) is not null)
                 {
                     var name = behavior.IsGenericType ? $"{behavior.Name}<{new string(',', behavior.TypeParameters.Length - 1)}>" : behavior.Name;
-                    context.ReportDiagnostic(Diagnostic.Create(Diagnostics.BehaviorNeedsModule, argument, behavior.Name, handled.Request.Name, name, module.Module.Name));
+                    context.ReportDiagnostic(Diagnostic.Create(Diagnostics.BehaviorNeedsModule, argument, behavior.Name, handled.Message.Name, name, module.Module.Name));
                     break; // One declaration covers the whole module.
                 }
             }
@@ -171,8 +181,9 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
         // An application is a project that calls AddMediator. It sees all modules, so it can check what a single module cannot.
         var setup = state.Setups.OrderBy(static l => l.SourceTree?.FilePath, System.StringComparer.Ordinal).ThenBy(static l => l.SourceSpan.Start).FirstOrDefault();
         var added = state.ReferencedModules.Where(m => state.IsAdded(m.Module)).ToArray();
-        var handlers = state.Handlers.Select(static h => (h.Request, h.Handler)).Distinct().ToLookup(static h => h.Request, static h => h.Handler, SymbolEqualityComparer.Default);
-        var elsewhere = state.ReferencedModules.SelectMany(static m => m.Requests).ToLookup(static h => h.Request, static h => h.Handler, SymbolEqualityComparer.Default);
+        var handlers = state.Handlers.Where(static h => h.Kind != MessageKind.Notification).Select(static h => (h.Message, h.Handler)).Distinct()
+            .ToLookup(static h => h.Message, static h => h.Handler, SymbolEqualityComparer.Default);
+        var handled = new HashSet<ISymbol>(state.Handlers.Concat(state.ReferencedModules.SelectMany(static m => m.Messages)).Select(static h => h.Message), SymbolEqualityComparer.Default);
 
         if (modules.Length == 0)
         {
@@ -183,13 +194,11 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
         }
         else
         {
-            foreach (var request in state.Requests.Where(r => !handlers.Contains(r) && !elsewhere.Contains(r)))
+            // A public message of a library may be handled by another project. The application checks it below.
+            var mayBeElsewhere = setup is null && context.Compilation.Options.OutputKind == OutputKind.DynamicallyLinkedLibrary;
+            foreach (var message in state.Requests.Concat(state.Notifications).Where(m => !handled.Contains(m) && !(mayBeElsewhere && IsPublic(m))))
             {
-                // A public request of a library may be handled by another project. The application checks it below.
-                if (setup is not null || !IsPublic(request) || context.Compilation.Options.OutputKind != OutputKind.DynamicallyLinkedLibrary)
-                {
-                    Report(Diagnostics.NoHandler, request.Locations[0], request.Name);
-                }
+                ReportNoHandler(message, message.Locations[0]);
             }
         }
 
@@ -216,8 +225,8 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
                 Report(Diagnostics.ModuleNotAdded, setup, modules[0].Name);
             }
 
-            foreach (var group in added.SelectMany(static m => m.Requests).Concat(state.Handlers.Select(static h => new HandledRequest(h.Request, h.Request, h.Handler)))
-                .GroupBy(static h => h.Request, static h => h.Handler, SymbolEqualityComparer.Default))
+            foreach (var group in added.SelectMany(static m => m.Messages).Concat(state.Handlers).Where(static h => h.Kind != MessageKind.Notification)
+                .GroupBy(static h => h.Message, static h => h.Handler, SymbolEqualityComparer.Default))
             {
                 var all = group.Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default).OrderBy(static h => h.ToDisplayString(), System.StringComparer.Ordinal).ToArray();
                 if (all.Length > 1 && all.Any(h => !SymbolEqualityComparer.Default.Equals(h.ContainingAssembly, context.Compilation.Assembly)))
@@ -226,11 +235,11 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
                 }
             }
 
-            foreach (var request in added.SelectMany(m => Discovery.AllTypes(m.Module.ContainingAssembly.GlobalNamespace, context.CancellationToken)).Where(IsConcreteRequest))
+            foreach (var message in added.SelectMany(m => Discovery.AllTypes(m.Module.ContainingAssembly.GlobalNamespace, context.CancellationToken)).Where(IsConcreteMessage))
             {
-                if (IsPublic(request) && !handlers.Contains(request) && !elsewhere.Contains(request))
+                if (IsPublic(message) && !handled.Contains(message))
                 {
-                    Report(Diagnostics.NoHandler, setup, request.Name);
+                    ReportNoHandler(message, setup);
                 }
             }
 
@@ -238,29 +247,32 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
             foreach (var sent in state.Sends.Where(s => s.Request.ContainingAssembly is { } a && !SymbolEqualityComparer.Default.Equals(a, context.Compilation.Assembly)
                 && !state.ReferencedModules.Any(m => SymbolEqualityComparer.Default.Equals(m.Module.ContainingAssembly, a))))
             {
-                if (sent.Request is INamedTypeSymbol request && IsConcreteRequest(request) && !handlers.Contains(request) && !elsewhere.Contains(request))
+                if (sent.Request is INamedTypeSymbol message && IsConcreteMessage(message) && !handled.Contains(message))
                 {
-                    Report(Diagnostics.NoHandler, sent.Location, request.Name);
+                    ReportNoHandler(message, sent.Location);
                 }
             }
 
-            var requests = state.ReferencedModules.SelectMany(static m => m.Requests).Concat(Discovery.OwnRequests(context.Compilation, context.CancellationToken)).ToArray();
+            var messages = state.ReferencedModules.SelectMany(static m => m.Messages).Concat(Discovery.OwnMessages(context.Compilation, context.CancellationToken)).ToArray();
             foreach (var (behavior, location, _) in state.Behaviors)
             {
-                if (requests.Length > 0 && !System.Array.Exists(requests, r => Discovery.Match(context.Compilation, behavior, r.Request, r.Response) is not null))
+                if (messages.Length > 0 && !System.Array.Exists(messages, m => Discovery.Match(context.Compilation, behavior, m) is not null))
                 {
                     Report(Diagnostics.BehaviorAppliesToNothing, location, behavior.Name);
                 }
             }
         }
 
+        // Nobody has to listen to a notification, so that is only a hint.
+        void ReportNoHandler(INamedTypeSymbol message, Location location)
+            => Report(Discovery.KindsOf(message).Contains(MessageKind.Notification) ? Diagnostics.NoListener : Diagnostics.NoHandler, location, message.Name);
+
         void Report(DiagnosticDescriptor descriptor, Location location, params object[] arguments) => context.ReportDiagnostic(Diagnostic.Create(descriptor, location, arguments));
 
         static string Names(INamedTypeSymbol[] types) => string.Join(", ", types.Select(static t => t.Name));
     }
 
-    private static bool IsConcreteRequest(INamedTypeSymbol type)
-        => type.TypeKind is TypeKind.Class or TypeKind.Struct && !type.IsAbstract && !Discovery.IsGeneric(type) && Discovery.Responses(type).Any();
+    private static bool IsConcreteMessage(INamedTypeSymbol type) => Discovery.IsConcrete(type) && !Discovery.IsGeneric(type) && Discovery.KindsOf(type).Any();
 
     internal static bool IsPublic(INamedTypeSymbol type)
     {
@@ -280,17 +292,20 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
 internal sealed class State(Compilation compilation, INamedTypeSymbol moduleAttribute)
 {
     private readonly System.Lazy<ReferencedModule[]> _referenced = new(() => [.. Discovery.ReferencedModules(compilation, default)]);
-    private readonly System.Lazy<System.Collections.Generic.HashSet<string>> _added = new(() => Discovery.AddedModules(compilation));
+    private readonly System.Lazy<HashSet<string>> _added = new(() => Discovery.AddedModules(compilation));
 
     public INamedTypeSymbol ModuleAttribute { get; } = moduleAttribute;
     public ReferencedModule[] ReferencedModules => _referenced.Value;
     public ConcurrentBag<INamedTypeSymbol> Modules { get; } = [];
+
+    /// <summary>Requests and stream queries.</summary>
     public ConcurrentBag<INamedTypeSymbol> Requests { get; } = [];
-    public ConcurrentBag<(ITypeSymbol Request, INamedTypeSymbol Handler)> Handlers { get; } = [];
+    public ConcurrentBag<INamedTypeSymbol> Notifications { get; } = [];
+    public ConcurrentBag<HandledMessage> Handlers { get; } = [];
     public ConcurrentBag<Location> Setups { get; } = [];
     public ConcurrentBag<(INamedTypeSymbol Behavior, Location Location, bool IsSingleton)> Behaviors { get; } = [];
 
-    /// <summary>Send calls with a known request. The sender is the request whose handler contains the call, if any.</summary>
+    /// <summary>Send, Stream and Publish calls with a known message. The sender is the message whose handler contains the call, if any.</summary>
     public ConcurrentBag<(ITypeSymbol Request, ITypeSymbol? Sender, Location Location)> Sends { get; } = [];
 
     /// <summary>Types registered as scoped in this project.</summary>

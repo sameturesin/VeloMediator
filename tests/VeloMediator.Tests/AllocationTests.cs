@@ -30,6 +30,19 @@ public sealed class AllocationTests
         Assert.Equal(behaviors * 24, Measure(() => sender.Send(request))); // 24 bytes is the smallest object
     }
 
+    [Fact]
+    public void A_synchronous_singleton_publish_allocates_nothing()
+    {
+        using var provider = Build(0, ServiceLifetime.Singleton);
+        var publisher = provider.GetRequiredService<IPublisher>();
+        var notification = new Ping();
+        Assert.Equal(0, Measure(() =>
+        {
+            var task = publisher.Publish(notification);
+            return new(task.IsCompletedSuccessfully ? "plain" : "");
+        }));
+    }
+
     private static ServiceProvider Build(int behaviors, ServiceLifetime lifetime) => new ServiceCollection().AddMediator(m =>
     {
         m.AddModule<TestModule>();

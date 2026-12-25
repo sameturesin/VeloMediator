@@ -48,9 +48,33 @@ public sealed class AnalyzerTests
         { "VMED017", Query("await Task.Delay(1);") },
         { "VMED017", Query("await Work.Run();") + "static class Work { public static Task Run() => Task.CompletedTask; public static Task Run(CancellationToken c) => Task.CompletedTask; }" },
         { "VMED017", Behavior("Slow", "IRequest<R>", "", "System.Func<Task> f = async () => await Task.Delay(1); _ = f; ") },
+        { "VMED001", Module + "internal sealed record List : IStreamQuery<int>;" },
+        { "VMED002", Module + ListHandler("A") + ListHandler("B") + "public sealed record List : IStreamQuery<int>;" },
+        { "VMED005", Event + "static class Outer { private sealed class Listener : INotificationHandler<Placed> " + Listen + " }" },
+        { "VMED010", Event + Listener("Placed") },
+        { "VMED012", Valid + Host("m.AddModule<AppModule>().AddBehavior(typeof(Note<>));") + NoteBehavior },
+        { "VMED013", Event + Caller("s.Send(new Placed(), c)") },
+        { "VMED013", "public sealed record List : IStreamQuery<int>;" + Caller("s.Send(new List(), c)") },
+        { "VMED017", Event + "public class Listener : INotificationHandler<Placed> { public async ValueTask Handle(Placed n, CancellationToken c) => await Task.Delay(1); }".Insert(0, Module) },
         { "VMED018", Query("await db.SaveChangesAsync(c);") + Db },
+        { "VMED021", "public sealed record Wrong; public class Publisher { public ValueTask Go(IPublisher p, CancellationToken c) => p.Publish(new Wrong(), c); }" },
+        { "VMED021", "public sealed record Get : IQuery<int>; public class Publisher { public ValueTask Go(IMediator p, CancellationToken c) => p.Publish(new Get(), c); }" },
+        { "VMED022", Module + "internal sealed record Placed : INotification;" },
+        { "VMED022", Module + Event + Host("m.AddModule<AppModule>();") },
+        { "VMED023", Module + "public abstract record Placed : INotification;" + Listener("Placed") },
+        { "VMED023", Module + Listener("INotification") },
+        { "VMED024", "public sealed record Both : IQuery<int>, INotification;" },
+        { "VMED024", "public sealed record Both : IQuery<int>, IStreamQuery<int>;" },
         { "VMED018", Query("await Task.Yield(); db.SaveChanges();") + Db },
     };
+
+    private const string Event = "public sealed record Placed : INotification;";
+    private const string Listen = "{ public ValueTask Handle(Placed n, CancellationToken c) => default; }";
+    private const string NoteBehavior = " public class Note<N> : INotificationBehavior<N> where N : INotification { public ValueTask Handle(N n, NotificationPipeline<N> next, CancellationToken c) => next.Invoke(n, c); }";
+
+    private static string Listener(string notification, string name = "Listener") => $" internal sealed class {name} : INotificationHandler<{notification}> {Listen.Replace("Placed", notification, StringComparison.Ordinal)}";
+
+    private static string ListHandler(string name) => $"internal sealed class {name} : IStreamQueryHandler<List, int> {{ public System.Collections.Generic.IAsyncEnumerable<int> Handle(List q, CancellationToken c) => throw new System.NotSupportedException(); }}";
 
     private const string Db = " public class Db { public Task SaveChangesAsync(CancellationToken c) => Task.CompletedTask; public void SaveChanges() { } }";
 
@@ -87,6 +111,11 @@ public sealed class AnalyzerTests
         Singleton("Clock x").Replace("[HandlerLifetime(Lifetime.Singleton)]", "", StringComparison.Ordinal) + "public class Clock; static class Setup { static void Add(IServiceCollection s) => s.AddScoped<Clock>(); }",
         Query("await Task.Delay(1, c); await Task.Delay(1, CancellationToken.None); await Work.Run();") + "static class Work { public static Task Run() => Task.CompletedTask; public static Task Run(int x, CancellationToken c) => Task.CompletedTask; }",
         Query("System.Func<Task> f = static async () => await Task.Delay(1); await f();"),
+        Module + Event + Listener("Placed") + Listener("Placed", "Second"),
+        Module + "public sealed record Placed<T>(T Item) : INotification;" + Listener("Placed<int>"),
+        Module + Event + Host("m.AddModule<AppModule>().AddBehavior(typeof(Note<>));") + Listener("Placed") + NoteBehavior,
+        Valid + Event + "internal sealed class Listener(ISender s) : INotificationHandler<Placed> { public async ValueTask Handle(Placed n, CancellationToken c) => await s.Send(new Get(), c); }",
+        "public record Message; public class Publisher { public ValueTask Go(IPublisher p, Message m, object o) { _ = p.Publish(o); return p.Publish(m); } }",
         "public class Elsewhere { public async Task Run(CancellationToken c) => await Task.Delay(1); }",
         Query("await db.SaveChangesAsync(c);").Replace("IQuery", "ICommand", StringComparison.Ordinal) + Db,
         "public class Unrelated { public void AddBehavior(int x) { } void M(Unrelated u) => u.AddBehavior(1); }",
@@ -107,6 +136,11 @@ public sealed class AnalyzerTests
         Assert.Equal(["VMED015", "VMED015", "VMED016"], result.Select(static d => d.Id).Order());
         Assert.Contains("First -> Second -> First", result.Single(static d => d.Id == "VMED016").GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task A_notification_that_publishes_itself_again_is_a_circle()
+        => Assert.Equal(["VMED016"], (await Compiler.Analyze(Module + Event
+            + "internal sealed class Listener(IPublisher p) : INotificationHandler<Placed> { public ValueTask Handle(Placed n, CancellationToken c) => p.Publish(new Placed(), c); }")).Select(static d => d.Id));
 
     [Theory]
     [InlineData("internal", "", OutputKind.DynamicallyLinkedLibrary, true)]

@@ -18,17 +18,53 @@ internal static class Discovery
     public static bool Is(ITypeSymbol type, string metadataName)
         => type.OriginalDefinition.MetadataName == metadataName && type.ContainingNamespace is { Name: "VeloMediator", ContainingNamespace.IsGlobalNamespace: true };
 
-    public static IEnumerable<INamedTypeSymbol> HandlerInterfaces(INamedTypeSymbol type) => type.AllInterfaces.Where(static i => Is(i, "IRequestHandler`2"));
+    /// <summary>The messages that a class handles, one for each handler interface.</summary>
+    public static IEnumerable<HandledMessage> HandledBy(INamedTypeSymbol type)
+        => type.AllInterfaces.Select(i => (Interface: i, Kind: KindOfInterface(i, "Handler"))).Where(static x => x.Kind is not null)
+            .Select(x => new HandledMessage(x.Kind!.Value, x.Interface.TypeArguments[0], x.Interface.TypeArguments[x.Interface.TypeArguments.Length - 1], type));
+
+    /// <summary>The kind of message that a handler or behavior interface is for.</summary>
+    private static MessageKind? KindOfInterface(INamedTypeSymbol type, string role)
+        => Is(type, role == "Handler" ? "IRequestHandler`2" : "IPipelineBehavior`2") ? MessageKind.Request
+        : Is(type, role == "Handler" ? "IStreamQueryHandler`2" : "IStreamBehavior`2") ? MessageKind.Stream
+        : Is(type, role == "Handler" ? "INotificationHandler`1" : "INotificationBehavior`1") ? MessageKind.Notification
+        : null;
+
+    /// <summary>The kinds of message that a type is. More than one is an error.</summary>
+    public static IEnumerable<MessageKind> KindsOf(ITypeSymbol type)
+    {
+        if (Responses(type).Any())
+        {
+            yield return MessageKind.Request;
+        }
+
+        if (type.AllInterfaces.Any(static i => Is(i, "IStreamQuery`1")))
+        {
+            yield return MessageKind.Stream;
+        }
+
+        if (type.AllInterfaces.Any(static i => Is(i, "INotification")))
+        {
+            yield return MessageKind.Notification;
+        }
+    }
+
+    /// <summary>A message type that can have instances: not abstract, not an interface, not an open generic.</summary>
+    public static bool IsConcrete(ITypeSymbol type) => type is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct, IsAbstract: false };
 
     /// <summary>The response types that a request declares. More than one is an error.</summary>
     public static IEnumerable<ITypeSymbol> Responses(ITypeSymbol request)
         => request.AllInterfaces.Where(static i => Is(i, "IRequest`1")).Select(static i => i.TypeArguments[0]);
 
     // AllInterfaces is transitive, so a project's own ICommand : ICommand<Result> is found as well.
-    public static string KindOf(ITypeSymbol request)
+    public static string RegistrationOf(HandledMessage message) => message.Kind != MessageKind.Request ? message.Kind.ToString() : RegistrationOf(message.Message);
+
+    private static string RegistrationOf(ITypeSymbol request)
         => request.AllInterfaces.Any(static i => Is(i, "ICommand`1")) ? "Command"
         : request.AllInterfaces.Any(static i => Is(i, "IQuery`1")) ? "Query"
         : "Request";
+
+    public static bool IsQuery(ITypeSymbol message) => message.AllInterfaces.Any(static i => Is(i, "IQuery`1") || Is(i, "IStreamQuery`1"));
 
     /// <summary>A class that can be registered as a handler: not abstract, not generic, and visible to other files of its project.</summary>
     public static bool IsUsableHandler(INamedTypeSymbol type)
@@ -141,15 +177,20 @@ internal static class Discovery
             .Where(static a => a.AttributeClass is { } c && Is(c, "ModuleBehaviorAttribute") && a.ConstructorArguments.Length == 1)
             .Select(static a => (a.ConstructorArguments[0].Value is INamedTypeSymbol type ? OpenBehavior(type) : null, a));
 
-    /// <summary>The single IPipelineBehavior&lt;,&gt; that a behavior implements, or null.</summary>
+    /// <summary>The single behavior interface that a class implements, or null.</summary>
     public static INamedTypeSymbol? BehaviorInterface(INamedTypeSymbol behavior)
     {
-        var all = behavior.AllInterfaces.Where(static i => Is(i, "IPipelineBehavior`2")).Take(2).ToArray();
+        var all = behavior.AllInterfaces.Where(static i => KindOfInterface(i, "Behavior") is not null).Take(2).ToArray();
         return all.Length == 1 ? all[0] : null;
     }
 
+    /// <summary>The kind of message that a behavior of a supported shape is for.</summary>
+    public static MessageKind TargetOf(INamedTypeSymbol behavior) => KindOfInterface(BehaviorInterface(behavior)!, "Behavior")!.Value;
+
+    public static bool IsBehavior(INamedTypeSymbol type) => type.AllInterfaces.Any(static i => KindOfInterface(i, "Behavior") is not null);
+
     /// <summary>
-    /// Is this a class that implements IPipelineBehavior once, and whose type parameters all follow from the request and the response?
+    /// Is this a class that implements one behavior interface once, and whose type parameters all follow from the message and the response?
     /// </summary>
     public static bool HasSupportedShape(INamedTypeSymbol behavior)
         => behavior is { TypeKind: TypeKind.Class, IsAbstract: false }
@@ -166,11 +207,19 @@ internal static class Discovery
     };
 
     /// <summary>
-    /// Request, Command or Query when that constraint on a generic method implies all constraints of the behavior; otherwise null,
-    /// and the behavior must be matched with each request.
+    /// Request, Command, Query, Stream or Notification when that constraint on a generic method implies all constraints of the
+    /// behavior; otherwise null, and the behavior must be matched with each message.
     /// </summary>
     public static string? GenericMethodKind(INamedTypeSymbol behavior)
     {
+        if (BehaviorInterface(behavior) is { TypeArguments.Length: 1 } single)
+        {
+            return behavior.TypeParameters.Length == 1 && SymbolEqualityComparer.Default.Equals(single.TypeArguments[0], behavior.TypeParameters[0])
+                && !HasFlagConstraint(behavior.TypeParameters[0]) && behavior.TypeParameters[0].ConstraintTypes.All(static c => Is(c, "INotification"))
+                ? "Notification"
+                : null;
+        }
+
         if (behavior.TypeParameters.Length != 2 || BehaviorInterface(behavior) is not { } i
             || !SymbolEqualityComparer.Default.Equals(i.TypeArguments[0], behavior.TypeParameters[0])
             || !SymbolEqualityComparer.Default.Equals(i.TypeArguments[1], behavior.TypeParameters[1]))
@@ -182,6 +231,11 @@ internal static class Discovery
         if (HasFlagConstraint(request) || HasFlagConstraint(response) || response.ConstraintTypes.Length > 0)
         {
             return null;
+        }
+
+        if (TargetOf(behavior) == MessageKind.Stream)
+        {
+            return request.ConstraintTypes.All(c => c is INamedTypeSymbol n && Is(c, "IStreamQuery`1") && SymbolEqualityComparer.Default.Equals(n.TypeArguments[0], response)) ? "Stream" : null;
         }
 
         var kind = "Request";
@@ -212,12 +266,17 @@ internal static class Discovery
             => p.HasConstructorConstraint || p.HasReferenceTypeConstraint || p.HasValueTypeConstraint || p.HasUnmanagedTypeConstraint;
     }
 
-    /// <summary>The type arguments with which the behavior handles this request, or null when it does not apply to it.</summary>
-    public static ITypeSymbol[]? Match(Compilation compilation, INamedTypeSymbol behavior, ITypeSymbol request, ITypeSymbol response)
+    /// <summary>The type arguments with which the behavior handles this message, or null when it does not apply to it.</summary>
+    public static ITypeSymbol[]? Match(Compilation compilation, INamedTypeSymbol behavior, HandledMessage handled)
     {
+        if (TargetOf(behavior) != handled.Kind)
+        {
+            return null;
+        }
+
         var pattern = BehaviorInterface(behavior)!;
         var arguments = new ITypeSymbol?[behavior.TypeParameters.Length];
-        if (!Unify(pattern.TypeArguments[0], request) || !Unify(pattern.TypeArguments[1], response))
+        if (!Unify(pattern.TypeArguments[0], handled.Message) || !Unify(pattern.TypeArguments[pattern.TypeArguments.Length - 1], handled.Response))
         {
             return null;
         }
@@ -285,12 +344,13 @@ internal static class Discovery
     public static bool IsAccessible(Compilation compilation, ITypeSymbol type)
         => IsVisibleInAssembly(type) && compilation.IsSymbolAccessibleWithin(type, compilation.Assembly);
 
-    /// <summary>The requests that this project handles.</summary>
-    public static IEnumerable<HandledRequest> OwnRequests(Compilation compilation, CancellationToken cancellationToken)
-        => AllTypes(compilation.Assembly.GlobalNamespace, cancellationToken)
-            .Where(IsUsableHandler)
-            .SelectMany(static h => HandlerInterfaces(h).Select(i => new HandledRequest(i.TypeArguments[0], i.TypeArguments[1], h)))
-            .Where(static m => IsVisibleInAssembly(m.Request) && IsVisibleInAssembly(m.Response));
+    /// <summary>The messages that this project handles.</summary>
+    public static IEnumerable<HandledMessage> OwnMessages(Compilation compilation, CancellationToken cancellationToken)
+        => AllTypes(compilation.Assembly.GlobalNamespace, cancellationToken).Where(IsUsableHandler).SelectMany(HandledBy).Where(IsRegistered);
+
+    /// <summary>Does the generator register this handler? Not when other files cannot name the types, or when no such notification can exist.</summary>
+    public static bool IsRegistered(HandledMessage handled)
+        => IsVisibleInAssembly(handled.Message) && IsVisibleInAssembly(handled.Response) && (handled.Kind != MessageKind.Notification || IsConcrete(handled.Message));
 
     /// <summary>The modules of referenced projects, read from the attributes that their generator wrote.</summary>
     public static IEnumerable<ReferencedModule> ReferencedModules(Compilation compilation, CancellationToken cancellationToken)
@@ -305,7 +365,7 @@ internal static class Discovery
             }
 
             INamedTypeSymbol? module = null;
-            var requests = new List<HandledRequest>();
+            var messages = new List<HandledMessage>();
             foreach (var attribute in assembly.GetAttributes())
             {
                 if (attribute.AttributeClass is not { } type)
@@ -318,35 +378,44 @@ internal static class Discovery
                     module = m;
                 }
                 else if (Is(type, "MediatorHandlerAttribute") && attribute.ConstructorArguments.Length == 2
-                    && attribute.ConstructorArguments[0].Value is ITypeSymbol request && attribute.ConstructorArguments[1].Value is INamedTypeSymbol handler
-                    && Responses(request).FirstOrDefault() is { } response)
+                    && attribute.ConstructorArguments[0].Value is ITypeSymbol message && attribute.ConstructorArguments[1].Value is INamedTypeSymbol handler)
                 {
-                    requests.Add(new(request, response, handler));
+                    messages.AddRange(HandledBy(handler).Where(h => SymbolEqualityComparer.Default.Equals(h.Message, message)));
                 }
             }
 
             if (module is not null)
             {
-                yield return new(module, requests);
+                yield return new(module, messages);
             }
         }
     }
 }
 
-/// <summary>A request and the class that handles it. Holds symbols, so it must not be stored in the incremental pipeline.</summary>
-internal readonly struct HandledRequest(ITypeSymbol request, ITypeSymbol response, INamedTypeSymbol handler)
+internal enum MessageKind
 {
-    public ITypeSymbol Request { get; } = request;
+    Request,
+    Stream,
+    Notification,
+}
+
+/// <summary>A message and a class that handles it. Holds symbols, so it must not be stored in the incremental pipeline.</summary>
+internal readonly struct HandledMessage(MessageKind kind, ITypeSymbol message, ITypeSymbol response, INamedTypeSymbol handler)
+{
+    public MessageKind Kind { get; } = kind;
+    public ITypeSymbol Message { get; } = message;
+
+    /// <summary>The response of a request, the item of a stream query, and for a notification the message again.</summary>
     public ITypeSymbol Response { get; } = response;
     public INamedTypeSymbol Handler { get; } = handler;
 }
 
 /// <summary>The module of a referenced project.</summary>
-internal sealed class ReferencedModule(INamedTypeSymbol module, List<HandledRequest> requests)
+internal sealed class ReferencedModule(INamedTypeSymbol module, List<HandledMessage> messages)
 {
     public INamedTypeSymbol Module { get; } = module;
-    public List<HandledRequest> Requests { get; } = requests;
+    public List<HandledMessage> Messages { get; } = messages;
 
-    /// <summary>Did the module decide for its internal requests, with [ModuleBehavior]?</summary>
+    /// <summary>Did the module decide for its internal messages, with [ModuleBehavior]?</summary>
     public bool Declares(INamedTypeSymbol behavior) => Discovery.ModuleBehaviors(Module).Any(b => SymbolEqualityComparer.Default.Equals(b.Behavior, behavior));
 }

@@ -36,6 +36,21 @@ public abstract class BehaviorCloser
     /// <returns>The pipeline step, or null.</returns>
     public virtual BehaviorNode<TRequest, TResponse>? CloseQuery<TRequest, TResponse>(ServiceLifetime lifetime)
         where TRequest : IQuery<TResponse> => CloseRequest<TRequest, TResponse>(lifetime);
+
+    /// <summary>Closes the behavior over a stream query, or returns null when it does not apply.</summary>
+    /// <typeparam name="TQuery">The query.</typeparam>
+    /// <typeparam name="T">The items.</typeparam>
+    /// <param name="lifetime">The lifetime of the behavior.</param>
+    /// <returns>The pipeline step, or null.</returns>
+    public virtual StreamBehaviorNode<TQuery, T>? CloseStream<TQuery, T>(ServiceLifetime lifetime)
+        where TQuery : IStreamQuery<T> => null;
+
+    /// <summary>Closes the behavior over a notification, or returns null when it does not apply.</summary>
+    /// <typeparam name="TNotification">The notification.</typeparam>
+    /// <param name="lifetime">The lifetime of the behavior.</param>
+    /// <returns>The pipeline step, or null.</returns>
+    public virtual NotificationBehaviorNode<TNotification>? CloseNotification<TNotification>(ServiceLifetime lifetime)
+        where TNotification : INotification => null;
 }
 
 /// <summary>
@@ -45,12 +60,29 @@ public abstract class BehaviorCloser
 [EditorBrowsable(EditorBrowsableState.Never)]
 public abstract class ExplicitBehaviorCloser
 {
+    /// <summary>The kind of message that the behavior is for. Nothing is decided about the others.</summary>
+    public virtual BehaviorTarget Target => BehaviorTarget.Request;
+
     /// <summary>Closes the behavior over a request.</summary>
     /// <param name="request">The type of the request.</param>
     /// <param name="lifetime">The lifetime of the behavior.</param>
     /// <param name="node">The pipeline step, or null when the constraints exclude the request.</param>
     /// <returns>False when nothing was decided for this request.</returns>
     public abstract bool TryClose(Type request, ServiceLifetime lifetime, out object? node);
+}
+
+/// <summary>The kinds of message, as behaviors see them. Infrastructure for generated code.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public enum BehaviorTarget
+{
+    /// <summary>Requests, commands and queries.</summary>
+    Request,
+
+    /// <summary>Stream queries.</summary>
+    Stream,
+
+    /// <summary>Notifications.</summary>
+    Notification,
 }
 
 /// <summary>
@@ -77,22 +109,28 @@ public static class BehaviorCatalog
 
     internal static bool TryGetCloser(Type behaviorType, [NotNullWhen(true)] out BehaviorCloser? closer) => Closers.TryGetValue(behaviorType, out closer);
 
-    internal static BehaviorNode<TRequest, TResponse>? CloseExplicit<TRequest, TResponse>(Type behaviorType, ServiceLifetime lifetime)
-        where TRequest : IRequest<TResponse>
+    /// <summary>Closes a behavior with constraints of its own over a message of the given kind.</summary>
+    /// <returns>The pipeline step, or null when the behavior does not apply.</returns>
+    internal static object? CloseExplicit(Type behaviorType, BehaviorTarget target, Type message, ServiceLifetime lifetime)
     {
         if (ExplicitClosers.TryGetValue(behaviorType, out var closers))
         {
             foreach (var closer in closers)
             {
-                if (closer.TryClose(typeof(TRequest), lifetime, out var node))
+                if (closer.Target != target)
                 {
-                    return (BehaviorNode<TRequest, TResponse>?)node;
+                    return null;
+                }
+
+                if (closer.TryClose(message, lifetime, out var node))
+                {
+                    return node;
                 }
             }
         }
 
         // Never skipped silently: a missing validation or authorization behavior must not go unnoticed.
         throw new MediatorConfigurationException(
-            $"The VeloMediator generator did not decide whether the behavior '{behaviorType}' applies to '{typeof(TRequest)}'. Add [ModuleBehavior(typeof(...))] with this behavior to the module that handles the request.");
+            $"The VeloMediator generator did not decide whether the behavior '{behaviorType}' applies to '{message}'. Add [ModuleBehavior(typeof(...))] with this behavior to the module that handles the message.");
     }
 }

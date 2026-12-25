@@ -12,7 +12,9 @@ services.AddMediator(m => m
     .AddModule<BillingModule>()
     .AddBehavior(typeof(LogBehavior<,>))
     .AddBehavior(typeof(AuditBehavior<,>))
-    .AddBehavior(typeof(ValidationBehavior<,>)));
+    .AddBehavior(typeof(ValidationBehavior<,>))
+    .AddBehavior(typeof(LogNotificationBehavior<>))
+    .AddBehavior(typeof(CountItemsBehavior<,>)));
 
 await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 await using var scope = provider.CreateAsyncScope();
@@ -24,6 +26,11 @@ Console.WriteLine(await sender.Send(new PlaceOrder("keyboard", 0)));
 Console.WriteLine(await sender.Send(new SendInvoice(1)));
 Console.WriteLine($"Total of the day: {await scope.ServiceProvider.GetRequiredService<OrderJobs>().CloseDay(CancellationToken.None)}");
 
+await foreach (var item in sender.Stream(new ListPrices()))
+{
+    Console.WriteLine(item);
+}
+
 var log = string.Join('\n', scope.ServiceProvider.GetRequiredService<ActivityLog>().Lines);
 Console.WriteLine(log);
 
@@ -32,6 +39,8 @@ const string Expected = """
     GetPrice started
     GetPrice finished
     PlaceOrder started
+    OrderPlaced delivered
+    billing: order 1 is open
     audit: PlaceOrder succeeded
     PlaceOrder finished
     PlaceOrder started
@@ -43,5 +52,6 @@ const string Expected = """
     CloseDay started
     audit: CloseDay succeeded
     CloseDay finished
+    ListPrices returned 2 items
     """;
 return log == Expected.ReplaceLineEndings("\n") ? 0 : 1;

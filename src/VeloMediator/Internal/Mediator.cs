@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace VeloMediator.Internal;
 
 /// <summary>Holds two references and is created once for each place that injects a sender, so it must stay this small.</summary>
-internal sealed class Mediator : ISender
+internal sealed class Mediator : IMediator
 {
     private readonly IServiceProvider _services;
     private readonly DispatchEntry?[] _table;
@@ -22,5 +22,35 @@ internal sealed class Mediator : ISender
     {
         ArgumentNullException.ThrowIfNull(request);
         return DispatchTable.Find(_table, request).InvokeObject(_services, request, cancellationToken);
+    }
+
+    [DebuggerStepThrough, StackTraceHidden]
+    public IAsyncEnumerable<T> Stream<T>(IStreamQuery<T> query, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return ((StreamEntry<T>)DispatchTable.Find(_table, query)).First.InvokeStream(_services, query, cancellationToken);
+    }
+
+    [DebuggerStepThrough, StackTraceHidden]
+    public ValueTask Publish<TNotification>(TNotification notification, CancellationToken cancellationToken = default)
+        where TNotification : INotification
+    {
+        ArgumentNullException.ThrowIfNull(notification);
+
+        // The variable may have a base type, but the handlers of the exact type are called.
+        return DispatchTable.TryFind(_table, notification.GetType()) switch
+        {
+            null => default,
+            NotificationEntry<TNotification> entry => entry.Publish(_services, notification, cancellationToken),
+            var entry => entry.PublishObject(_services, notification, cancellationToken),
+        };
+    }
+
+    public ValueTask Publish(object notification, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(notification);
+        return DispatchTable.TryFind(_table, notification.GetType()) is { } entry ? entry.PublishObject(_services, notification, cancellationToken)
+            : notification is INotification ? default
+            : throw new ArgumentException($"'{notification.GetType()}' is not a notification.", nameof(notification));
     }
 }

@@ -21,13 +21,13 @@
   <data name="VMED008_Title" xml:space="preserve"><value>Behavior bir typeof ifadesi olmalı</value></data>
   <data name="VMED008_Message" xml:space="preserve"><value>AddBehavior metoduna typeof(LoggingBehavior&lt;,&gt;) gibi bir typeof ifadesi verin. Generator başka bir değeri göremez.</value></data>
   <data name="VMED009_Title" xml:space="preserve"><value>Behavior'ın biçimi desteklenmiyor</value></data>
-  <data name="VMED009_Message" xml:space="preserve"><value>'{0}' behavior'ı abstract olmayan, en az internal bir sınıf olmalı, IPipelineBehavior&lt;TRequest, TResponse&gt; arayüzünü bir kez uygulamalı ve bütün tip parametreleri bu arayüzde geçmelidir</value></data>
+  <data name="VMED009_Message" xml:space="preserve"><value>'{0}' behavior'ı abstract olmayan, en az internal bir sınıf olmalı, IPipelineBehavior, IStreamBehavior ve INotificationBehavior arayüzlerinden yalnız birini bir kez uygulamalı ve bütün tip parametreleri bu arayüzde geçmelidir</value></data>
   <data name="VMED010_Title" xml:space="preserve"><value>Handler var ama modül yok</value></data>
   <data name="VMED010_Message" xml:space="preserve"><value>'{0}' handler'ı hiç kaydedilmiyor, çünkü bu projede modül yok. [MediatorModule] taşıyan partial bir sınıf ekleyin.</value></data>
   <data name="VMED011_Title" xml:space="preserve"><value>Modül eklenmemiş</value></data>
   <data name="VMED011_Message" xml:space="preserve"><value>'{0}' modülü erişilebilir ama eklenmemiş. AddModule&lt;{0}&gt;() çağırın; yoksa isteklerinin handler'ı olmaz.</value></data>
-  <data name="VMED012_Title" xml:space="preserve"><value>Behavior hiçbir isteğe uymuyor</value></data>
-  <data name="VMED012_Message" xml:space="preserve"><value>'{0}' behavior'ı hiçbir isteğe uymuyor. Kısıtlarını kontrol edin.</value></data>
+  <data name="VMED012_Title" xml:space="preserve"><value>Behavior hiçbir mesaja uymuyor</value></data>
+  <data name="VMED012_Message" xml:space="preserve"><value>'{0}' behavior'ı hiçbir mesaja uymuyor. Kısıtlarını kontrol edin.</value></data>
   <data name="VMED013_Title" xml:space="preserve"><value>Gönderilen nesne bir istek değil</value></data>
   <data name="VMED013_Message" xml:space="preserve"><value>'{0}' bir istek değil; göndermek her zaman hata verir. ICommand&lt;TResponse&gt; veya IQuery&lt;TResponse&gt; uygulayın.</value></data>
   <data name="VMED014_Title" xml:space="preserve"><value>Singleton, scoped servis alıyor</value></data>
@@ -44,4 +44,12 @@
   <data name="VMED019_Message" xml:space="preserve"><value>'{0}' isteği bu projede hiç gönderilmiyor</value></data>
   <data name="VMED020_Title" xml:space="preserve"><value>Behavior, internal isteğe erişemiyor</value></data>
   <data name="VMED020_Message" xml:space="preserve"><value>'{0}' behavior'ı '{1}' isteğine uyuyor, ama bu istek kendi projesinde internal. '{3}' modülüne [ModuleBehavior(typeof({2}))] ekleyin.</value></data>
+  <data name="VMED021_Title" xml:space="preserve"><value>Yayımlanan nesne bir bildirim değil</value></data>
+  <data name="VMED021_Message" xml:space="preserve"><value>'{0}' bir bildirim değil; yayımlamak her zaman hata verir. INotification uygulayın veya Send kullanın.</value></data>
+  <data name="VMED022_Title" xml:space="preserve"><value>Bildirimi kimse dinlemiyor</value></data>
+  <data name="VMED022_Message" xml:space="preserve"><value>'{0}' bildirimini dinleyen handler yok</value></data>
+  <data name="VMED023_Title" xml:space="preserve"><value>Bildirim handler'ı hiç çağrılmaz</value></data>
+  <data name="VMED023_Message" xml:space="preserve"><value>'{0}', soyut sınıf veya arayüz olan '{1}' tipini dinliyor. Yalnız tam tipin handler'ları çağrılır; somut bildirimleri dinleyin veya behavior yazın.</value></data>
+  <data name="VMED024_Title" xml:space="preserve"><value>Mesaj birden fazla türde</value></data>
+  <data name="VMED024_Message" xml:space="preserve"><value>'{0}' aynı anda istek, stream sorgusu veya bildirim. Birini seçin.</value></data>
 </root>

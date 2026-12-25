@@ -37,8 +37,17 @@ VeloMediator.HandlerLifetimeAttribute.Lifetime.get -> VeloMediator.Lifetime
 VeloMediator.ICommand<TResponse>
 VeloMediator.IFailureResult<TSelf>
 VeloMediator.IFailureResult<TSelf>.FromFailure(VeloMediator.Failure! failure) -> TSelf
+VeloMediator.IMediator
+VeloMediator.INotification
+VeloMediator.INotificationBehavior<TNotification>
+VeloMediator.INotificationBehavior<TNotification>.Handle(TNotification notification, VeloMediator.NotificationPipeline<TNotification> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+VeloMediator.INotificationHandler<TNotification>
+VeloMediator.INotificationHandler<TNotification>.Handle(TNotification notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 VeloMediator.IPipelineBehavior<TRequest, TResponse>
 VeloMediator.IPipelineBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.IPublisher
+VeloMediator.IPublisher.Publish(object! notification, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+VeloMediator.IPublisher.Publish<TNotification>(TNotification notification, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 VeloMediator.IQuery<TResponse>
 VeloMediator.IRequest<TResponse>
 VeloMediator.IRequestHandler<TRequest, TResponse>
@@ -46,16 +55,36 @@ VeloMediator.IRequestHandler<TRequest, TResponse>.Handle(TRequest request, Syste
 VeloMediator.ISender
 VeloMediator.ISender.Send(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<object?>
 VeloMediator.ISender.Send<TResponse>(VeloMediator.IRequest<TResponse>! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.ISender.Stream<T>(VeloMediator.IStreamQuery<T>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<T>!
+VeloMediator.IStreamBehavior<TQuery, T>
+VeloMediator.IStreamBehavior<TQuery, T>.Handle(TQuery query, VeloMediator.StreamPipeline<TQuery, T> next, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<T>!
+VeloMediator.IStreamQuery<T>
+VeloMediator.IStreamQueryHandler<TQuery, T>
+VeloMediator.IStreamQueryHandler<TQuery, T>.Handle(TQuery query, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<T>!
 VeloMediator.Lifetime
 VeloMediator.Lifetime.Scoped = 0 -> VeloMediator.Lifetime
 VeloMediator.Lifetime.Singleton = 1 -> VeloMediator.Lifetime
 VeloMediator.Lifetime.Transient = 2 -> VeloMediator.Lifetime
+VeloMediator.NotificationNode<TNotification>
+VeloMediator.NotificationNode<TNotification>.NotificationNode() -> void
+VeloMediator.NotificationPipeline<TNotification>
+VeloMediator.NotificationPipeline<TNotification>.Invoke(TNotification notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+VeloMediator.NotificationPipeline<TNotification>.NotificationPipeline() -> void
+VeloMediator.NotificationPipeline<TNotification>.NotificationPipeline(VeloMediator.NotificationNode<TNotification>! node, System.IServiceProvider! services) -> void
+VeloMediator.NotificationStrategyAttribute
+VeloMediator.NotificationStrategyAttribute.NotificationStrategyAttribute(VeloMediator.PublishStrategy strategy) -> void
+VeloMediator.NotificationStrategyAttribute.Strategy.get -> VeloMediator.PublishStrategy
 VeloMediator.PipelineNode
 VeloMediator.PipelineNode.PipelineNode() -> void
 VeloMediator.PipelineNode<TRequest, TResponse>
 VeloMediator.PipelineNode<TRequest, TResponse>.PipelineNode() -> void
 VeloMediator.PipelineNode<TResponse>
 VeloMediator.PipelineNode<TResponse>.PipelineNode() -> void
+VeloMediator.PublishStrategy
+VeloMediator.PublishStrategy.Background = 3 -> VeloMediator.PublishStrategy
+VeloMediator.PublishStrategy.Parallel = 2 -> VeloMediator.PublishStrategy
+VeloMediator.PublishStrategy.Sequential = 0 -> VeloMediator.PublishStrategy
+VeloMediator.PublishStrategy.SequentialContinueOnError = 1 -> VeloMediator.PublishStrategy
 VeloMediator.RequestFailedException
 VeloMediator.RequestFailedException.Failure.get -> VeloMediator.Failure!
 VeloMediator.RequestFailedException.RequestFailedException() -> void
@@ -67,12 +96,23 @@ VeloMediator.RequestPipeline<TRequest, TResponse>.Fail(VeloMediator.Failure! fai
 VeloMediator.RequestPipeline<TRequest, TResponse>.Invoke(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 VeloMediator.RequestPipeline<TRequest, TResponse>.RequestPipeline() -> void
 VeloMediator.RequestPipeline<TRequest, TResponse>.RequestPipeline(VeloMediator.PipelineNode<TRequest, TResponse>! node, System.IServiceProvider! services) -> void
+VeloMediator.StreamNode<T>
+VeloMediator.StreamNode<T>.StreamNode() -> void
+VeloMediator.StreamNode<TQuery, T>
+VeloMediator.StreamNode<TQuery, T>.StreamNode() -> void
+VeloMediator.StreamPipeline<TQuery, T>
+VeloMediator.StreamPipeline<TQuery, T>.Invoke(TQuery query, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<T>!
+VeloMediator.StreamPipeline<TQuery, T>.StreamPipeline() -> void
+VeloMediator.StreamPipeline<TQuery, T>.StreamPipeline(VeloMediator.StreamNode<TQuery, T>! node, System.IServiceProvider! services) -> void
 VeloMediator.Unit
 VeloMediator.Unit.Equals(VeloMediator.Unit other) -> bool
 VeloMediator.Unit.Unit() -> void
+abstract VeloMediator.NotificationNode<TNotification>.Invoke(System.IServiceProvider! services, TNotification notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 abstract VeloMediator.PipelineNode.InvokeObject(System.IServiceProvider! services, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<object?>
 abstract VeloMediator.PipelineNode<TRequest, TResponse>.Invoke(System.IServiceProvider! services, TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 abstract VeloMediator.PipelineNode<TResponse>.InvokeRequest(System.IServiceProvider! services, VeloMediator.IRequest<TResponse>! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+abstract VeloMediator.StreamNode<T>.InvokeStream(System.IServiceProvider! services, VeloMediator.IStreamQuery<T>! query, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<T>!
+abstract VeloMediator.StreamNode<TQuery, T>.Invoke(System.IServiceProvider! services, TQuery query, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<T>!
 override VeloMediator.Failure.Equals(object? obj) -> bool
 override VeloMediator.Failure.GetHashCode() -> int
 override VeloMediator.Failure.ToString() -> string!
@@ -83,11 +123,14 @@ override VeloMediator.PipelineNode<TRequest, TResponse>.InvokeRequest(System.ISe
 override VeloMediator.Unit.GetHashCode() -> int
 override VeloMediator.Unit.ToString() -> string!
 override sealed VeloMediator.PipelineNode<TResponse>.InvokeObject(System.IServiceProvider! services, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<object?>
+override sealed VeloMediator.StreamNode<TQuery, T>.InvokeStream(System.IServiceProvider! services, VeloMediator.IStreamQuery<T>! query, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<T>!
 static VeloMediator.Failure.operator !=(VeloMediator.Failure? left, VeloMediator.Failure? right) -> bool
 static VeloMediator.Failure.operator ==(VeloMediator.Failure? left, VeloMediator.Failure? right) -> bool
 static VeloMediator.FailureDetail.operator !=(VeloMediator.FailureDetail? left, VeloMediator.FailureDetail? right) -> bool
 static VeloMediator.FailureDetail.operator ==(VeloMediator.FailureDetail? left, VeloMediator.FailureDetail? right) -> bool
+static VeloMediator.NotificationPipeline<TNotification>.From(System.Func<TNotification, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! next) -> VeloMediator.NotificationPipeline<TNotification>
 static VeloMediator.RequestPipeline<TRequest, TResponse>.From(System.Func<TRequest, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<TResponse>>! next, System.Func<VeloMediator.Failure!, TResponse>? fail = null) -> VeloMediator.RequestPipeline<TRequest, TResponse>
+static VeloMediator.StreamPipeline<TQuery, T>.From(System.Func<TQuery, System.Threading.CancellationToken, System.Collections.Generic.IAsyncEnumerable<T>!>! next) -> VeloMediator.StreamPipeline<TQuery, T>
 static VeloMediator.Unit.Value.get -> VeloMediator.Unit
 static VeloMediator.Unit.operator !=(VeloMediator.Unit left, VeloMediator.Unit right) -> bool
 static VeloMediator.Unit.operator ==(VeloMediator.Unit left, VeloMediator.Unit right) -> bool

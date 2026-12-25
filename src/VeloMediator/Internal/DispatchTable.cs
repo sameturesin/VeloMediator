@@ -32,10 +32,18 @@ internal sealed class DispatchTable(IServiceProvider root, MediatorBuilder build
     public static DispatchEntry Find(DispatchEntry?[] table, object request)
     {
         var key = request.GetType().TypeHandle.Value;
-        return table[IndexOf(key) & (table.Length - 1)] is { } entry && entry.Key == key ? entry : Search(table, request.GetType());
+        return table[IndexOf(key) & (table.Length - 1)] is { } entry && entry.Key == key ? entry : Search(table, request.GetType()) ?? throw Unknown(request.GetType());
     }
 
-    private static DispatchEntry Search(DispatchEntry?[] table, Type type)
+    /// <summary>The row of a notification, or null when nobody listens.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static DispatchEntry? TryFind(DispatchEntry?[] table, Type type)
+    {
+        var key = type.TypeHandle.Value;
+        return table[IndexOf(key) & (table.Length - 1)] is { } entry && entry.Key == key ? entry : Search(table, type);
+    }
+
+    private static DispatchEntry? Search(DispatchEntry?[] table, Type type)
     {
         var key = type.TypeHandle.Value;
         for (var index = IndexOf(key); table[index & (table.Length - 1)] is { } entry; index++)
@@ -46,8 +54,10 @@ internal sealed class DispatchTable(IServiceProvider root, MediatorBuilder build
             }
         }
 
-        throw new MediatorConfigurationException($"No handler is registered for '{type}'. Add the module of its handler with AddModule.");
+        return null;
     }
+
+    private static MediatorConfigurationException Unknown(Type type) => new($"No handler is registered for '{type}'. Add the module of its handler with AddModule.");
 
     // Type handles are aligned addresses. The multiplication moves their differences into the upper half.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -59,8 +69,8 @@ internal sealed class DispatchTable(IServiceProvider root, MediatorBuilder build
         {
             if (table is null)
             {
-                var slots = new DispatchEntry?[BitOperations.RoundUpToPowerOf2((uint)Math.Max(builder.Requests.Count, 1) * 2)];
-                foreach (var template in builder.Requests.Values)
+                var slots = new DispatchEntry?[BitOperations.RoundUpToPowerOf2((uint)Math.Max(builder.Messages.Count, 1) * 2)];
+                foreach (var template in builder.Messages.Values)
                 {
                     var index = IndexOf(template.Key);
                     while (slots[index & (slots.Length - 1)] is not null)
@@ -79,17 +89,25 @@ internal sealed class DispatchTable(IServiceProvider root, MediatorBuilder build
     }
 }
 
-/// <summary>A row of the table: one request type and its pipeline.</summary>
-internal abstract class DispatchEntry(Type request)
+/// <summary>A row of the table: one message type and its pipeline.</summary>
+internal abstract class DispatchEntry(Type message)
 {
-    public readonly nint Key = request.TypeHandle.Value;
+    public readonly nint Key = message.TypeHandle.Value;
 
-    protected Type Request => request;
+    protected Type Message => message;
 
     /// <summary>Creates the row for a provider. The rows of the builder are only templates, because a service collection may be built twice.</summary>
     public abstract DispatchEntry Create(BehaviorRegistration[] behaviors, bool isRoot);
 
-    public abstract ValueTask<object?> InvokeObject(IServiceProvider services, object request, CancellationToken cancellationToken);
+    public virtual ValueTask<object?> InvokeObject(IServiceProvider services, object request, CancellationToken cancellationToken)
+        => throw new ArgumentException($"'{Message}' is not a request. Use Publish for a notification and Stream for a stream query.", nameof(request));
+
+    public virtual ValueTask PublishObject(IServiceProvider services, object notification, CancellationToken cancellationToken)
+        => throw new ArgumentException($"'{Message}' is not a notification.", nameof(notification));
+
+    [DoesNotReturn]
+    protected void ThrowNeedsScope() => throw new InvalidOperationException(
+        $"'{Message}' was sent from the root service provider, but its handler or one of its behaviors is not a singleton. Create a scope and resolve the mediator from it.");
 }
 
 /// <summary>Sealed, so that the cast from <see cref="DispatchEntry"/> on the hottest path is a single comparison.</summary>
@@ -105,7 +123,7 @@ internal sealed class DispatchEntry<TResponse>(Type request, PipelineFactory<TRe
         get => _first ?? Build();
     }
 
-    public override DispatchEntry Create(BehaviorRegistration[] behaviors, bool isRoot) => new DispatchEntry<TResponse>(Request, build, behaviors, isRoot);
+    public override DispatchEntry Create(BehaviorRegistration[] behaviors, bool isRoot) => new DispatchEntry<TResponse>(Message, build, behaviors, isRoot);
 
     [DebuggerStepThrough, StackTraceHidden]
     public override ValueTask<object?> InvokeObject(IServiceProvider services, object request, CancellationToken cancellationToken)
@@ -130,8 +148,4 @@ internal sealed class DispatchEntry<TResponse>(Type request, PipelineFactory<TRe
             return _first;
         }
     }
-
-    [DoesNotReturn]
-    private void ThrowNeedsScope() => throw new InvalidOperationException(
-        $"'{Request}' was sent from the root service provider, but its handler or one of its behaviors is not a singleton. Create a scope and resolve ISender from it.");
 }

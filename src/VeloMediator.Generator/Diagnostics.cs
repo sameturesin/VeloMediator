@@ -30,13 +30,17 @@ internal static class Diagnostics
     public static readonly DiagnosticDescriptor QueryChangesData = Create("VMED018", DiagnosticSeverity.Warning);
     public static readonly DiagnosticDescriptor NeverSent = Create("VMED019", DiagnosticSeverity.Info, atEnd: true);
     public static readonly DiagnosticDescriptor BehaviorNeedsModule = Create("VMED020", DiagnosticSeverity.Error);
+    public static readonly DiagnosticDescriptor NotANotification = Create("VMED021", DiagnosticSeverity.Error);
+    public static readonly DiagnosticDescriptor NoListener = Create("VMED022", DiagnosticSeverity.Info, atEnd: true);
+    public static readonly DiagnosticDescriptor NeverCalled = Create("VMED023", DiagnosticSeverity.Warning);
+    public static readonly DiagnosticDescriptor SeveralKinds = Create("VMED024", DiagnosticSeverity.Error);
 #pragma warning restore RS2008
 
     public static ImmutableArray<DiagnosticDescriptor> All { get; } =
     [
         NoHandler, SeveralHandlers, WrongResponse, SeveralResponses, UnusableHandler, InvalidModule, SeveralModules, BehaviorNotLiteral, UnsupportedBehavior,
         HandlersWithoutModule, ModuleNotAdded, BehaviorAppliesToNothing, NotARequest, SingletonUsesScoped, SendInHandler, SendCircle, TokenNotPassed,
-        QueryChangesData, NeverSent, BehaviorNeedsModule,
+        QueryChangesData, NeverSent, BehaviorNeedsModule, NotANotification, NoListener, NeverCalled, SeveralKinds,
     ];
 
     private static DiagnosticDescriptor Create(string id, DiagnosticSeverity severity, bool atEnd = false) => new(

@@ -103,6 +103,24 @@ public sealed class ProjectTests
         Assert.Equal(["VMED001"], await Analyze(asReference, setup + " public class Caller { public ValueTask<int> Call(ISender s) => s.Send(new Contracts.Ask()); }", Orders(), Contracts));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Listeners_in_several_projects_are_welcome(bool asReference)
+        => Assert.Empty(await Analyze(
+            asReference,
+            Host("m.AddModule<Orders.OrdersModule>().AddModule<HostModule>();") + " [MediatorModule] public sealed partial class HostModule; internal sealed class H : INotificationHandler<Orders.Placed> { public ValueTask Handle(Orders.Placed n, CancellationToken c) => default; }",
+            Orders(more: "public sealed record Placed : INotification; internal sealed class PlacedHandler : INotificationHandler<Placed> { public ValueTask Handle(Placed n, CancellationToken c) => default; }")));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_internal_notification_needs_a_declaration_too(bool asReference)
+        => Assert.Equal(["VMED020"], await Analyze(
+            asReference,
+            Host("m.AddModule<Orders.OrdersModule>().AddBehavior(typeof(Note<>));") + " public class Note<N> : INotificationBehavior<N> where N : class, INotification { public ValueTask Handle(N n, NotificationPipeline<N> next, CancellationToken c) => next.Invoke(n, c); }",
+            Orders(more: "internal sealed record Placed : INotification; internal sealed class PlacedHandler : INotificationHandler<Placed> { public ValueTask Handle(Placed n, CancellationToken c) => default; }")));
+
     [Fact]
     public void The_generated_code_of_an_application_with_modules_compiles()
     {

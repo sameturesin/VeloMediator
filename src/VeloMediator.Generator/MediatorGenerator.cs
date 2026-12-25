@@ -89,17 +89,23 @@ public sealed class MediatorGenerator : IIncrementalGenerator
             : "Scoped";
         return
         [
-            .. Discovery.HandlerInterfaces(type)
-                .Where(static i => Discovery.IsVisibleInAssembly(i.TypeArguments[0]) && Discovery.IsVisibleInAssembly(i.TypeArguments[1]))
-                .Select(i => new HandlerModel(
-                    i.TypeArguments[0].ToDisplayString(TypeFormat),
-                    i.TypeArguments[1].ToDisplayString(TypeFormat),
+            .. Discovery.HandledBy(type)
+                .Where(Discovery.IsRegistered)
+                .Select(h => new HandlerModel(
+                    h.Message.ToDisplayString(TypeFormat),
+                    h.Response.ToDisplayString(TypeFormat),
                     type.ToDisplayString(TypeFormat),
-                    Discovery.KindOf(i.TypeArguments[0]),
+                    Discovery.RegistrationOf(h),
                     lifetime,
-                    i.TypeArguments[1].AllInterfaces.Any(f => Discovery.Is(f, "IFailureResult`1") && SymbolEqualityComparer.Default.Equals(f.TypeArguments[0], i.TypeArguments[1])))),
+                    h.Kind == MessageKind.Request && h.Response.AllInterfaces.Any(f => Discovery.Is(f, "IFailureResult`1") && SymbolEqualityComparer.Default.Equals(f.TypeArguments[0], h.Response)),
+                    h.Kind == MessageKind.Notification ? StrategyOf(h.Message) : null)),
         ];
     }
+
+    private static string StrategyOf(ITypeSymbol notification)
+        => notification.GetAttributes().FirstOrDefault(static a => a.AttributeClass is { } c && Discovery.Is(c, "NotificationStrategyAttribute")) is { ConstructorArguments.Length: 1 } attribute
+            ? attribute.ConstructorArguments[0].Value switch { 1 => "SequentialContinueOnError", 2 => "Parallel", 3 => "Background", _ => "Sequential" }
+            : "Sequential";
 
     private static BehaviorModel? ReadBehavior(Compilation compilation, INamedTypeSymbol? behavior, CancellationToken cancellationToken)
     {
@@ -111,52 +117,56 @@ public sealed class MediatorGenerator : IIncrementalGenerator
         var shape = Discovery.BehaviorInterface(behavior)!;
         var kind = Discovery.GenericMethodKind(behavior);
         return new(
+            Discovery.TargetOf(behavior),
             (behavior.IsGenericType ? behavior.ConstructUnboundGenericType() : behavior).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             behavior.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.WithGenericsOptions(SymbolDisplayGenericsOptions.None)),
             TypeList(behavior.TypeParameters),
             shape.TypeArguments[0].ToDisplayString(TypeFormat),
-            shape.TypeArguments[1].ToDisplayString(TypeFormat),
+            shape.TypeArguments[shape.TypeArguments.Length - 1].ToDisplayString(TypeFormat),
             Constraints(behavior),
             !behavior.GetMembers("Handle").OfType<IMethodSymbol>().Any(static m => m is { DeclaredAccessibility: Accessibility.Public, IsStatic: false, Parameters.Length: 3 }),
             kind,
             new(kind is null ? Decide(compilation, behavior, cancellationToken).Distinct().OrderBy(static d => d.Test, System.StringComparer.Ordinal) : []));
     }
 
-    /// <summary>Matches a behavior with every request that this project and its referenced modules handle.</summary>
+    /// <summary>Matches a behavior with every message of its kind that this project and its referenced modules handle.</summary>
     private static IEnumerable<BehaviorDecision> Decide(Compilation compilation, INamedTypeSymbol behavior, CancellationToken cancellationToken)
     {
-        foreach (var own in Discovery.OwnRequests(compilation, cancellationToken))
+        var target = Discovery.TargetOf(behavior);
+        foreach (var own in Discovery.OwnMessages(compilation, cancellationToken).Where(m => m.Kind == target))
         {
-            yield return Decision(own, $"request == typeof({own.Request.ToDisplayString(TypeFormat)})");
+            yield return Decision(own, $"request == typeof({own.Message.ToDisplayString(TypeFormat)})");
         }
 
         foreach (var module in Discovery.ReferencedModules(compilation, cancellationToken))
         {
-            foreach (var handled in module.Requests)
+            foreach (var handled in module.Messages.Where(m => m.Kind == target))
             {
-                if (Discovery.IsAccessible(compilation, handled.Request) && Discovery.IsAccessible(compilation, handled.Response))
+                if (Discovery.IsAccessible(compilation, handled.Message) && Discovery.IsAccessible(compilation, handled.Response))
                 {
-                    yield return Decision(handled, $"request == typeof({handled.Request.ToDisplayString(TypeFormat)})");
+                    yield return Decision(handled, $"request == typeof({handled.Message.ToDisplayString(TypeFormat)})");
                 }
-                else if (Discovery.Match(compilation, behavior, handled.Request, handled.Response) is null && Discovery.IsAccessible(compilation, module.Module))
+                else if (Discovery.Match(compilation, behavior, handled) is null && Discovery.IsAccessible(compilation, module.Module))
                 {
                     // The constraints exclude an internal request. Its name is enough to say so. When they include it, the module
                     // itself must declare the behavior; the analyzer reports a missing declaration.
-                    var name = SymbolDisplay.FormatLiteral(MetadataName(handled.Request), quote: true);
-                    yield return new($"request.FullName == {name} && request.Assembly == typeof({module.Module.ToDisplayString(TypeFormat)}).Assembly", null);
+                    var name = SymbolDisplay.FormatLiteral(MetadataName(handled.Message), quote: true);
+                    yield return new($"request.ToString() == {name} && request.Assembly == typeof({module.Module.ToDisplayString(TypeFormat)}).Assembly", null);
                 }
             }
         }
 
-        BehaviorDecision Decision(HandledRequest handled, string test)
-            => new(test, Discovery.Match(compilation, behavior, handled.Request, handled.Response) is { } arguments ? TypeList(arguments) : null);
+        BehaviorDecision Decision(HandledMessage handled, string test)
+            => new(test, Discovery.Match(compilation, behavior, handled) is { } arguments ? TypeList(arguments) : null);
     }
 
     private static string TypeList(IReadOnlyCollection<ITypeSymbol> types) => types.Count == 0 ? "" : $"<{string.Join(", ", types.Select(static t => t.ToDisplayString(TypeFormat)))}>";
 
-    /// <summary>The name as reflection shows it. Handled requests are never generic.</summary>
+    /// <summary>The name as Type.ToString shows it.</summary>
     private static string MetadataName(ITypeSymbol type)
-        => type.ContainingType is { } outer ? MetadataName(outer) + "+" + type.MetadataName
+        => type is INamedTypeSymbol { ContainingType: null, IsGenericType: true, IsDefinition: false } generic
+            ? $"{MetadataName(type.OriginalDefinition)}[{string.Join(",", generic.TypeArguments.Select(MetadataName))}]"
+            : type.ContainingType is { } outer ? MetadataName(outer) + "+" + type.MetadataName
             : type.ContainingNamespace.IsGlobalNamespace ? type.MetadataName
             : type.ContainingNamespace.ToDisplayString() + "." + type.MetadataName;
 
@@ -206,8 +216,8 @@ public sealed class MediatorGenerator : IIncrementalGenerator
             return;
         }
 
-        // Two handlers for one request are reported by the analyzer.
-        var unique = handlers.Items.GroupBy(static h => h.Request).Select(static g => g.First()).ToArray();
+        // Two handlers for one request are reported by the analyzer. A notification may have many.
+        var unique = handlers.Items.GroupBy(static h => h.Kind == "Notification" ? (h.Request, h.Handler) : (h.Request, "")).Select(static g => g.First()).ToArray();
         var source = new StringBuilder(Header);
         source.Append($"\n[assembly: global::VeloMediator.MediatorManifest(typeof(global::{(module.Namespace.Length > 0 ? module.Namespace + "." : "")}{module.Name}))]\n");
         foreach (var h in unique)
@@ -233,13 +243,32 @@ public sealed class MediatorGenerator : IIncrementalGenerator
         for (var i = 0; i < unique.Length; i++)
         {
             var h = unique[i];
-            source.Append($"        builder.Add{h.Kind}<{h.Request}, {h.Response}, {h.Handler}>(global::Microsoft.Extensions.DependencyInjection.ServiceLifetime.{h.Lifetime}, static () => new Handler{i}());\n");
+var (types, strategy) = h.Strategy is null ? ($"{h.Request}, {h.Response}", "") : (h.Request, $"global::VeloMediator.PublishStrategy.{h.Strategy}, ");
+            source.Append($"        builder.Add{h.Kind}<{types}, {h.Handler}>(global::Microsoft.Extensions.DependencyInjection.ServiceLifetime.{h.Lifetime}, {strategy}static () => new Handler{i}());\n");
         }
 
         source.Append("    }\n}\n");
         for (var i = 0; i < unique.Length; i++)
         {
             var h = unique[i];
+            if (h.Kind is "Stream" or "Notification")
+            {
+                var (node, contract, result) = h.Kind == "Stream"
+                    ? ("StreamHandlerNode", $"IStreamQueryHandler<{h.Request}, {h.Response}>", $"global::System.Collections.Generic.IAsyncEnumerable<{h.Response}>")
+                    : ("NotificationHandlerNode", $"INotificationHandler<{h.Request}>", "global::System.Threading.Tasks.ValueTask");
+                var types = h.Kind == "Stream" ? $"{h.Request}, {h.Response}" : h.Request;
+                source.Append('\n').Append(ClassAttributes).Append($$"""
+                    file sealed class Handler{{i}} : global::VeloMediator.Internal.{{node}}<{{types}}, {{h.Handler}}>
+                    {
+                        {{Hidden}}
+                        public override {{result}} Invoke(global::System.IServiceProvider services, {{h.Request}} message, global::System.Threading.CancellationToken cancellationToken)
+                            => ((global::VeloMediator.{{contract}})Resolve(services)).Handle(message, cancellationToken);
+                    }
+
+                    """);
+                continue;
+            }
+
             source.Append('\n').Append(ClassAttributes).Append($$"""
                 file sealed class Handler{{i}} : global::VeloMediator.Internal.HandlerNode<{{h.Request}}, {{h.Response}}, {{h.Handler}}>
                 {
@@ -289,13 +318,20 @@ public sealed class MediatorGenerator : IIncrementalGenerator
         for (var i = 0; i < behaviors.Items.Length; i++)
         {
             var b = behaviors.Items[i];
-            var target = b.CallThroughInterface ? $"((global::VeloMediator.IPipelineBehavior<{b.Request}, {b.Response}>)Resolve(services))" : "Resolve(services)";
+            var types = b.Target == MessageKind.Notification ? b.Request : $"{b.Request}, {b.Response}";
+            var (node, contract, result) = b.Target switch
+            {
+                MessageKind.Stream => ("StreamBehaviorNode", "IStreamBehavior", $"global::System.Collections.Generic.IAsyncEnumerable<{b.Response}>"),
+                MessageKind.Notification => ("NotificationBehaviorNode", "INotificationBehavior", "global::System.Threading.Tasks.ValueTask"),
+                _ => ("BehaviorNode", "IPipelineBehavior", $"global::System.Threading.Tasks.ValueTask<{b.Response}>"),
+            };
+            var target = b.CallThroughInterface ? $"((global::VeloMediator.{contract}<{types}>)Resolve(services))" : "Resolve(services)";
             source.Append('\n').Append(ClassAttributes).Append($$"""
                 file sealed class Node{{i}}{{b.Parameters}}(global::Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime)
-                    : global::VeloMediator.Internal.BehaviorNode<{{b.Request}}, {{b.Response}}, {{b.Name}}{{b.Parameters}}>(lifetime){{b.Constraints}}
+                    : global::VeloMediator.Internal.{{node}}<{{types}}, {{b.Name}}{{b.Parameters}}>(lifetime){{b.Constraints}}
                 {
                     {{Hidden}}
-                    public override global::System.Threading.Tasks.ValueTask<{{b.Response}}> Invoke(global::System.IServiceProvider services, {{b.Request}} request, global::System.Threading.CancellationToken cancellationToken)
+                    public override {{result}} Invoke(global::System.IServiceProvider services, {{b.Request}} request, global::System.Threading.CancellationToken cancellationToken)
                         => {{target}}.Handle(request, Next(services), cancellationToken);
                 }
 
@@ -304,11 +340,12 @@ public sealed class MediatorGenerator : IIncrementalGenerator
             source.Append(ClassAttributes);
             if (b.Kind is not null)
             {
+                var open = b.Target switch { MessageKind.Stream => "TQuery, T", MessageKind.Notification => "TNotification", _ => "TRequest, TResponse" };
                 source.Append($$"""
                     file sealed class Closer{{i}} : global::VeloMediator.Internal.BehaviorCloser
                     {
-                        public override global::VeloMediator.Internal.BehaviorNode<TRequest, TResponse>? Close{{b.Kind}}<TRequest, TResponse>(global::Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime)
-                            => new Node{{i}}<TRequest, TResponse>(lifetime);
+                        public override global::VeloMediator.Internal.{{node}}<{{open}}>? Close{{b.Kind}}<{{open}}>(global::Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime)
+                            => new Node{{i}}<{{open}}>(lifetime);
                     }
 
                     """);
@@ -317,7 +354,7 @@ public sealed class MediatorGenerator : IIncrementalGenerator
 
             source.Append($$"""
                 file sealed class Closer{{i}} : global::VeloMediator.Internal.ExplicitBehaviorCloser
-                {
+                {{{(b.Target == MessageKind.Request ? "" : $"\n    public override global::VeloMediator.Internal.BehaviorTarget Target => global::VeloMediator.Internal.BehaviorTarget.{b.Target};\n")}}
                     public override bool TryClose(global::System.Type request, global::Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime, out object? node)
                     {
                         node = null;

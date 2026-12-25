@@ -35,6 +35,7 @@ Accepted when: a three-module sample with internal handlers runs on JIT and AOT;
 ## Stage 3: v1.0
 - [ ] Diagnostics about notifications: published request, sent notification, notification without a listener
 - [ ] Notifications with all strategies, streams, behaviors for both (ADR 0006)
+- [ ] `dotnet new` templates for a module, a command and a query
 - [ ] Telemetry without allocation when nobody listens
 - [ ] Message map, `see cref` documentation on partial messages
 - [ ] `VeloMediator.Testing`
@@ -48,6 +49,8 @@ Accepted when: core line coverage is at least 90 %, the mutation score is measur
 
 ## Stage 4: v1.1, ready-made behaviors
 - [ ] Logging, validation, authorization, caching, resilience
+- [ ] Audit behavior: which command, who, when and with what outcome; never the content
+- [ ] `VeloMediator.AspNetCore`: a `Failure` as a ProblemDetails response
 
 Accepted when: a missing cache scope is a compile error; commands are not retried unless asked; message content never reaches logs. **Stop for approval.**
 
@@ -55,6 +58,9 @@ Accepted when: a missing cache scope is a compile error; commands are not retrie
 - [ ] Transaction, domain events, outbox, inbox, idempotency, stable message names
 
 Accepted when: tests on real SQL Server and PostgreSQL cover a crash before and after commit, two outbox workers, simultaneous use of one idempotency key, and retry with `EnableRetryOnFailure`. **Stop for approval.**
+
+## Right after v1.0
+- [ ] Migration helper: finds MediatR handler and behavior signatures and rewrites them
 
 ## Release names
 The trusted publishing policy on nuget.org uses these values, so the release automation must use exactly the same: workflow `.github/workflows/publish.yml`, GitHub environment `nuget` with manual approval, repository `sameturesin/VeloMediator`, package owner `sameturesin`, package pattern `VeloMediator*`.

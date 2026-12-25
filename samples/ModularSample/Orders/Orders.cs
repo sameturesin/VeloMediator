@@ -14,18 +14,22 @@ public sealed record PlaceOrder(string Product, int Count) : ICommand<Result<int
     public string? Problem => Count > 0 ? null : "Order at least one.";
 }
 
+/// <summary>Other modules listen to this without knowing how orders work.</summary>
+public sealed record OrderPlaced(int OrderId, decimal Total) : INotification;
+
 internal sealed class OrderStore
 {
     public Dictionary<int, decimal> Totals { get; } = [];
 }
 
-internal sealed class PlaceOrderHandler(OrderStore store, PriceList prices) : IRequestHandler<PlaceOrder, Result<int>>
+internal sealed class PlaceOrderHandler(OrderStore store, PriceList prices, IPublisher publisher) : IRequestHandler<PlaceOrder, Result<int>>
 {
-    public ValueTask<Result<int>> Handle(PlaceOrder request, CancellationToken cancellationToken)
+    public async ValueTask<Result<int>> Handle(PlaceOrder request, CancellationToken cancellationToken)
     {
         var id = store.Totals.Count + 1;
         store.Totals[id] = request.Count * (prices.Find(request.Product) ?? 0m);
-        return new(id);
+        await publisher.Publish(new OrderPlaced(id, store.Totals[id]), cancellationToken);
+        return id;
     }
 }
 

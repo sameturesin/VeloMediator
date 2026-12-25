@@ -21,13 +21,13 @@
   <data name="VMED008_Title" xml:space="preserve"><value>Behavior must be a typeof literal</value></data>
   <data name="VMED008_Message" xml:space="preserve"><value>Pass a typeof literal to AddBehavior, for example typeof(LoggingBehavior&lt;,&gt;). The generator cannot see any other value.</value></data>
   <data name="VMED009_Title" xml:space="preserve"><value>Behavior has an unsupported shape</value></data>
-  <data name="VMED009_Message" xml:space="preserve"><value>Behavior '{0}' must be a non-abstract class, at least internal, that implements IPipelineBehavior&lt;TRequest, TResponse&gt; once and whose type parameters all appear in it</value></data>
+  <data name="VMED009_Message" xml:space="preserve"><value>Behavior '{0}' must be a non-abstract class, at least internal, that implements one of IPipelineBehavior, IStreamBehavior and INotificationBehavior once, and whose type parameters all appear in it</value></data>
   <data name="VMED010_Title" xml:space="preserve"><value>Handlers without a module</value></data>
   <data name="VMED010_Message" xml:space="preserve"><value>Handler '{0}' is never registered, because this project has no module. Add a partial class with [MediatorModule].</value></data>
   <data name="VMED011_Title" xml:space="preserve"><value>Module is not added</value></data>
   <data name="VMED011_Message" xml:space="preserve"><value>Module '{0}' is available but not added. Call AddModule&lt;{0}&gt;(), or its requests have no handler.</value></data>
-  <data name="VMED012_Title" xml:space="preserve"><value>Behavior applies to no request</value></data>
-  <data name="VMED012_Message" xml:space="preserve"><value>Behavior '{0}' applies to none of the requests. Check its constraints.</value></data>
+  <data name="VMED012_Title" xml:space="preserve"><value>Behavior applies to no message</value></data>
+  <data name="VMED012_Message" xml:space="preserve"><value>Behavior '{0}' applies to none of the messages. Check its constraints.</value></data>
   <data name="VMED013_Title" xml:space="preserve"><value>Sent object is not a request</value></data>
   <data name="VMED013_Message" xml:space="preserve"><value>'{0}' is not a request, so sending it always throws. Implement ICommand&lt;TResponse&gt; or IQuery&lt;TResponse&gt;.</value></data>
   <data name="VMED014_Title" xml:space="preserve"><value>Singleton uses a scoped service</value></data>
@@ -44,4 +44,12 @@
   <data name="VMED019_Message" xml:space="preserve"><value>Request '{0}' is never sent in this project</value></data>
   <data name="VMED020_Title" xml:space="preserve"><value>Behavior cannot reach an internal request</value></data>
   <data name="VMED020_Message" xml:space="preserve"><value>Behavior '{0}' applies to '{1}', which is internal to its project. Add [ModuleBehavior(typeof({2}))] to module '{3}'.</value></data>
+  <data name="VMED021_Title" xml:space="preserve"><value>Published object is not a notification</value></data>
+  <data name="VMED021_Message" xml:space="preserve"><value>'{0}' is not a notification, so publishing it always throws. Implement INotification, or use Send.</value></data>
+  <data name="VMED022_Title" xml:space="preserve"><value>Nobody listens to a notification</value></data>
+  <data name="VMED022_Message" xml:space="preserve"><value>No handler listens to notification '{0}'</value></data>
+  <data name="VMED023_Title" xml:space="preserve"><value>Notification handler is never called</value></data>
+  <data name="VMED023_Message" xml:space="preserve"><value>'{0}' listens to '{1}', which is abstract or an interface. Only handlers of the exact type are called; listen to the concrete notifications or write a behavior.</value></data>
+  <data name="VMED024_Title" xml:space="preserve"><value>Message is of several kinds</value></data>
+  <data name="VMED024_Message" xml:space="preserve"><value>'{0}' is more than one of request, stream query and notification. Choose one.</value></data>
 </root>

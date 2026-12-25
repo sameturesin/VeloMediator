@@ -37,6 +37,31 @@ public sealed class GeneratorTests
     public void Application_with_behaviors() => Snapshot.Match(Compiler.Generate(Application, Host));
 
     [Fact]
+    public void Notifications_and_streams() => Snapshot.Match(Compiler.Generate("""
+        namespace Shop;
+        [MediatorModule] public sealed partial class ShopModule;
+        public interface IAuditable;
+        public sealed record List(int Page) : IStreamQuery<string?>, IAuditable;
+        public sealed record Placed(int Id) : INotification;
+        [NotificationStrategy(PublishStrategy.Background)] public sealed record Changed<T>(T Item) : INotification, IAuditable;
+        internal sealed class ListHandler : IStreamQueryHandler<List, string?>
+        { public System.Collections.Generic.IAsyncEnumerable<string?> Handle(List q, CancellationToken c) => throw new System.NotSupportedException(); }
+        [HandlerLifetime(Lifetime.Singleton)] internal sealed class First : INotificationHandler<Placed>, INotificationHandler<Changed<int>>
+        { public ValueTask Handle(Placed n, CancellationToken c) => default; ValueTask INotificationHandler<Changed<int>>.Handle(Changed<int> n, CancellationToken c) => default; }
+        internal sealed class Second : INotificationHandler<Placed> { public ValueTask Handle(Placed n, CancellationToken c) => default; }
+        public sealed class Log<Q, R> : IStreamBehavior<Q, R> where Q : IStreamQuery<R>
+        { public System.Collections.Generic.IAsyncEnumerable<R> Handle(Q q, StreamPipeline<Q, R> next, CancellationToken c) => next.Invoke(q, c); }
+        public sealed class Audit<Q, R> : IStreamBehavior<Q, R> where Q : IStreamQuery<R>, IAuditable
+        { public System.Collections.Generic.IAsyncEnumerable<R> Handle(Q q, StreamPipeline<Q, R> next, CancellationToken c) => next.Invoke(q, c); }
+        public sealed class Note<N> : INotificationBehavior<N> where N : INotification
+        { public ValueTask Handle(N n, NotificationPipeline<N> next, CancellationToken c) => next.Invoke(n, c); }
+        public sealed class NoteAudited<N> : INotificationBehavior<N> where N : class, INotification, IAuditable
+        { ValueTask INotificationBehavior<N>.Handle(N n, NotificationPipeline<N> next, CancellationToken c) => next.Invoke(n, c); }
+        static class Host { public static void Add(IServiceCollection s) => s.AddMediator(m => m.AddModule<ShopModule>()
+            .AddBehavior(typeof(Log<,>)).AddBehavior(typeof(Audit<,>)).AddBehavior(typeof(Note<>)).AddBehavior(typeof(NoteAudited<>))); }
+        """));
+
+    [Fact]
     public void Module_without_handlers() => Snapshot.Match(Compiler.Generate("[MediatorModule] public partial class Empty { }"));
 
     [Fact]
