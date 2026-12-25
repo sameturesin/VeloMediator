@@ -128,8 +128,15 @@ public sealed class GuardTests
         var stopped = new TaskCompletionSource();
         _script.Run = async (_, _, ct) =>
         {
-            await using var registration = ct.Register(stopped.SetResult);
-            await Task.Delay(Timeout.Infinite, ct);
+            try
+            {
+                await Task.Delay(Timeout.Infinite, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                stopped.SetResult();
+                throw;
+            }
         };
         var provider = Build(null, s => s.AddLogging(b => b.Services.AddSingleton<ILoggerProvider>(new Collector(logs))));
         await provider.GetRequiredService<IPublisher>().Publish(new OrderArchived(1), Token);
