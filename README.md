@@ -9,7 +9,7 @@ A mediator for .NET that finds your handlers at compile time. Commands and queri
 [Guide](docs/guide/README.md) · [Türkçe kılavuz](docs/tr/README.md) · [Samples](samples) · [Coming from MediatR](docs/guide/migrating-from-mediatr.md) · [Changelog](CHANGELOG.md)
 
 > [!IMPORTANT]
-> **In development.** There is no package on nuget.org yet, and the API may still change. [What works today](#status) lists what is finished. The numbers below were measured with the code in this repository.
+> **Preview.** The packages are on [nuget.org](https://www.nuget.org/packages/VeloMediator) as `1.0.0-preview.1`, and the API may still change before `1.0.0`. [What works today](#status) lists what is finished. The numbers below were measured with the code in this repository.
 
 - [Why](#why)
 - [Benchmarks](#benchmarks)
