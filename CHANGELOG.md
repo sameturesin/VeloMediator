@@ -4,7 +4,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
-## 1.0.0-preview.1
+## 1.0.0-preview.1 - 2026-12-28
 
 The first preview. Everything is new:
 

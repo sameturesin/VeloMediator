@@ -85,7 +85,7 @@ Read them with care:
 
 ## Getting started
 
-Requires .NET 10 or later. When the first preview is published:
+Requires .NET 10 or later. The current version is a preview:
 
 ```shell
 dotnet add package VeloMediator --prerelease
