@@ -10,7 +10,7 @@ Bu maddeleri proje sahibi tamamlar. Hepsi bitmeden nuget.org'a hiçbir sürüm g
 - [x] **Trusted Publishing ilkesi.** nuget.org'da tanımlı ve etkin (2026-12-25). Değerler: iş akışı `.github/workflows/publish.yml`, GitHub ortamı `nuget`, depo `sameturesin/VeloMediator`, paket sahibi `sameturesin`, paket deseni `VeloMediator*`. Paket sahibi şu an kişisel hesap; kuruluş hesabı açılırsa ilke onun adına yeniden tanımlanır.
 - [x] **GitHub ortamı `nuget`.** Açıldı, onaylayan `sameturesin` (2026-12-28, `build/check-approval.sh` ile de doğrulandı). Depoda Settings > Environments altında `nuget` adıyla açılmalı ve "Required reviewers" bölümüne siz eklenmelisiniz. Onaylayan kişi yoksa sürüm akışı daha başta durur (`build/check-approval.sh`).
 - [x] **Özel güvenlik bildirimi.** Açık (2026-12-28). Settings > Advanced Security altında "Private vulnerability reporting". `SECURITY.md` bu forma yönlendirir.
-- [ ] **`VeloMediator.*` ad ön eki başvurusu.** 2026-12-28 tarihinde gönderildi, nuget.org'un yanıtı bekleniyor. Metin aşağıda. İlk paket yayımlandıktan sonra gönderilmesi daha uygun; nuget.org sahibin kim olduğuna oradan bakar.
+- [x] **`VeloMediator.*` ad ön eki başvurusu.** nuget.org `VeloMediator` ön ekini `sameturesin` adına ayırdı (2026-12-28). Gönderilen metin aşağıda.
 - [ ] **CLA metni için hukuk onayı.** Onaya kadar dışarıdan gelen pull request birleştirilmez.
 - [ ] **Gerçek projede deneme.** `1.0.0` kararlı sürümden önce en az bir gerçek projede kullanım.
 - [ ] **Sürüme özel onay.** `1.0.0-preview.1` için verildi ve yayımlandı (2026-12-28); her yeni sürüm için yeniden gerekir. `dotnet nuget push` yalnız o sürüm için açıkça "yayımla" denirse çalışır. nuget.org'dan paket silinemez, yalnız listeden gizlenir.

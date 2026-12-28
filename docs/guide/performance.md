@@ -1,6 +1,6 @@
 # Performance
 
-You need to do nothing. The defaults are the fast ones for an application with scoped services, and a request that touches a database takes thousands of times longer than the mediator. [The measurements](../benchmarks/stage-3.md) show how it compares with other libraries.
+You need to do nothing. The defaults are the fast ones for an application with scoped services, and a request that touches a database takes thousands of times longer than the mediator. [The measurements](../benchmarks/preview-2.md) show how it compares with other libraries.
 
 If you have a path that runs millions of times without any I/O, there are three switches.
 

@@ -2,7 +2,7 @@
 
 Mark items when they are done, so that a new session can continue from here. Rules: `CLAUDE.md`. Decisions: `docs/adr`.
 
-**Now: `1.0.0-preview.1` is on nuget.org since 2026-12-28.** All stages and the migration tool are done. Next is feedback from a real project, before a stable version. The owner approved Stage 5 on 2026-12-28. Results: `docs/quality.md`, `docs/benchmarks/stage-3.md`. Before a stable version, the owner completes the rest of `docs/YAYIN-ONCESI.md`.
+**Now: `1.0.0-preview.1` is on nuget.org since 2026-12-28.** All stages and the migration tool are done. Next is feedback from a real project, before a stable version. The owner approved Stage 5 on 2026-12-28. Results: `docs/quality.md`, `docs/benchmarks/preview-2.md`. Before a stable version, the owner completes the rest of `docs/YAYIN-ONCESI.md`.
 
 A stage is done when the build has no warnings, all tests pass, and the documents are current. Every stage ends with a short report: what is done, what was verified with command output, what could not be verified, what is next.
 
@@ -72,7 +72,7 @@ The trusted publishing policy on nuget.org uses these values, so the release aut
 ## Known risks
 | Risk | Answer |
 |---|---|
-| Without interceptors, a singleton send without behaviors and a singleton publish are 1 to 10 ns slower than with Mediator | Opt-in interceptors (ADR 0004). Published in the README |
+| Without interceptors, a singleton send without behaviors and a singleton publish are 1 to 12 ns slower than with Mediator | Opt-in interceptors (ADR 0004). Published in the README |
 | Behavior order in the brief: resilience is outside the transaction, idempotency inside it | Correct for retries, but the retried attempt must start with a clean `ChangeTracker`. Tested in Stage 5 |
 | Two hosts reference one module but hide `AddModule` in a helper assembly | The warning can be suppressed; see ADR 0001 |
 | "Step into" skips generated code | The attributes are in place and stack traces are short; only a real debugger session can confirm stepping. Manual check by the owner, still open |

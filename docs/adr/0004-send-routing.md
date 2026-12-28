@@ -10,7 +10,7 @@ Status: accepted. Table implemented in Stage 1, interceptors in Stage 3
 
 ## Why
 
-Without behaviors, a singleton send is a few nanoseconds slower than with Mediator. What is left is reading the type of the message and one table lookup. An interceptor removes both: the compiler knows the type at the call, so the place in the table is computed in advance. Then we are the faster one. The current numbers are in [the newest measurement](../benchmarks/stage-3.md).
+Without behaviors, a singleton send is a few nanoseconds slower than with Mediator. What is left is reading the type of the message and one table lookup. An interceptor removes both: the compiler knows the type at the call, so the place in the table is computed in advance. Then we are the faster one. The current numbers are in [the newest measurement](../benchmarks/preview-2.md).
 
 It stays opt-in, because it adds a second code path and frames that are harder to follow while debugging. A request that touches a database takes thousands of times longer than the difference.
 

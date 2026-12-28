@@ -4,17 +4,17 @@
 <rect x="174" y="18" width="12" height="12" rx="2" fill="#f47230"/><text x="192" y="28.5" font-size="13" fill="#191919">Mediator 3.0.2</text>
 <rect x="324" y="18" width="12" height="12" rx="2" fill="#00b894"/><text x="342" y="28.5" font-size="13" fill="#191919">MediatR 12.5.0</text>
 <text x="24" y="62" font-size="14" font-weight="600" fill="#191919">Time per request<tspan font-weight="400" fill="#666666"> (ns, lower is better)</tspan></text>
-<path d="M30 280V229.3q0 -4 4 -4h16q4 0 4 4V280z" fill="#257de0"/><text x="42" y="219.3" font-size="12" text-anchor="middle" fill="#191919">171</text>
-<path d="M68 280V209.2q0 -4 4 -4h16q4 0 4 4V280z" fill="#f47230"/><text x="80" y="199.2" font-size="12" text-anchor="middle" fill="#191919">234</text>
-<path d="M106 280V197.8q0 -4 4 -4h16q4 0 4 4V280z" fill="#00b894"/><text x="118" y="187.8" font-size="12" text-anchor="middle" fill="#191919">270</text>
+<path d="M30 280V236.9q0 -4 4 -4h16q4 0 4 4V280z" fill="#257de0"/><text x="42" y="226.9" font-size="12" text-anchor="middle" fill="#191919">173</text>
+<path d="M68 280V218.7q0 -4 4 -4h16q4 0 4 4V280z" fill="#f47230"/><text x="80" y="208.7" font-size="12" text-anchor="middle" fill="#191919">240</text>
+<path d="M106 280V203.4q0 -4 4 -4h16q4 0 4 4V280z" fill="#00b894"/><text x="118" y="193.4" font-size="12" text-anchor="middle" fill="#191919">296</text>
 <text x="80" y="300" font-size="12" text-anchor="middle" fill="#666666">0 behaviors</text>
-<path d="M162 280V212.2q0 -4 4 -4h16q4 0 4 4V280z" fill="#257de0"/><text x="174" y="202.2" font-size="12" text-anchor="middle" fill="#191919">225</text>
-<path d="M200 280V163.0q0 -4 4 -4h16q4 0 4 4V280z" fill="#f47230"/><text x="212" y="153.0" font-size="12" text-anchor="middle" fill="#191919">379</text>
-<path d="M238 280V111.3q0 -4 4 -4h16q4 0 4 4V280z" fill="#00b894"/><text x="250" y="101.3" font-size="12" text-anchor="middle" fill="#191919">541</text>
+<path d="M162 280V219.6q0 -4 4 -4h16q4 0 4 4V280z" fill="#257de0"/><text x="174" y="209.6" font-size="12" text-anchor="middle" fill="#191919">237</text>
+<path d="M200 280V187.1q0 -4 4 -4h16q4 0 4 4V280z" fill="#f47230"/><text x="212" y="177.1" font-size="12" text-anchor="middle" fill="#191919">356</text>
+<path d="M238 280V137.6q0 -4 4 -4h16q4 0 4 4V280z" fill="#00b894"/><text x="250" y="127.6" font-size="12" text-anchor="middle" fill="#191919">538</text>
 <text x="212" y="300" font-size="12" text-anchor="middle" fill="#666666">3 behaviors</text>
-<path d="M294 280V203.9q0 -4 4 -4h16q4 0 4 4V280z" fill="#257de0"/><text x="306" y="193.9" font-size="12" text-anchor="middle" fill="#191919">251</text>
-<path d="M332 280V141.9q0 -4 4 -4h16q4 0 4 4V280z" fill="#f47230"/><text x="344" y="131.9" font-size="12" text-anchor="middle" fill="#191919">445</text>
-<path d="M370 280V100.0q0 -4 4 -4h16q4 0 4 4V280z" fill="#00b894"/><text x="382" y="90.0" font-size="12" text-anchor="middle" fill="#191919">576</text>
+<path d="M294 280V204.4q0 -4 4 -4h16q4 0 4 4V280z" fill="#257de0"/><text x="306" y="194.4" font-size="12" text-anchor="middle" fill="#191919">293</text>
+<path d="M332 280V159.9q0 -4 4 -4h16q4 0 4 4V280z" fill="#f47230"/><text x="344" y="149.9" font-size="12" text-anchor="middle" fill="#191919">457</text>
+<path d="M370 280V100.0q0 -4 4 -4h16q4 0 4 4V280z" fill="#00b894"/><text x="382" y="90.0" font-size="12" text-anchor="middle" fill="#191919">677</text>
 <text x="344" y="300" font-size="12" text-anchor="middle" fill="#666666">6 behaviors</text>
 <path d="M24 280.5h388" stroke="#e4e4e4"/>
 <text x="448" y="62" font-size="14" font-weight="600" fill="#191919">Memory per request<tspan font-weight="400" fill="#666666"> (bytes, lower is better)</tspan></text>
