@@ -21,3 +21,4 @@ The first preview. Everything is new:
 - `VeloMediator.EntityFrameworkCore`: one transaction for each command, domain events, outbox and inbox, idempotent commands
 - `VeloMediator.Testing`: fake mediator, message recorder, scope helpers
 - `VeloMediator.Templates`: `velo-module`, `velo-command`, `velo-query`, `velo-notification`
+- `VeloMediator.Migration`: a command line tool that rewrites a MediatR 12 solution

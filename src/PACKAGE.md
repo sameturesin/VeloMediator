@@ -38,6 +38,7 @@ internal sealed class GetOrderHandler(ShopDbContext db) : IRequestHandler<GetOrd
 | `VeloMediator.EntityFrameworkCore` | Transactions, domain events, outbox, idempotent commands |
 | `VeloMediator.Testing` | A fake mediator and a message recorder for tests |
 | `VeloMediator.Templates` | `dotnet new velo-command` and others |
+| `VeloMediator.Migration` | A command line tool that moves a solution from MediatR 12 |
 
 [Getting started](https://github.com/sameturesin/VeloMediator/blob/main/docs/guide/getting-started.md) ·
 [Guide](https://github.com/sameturesin/VeloMediator/blob/main/docs/guide/README.md) ·

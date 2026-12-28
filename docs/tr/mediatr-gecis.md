@@ -2,7 +2,26 @@
 
 Bu kılavuz MediatR 12 içindir. Herkese açık belgelere ve 12.5.0 sürümünün davranışına dayanır. VeloMediator'ın MediatR veya Lucky Penny Software ile bağı yoktur.
 
-İşin çoğu mekaniktir; gözden kaçanı derleyici bulur. Proje proje ilerleyin. Geçiş sırasında iki kütüphane aynı uygulamada kayıtlı olabilir. Arayüz adları aynı olduğu için bir dosyada yalnız birinin namespace'ini kullanın.
+İşin çoğu mekaniktir; gözden kaçanı derleyici bulur. Elle geçerken proje proje ilerleyebilirsiniz. Geçiş sırasında iki kütüphane aynı uygulamada kayıtlı olabilir. Arayüz adları aynı olduğu için bir dosyada yalnız birinin namespace'ini kullanın.
+
+## İşin çoğunu araç yapar
+
+```bash
+dotnet tool install --global VeloMediator.Migration
+cd Cozumum
+velomediator-migrate            # neyin değişeceğini gösterir, hiçbir şey yazmaz
+velomediator-migrate --write    # dosyaları değiştirir
+```
+
+Araç klasördeki bütün C# projelerinde mesajları, handler'ları, behavior'ları, `AddMediatR` çağrısını, paket başvurularını ve global using satırlarını çevirir. Ön ve son işleyiciler (pre/post-processor) behavior olur. Biçimlendirmeniz ve yorumlarınız korunur.
+
+`--write`, commit edilmemiş değişikliği olmayan bir Git deposu ister. Sonra `git diff` ile bakın. Geri almak için `git restore .` yazın ve eklenen modül dosyalarını `git clean` ile silin.
+
+Razor dosyalarında yalnız `@using` ve `@inject` satırlarını değiştirir. Karar veremediği yerleri dosya ve satır numarasıyla listeler; kayıt kodunda `TODO VeloMediator` yorumu bırakır. Kodu derlemeden, metin olarak okur. Bu yüzden ardından çözümü derleyin ve testlerinizi çalıştırın. [Davranış farklarını](#davranış-farkları) her durumda okuyun.
+
+`--commands-and-queries` seçeneği, adı `Command` veya `Query` ile biten mesajlarda `IRequest` yerine `ICommand` veya `IQuery` yazar.
+
+Aşağıdaki adımlar aracın yaptıklarıdır. Aracın değişikliklerini okurken veya elle geçerken kullanın.
 
 ## 1. Paketi değiştirin
 
@@ -93,7 +112,7 @@ Handler `Task` yerine `ValueTask` döner. Bütün uygulama için tek bir yayıml
 
 | MediatR | Yerine |
 |---|---|
-| `IRequestPreProcessor`, `IRequestPostProcessor` | `next.Invoke` öncesinde veya sonrasında kod çalıştıran behavior |
+| `IRequestPreProcessor`, `IRequestPostProcessor` | `next.Invoke` öncesinde veya sonrasında kod çalıştıran behavior. Araç bunu yazar |
 | `IRequestExceptionHandler`, `IRequestExceptionAction` | `try` ve `catch` içeren behavior |
 | Bildirimin üst tipi için handler | [Bildirim behavior'ı](bildirimler.md#bilmekte-fayda-var) veya her tip için ayrı handler arayüzü |
 | Generic handler, `class H<T> : IRequestHandler<Get<T>, T>` | Her kapalı tip için bir sınıf. Ortak kod soyut generic bir üst sınıfta kalabilir |

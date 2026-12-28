@@ -2,7 +2,7 @@
 
 Mark items when they are done, so that a new session can continue from here. Rules: `CLAUDE.md`. Decisions: `docs/adr`.
 
-**Now: Stage 5.** The owner approved Stage 4 on 2026-12-25. Results: `docs/quality.md`, `docs/benchmarks/stage-3.md`. Before a release, the owner completes `docs/YAYIN-ONCESI.md`.
+**Now: all stages and the migration tool are done; the first preview release is next.** The owner approved Stage 5 on 2026-12-28. Results: `docs/quality.md`, `docs/benchmarks/stage-3.md`. Before a release, the owner completes `docs/YAYIN-ONCESI.md`.
 
 A stage is done when the build has no warnings, all tests pass, and the documents are current. Every stage ends with a short report: what is done, what was verified with command output, what could not be verified, what is next.
 
@@ -59,12 +59,12 @@ Accepted when: a missing cache scope is a compile error; commands are not retrie
 - [x] Transaction, domain events (ADR 0016), outbox, inbox, stable message names (ADR 0017), idempotency (ADR 0018)
 - [x] Diagnostics VMED032 to VMED035
 - [x] Guide in English and Turkish, sample, the package tried from a local feed
-- [ ] Owner approval
+- [x] Owner approval (2026-12-28)
 
 Accepted when: tests on real SQL Server and PostgreSQL cover a crash before and after commit, two outbox workers, simultaneous use of one idempotency key, and retry with `EnableRetryOnFailure`. **Stop for approval.**
 
 ## Right after v1.0
-- [ ] Migration helper: finds MediatR handler and behavior signatures and rewrites them
+- [x] Migration helper: finds MediatR handler and behavior signatures and rewrites them (ADR 0019)
 
 ## Release names
 The trusted publishing policy on nuget.org uses these values, so the release automation must use exactly the same: workflow `.github/workflows/publish.yml`, GitHub environment `nuget` with manual approval, repository `sameturesin/VeloMediator`, package owner `sameturesin`, package pattern `VeloMediator*`.

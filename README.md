@@ -390,6 +390,14 @@ provider.GetRequiredService<MessageRecorder>().ShouldHavePublished<OrderPlaced>(
 
 ## Coming from MediatR
 
+A command line tool rewrites messages, handlers, behaviors, registrations and package references of a MediatR 12 solution, and lists what needs a decision:
+
+```shell
+dotnet tool install --global VeloMediator.Migration
+velomediator-migrate            # only shows what would change
+velomediator-migrate --write    # changes the files
+```
+
 | MediatR 12 | VeloMediator |
 |---|---|
 | `Task<T> Handle(...)` | `ValueTask<T> Handle(...)` |
@@ -427,7 +435,7 @@ To read the generated code, set `EmitCompilerGeneratedFiles` to `true` in your p
 | Ready-made logging, validation, authorization, audit, caching, timeouts and retries | Works |
 | ProblemDetails for ASP.NET Core | Works |
 | EF Core transactions and domain events; outbox, inbox and idempotency on SQL Server and PostgreSQL | Works |
-| A tool that rewrites MediatR handlers and behaviors | Planned right after 1.0 |
+| A tool that rewrites a MediatR 12 solution | Works |
 
 Details are in the [plan](docs/PLAN.md) and the [overview of the public API](docs/api/PUBLIC-API.md).
 
