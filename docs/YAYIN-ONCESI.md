@@ -2,7 +2,7 @@
 
 Bu maddeleri proje sahibi tamamlar. Hepsi bitmeden nuget.org'a hiçbir sürüm gönderilmez.
 
-- [x] **Yazılı izin.** Gerekmiyor: proje sahibi bunun kişisel bir proje olduğunu bildirdi (2026-12-28). Görev kapsamında yazılmış kod eklenirse izin yeniden gerekir; Apache-2.0 patent izni de içerdiği için yazı bunu açıkça kapsamalıdır.
+- [x] **Yazılı izin.** Gerekmiyor: proje sahibi bunun kişisel bir proje olduğunu, mesai dışında kendi bilgisayarında yazıldığını ve kişisel yazılımı kısıtlayan bir sözleşme veya iş yeri kuralı bulunmadığını bildirdi (2026-12-28). Görev kapsamında yazılmış kod eklenirse izin yeniden gerekir; Apache-2.0 patent izni de içerdiği için yazı bunu açıkça kapsamalıdır.
 - [x] **Hak sahipliği.** Haklar proje sahibinde: Samet ÜRESİN. Dayanağı, sahibin yukarıdaki beyanıdır.
 - [x] **Telif sahibi adı.** Samet ÜRESİN (2026-12-25). README dosyasında ve paketlerin `Authors` ve `Copyright` alanlarında yazıyor.
 - [ ] **`VeloMediator` marka araştırması.** TÜRKPATENT, EUIPO ve USPTO kayıtlarında yazılım sınıfları (9 ve 42). İlk arama 2026-12-28'de TMview üzerinde yapıldı: adında "VeloMediator" geçen marka bulunmadı; ofis veya sınıf süzgeci görünmüyordu. "Velo" gibi benzer adlar aranmadı.
