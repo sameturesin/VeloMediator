@@ -7,13 +7,14 @@ Bu maddeleri proje sahibi tamamlar. Hepsi bitmeden nuget.org'a hiçbir sürüm g
 - [x] **Telif sahibi adı.** Samet ÜRESİN (2026-12-25). README dosyasında ve paketlerin `Authors` ve `Copyright` alanlarında yazıyor. Yukarıdaki hak sahipliği maddesinin cevabı farklı çıkarsa yayımdan önce değiştirilir.
 - [ ] **`VeloMediator` marka araştırması.** TÜRKPATENT, EUIPO ve USPTO kayıtlarında yazılım sınıfları (9 ve 42).
 - [ ] **nuget.org kuruluş hesabı.** Üyelerin hepsinde iki adımlı doğrulama açık olsun, en az iki yönetici bulunsun.
-- [ ] **Trusted Publishing ilkesi.** Değerler: iş akışı `.github/workflows/publish.yml`, GitHub ortamı `nuget`, depo `sameturesin/VeloMediator`, paket sahibi `sameturesin`, paket deseni `VeloMediator*`. Paket sahibi şu an kişisel hesap; kuruluş hesabı açılırsa ilke onun adına yeniden tanımlanır.
-- [ ] **GitHub ortamı `nuget`.** Depoda Settings > Environments altında `nuget` adıyla açılmalı ve "Required reviewers" bölümüne siz eklenmelisiniz. Bu yapılmazsa sürüm etiketi onay beklemeden yayımlar.
+- [x] **Trusted Publishing ilkesi.** nuget.org'da tanımlı ve etkin (2026-12-25). Değerler: iş akışı `.github/workflows/publish.yml`, GitHub ortamı `nuget`, depo `sameturesin/VeloMediator`, paket sahibi `sameturesin`, paket deseni `VeloMediator*`. Paket sahibi şu an kişisel hesap; kuruluş hesabı açılırsa ilke onun adına yeniden tanımlanır.
+- [ ] **GitHub ortamı `nuget`.** Depoda Settings > Environments altında `nuget` adıyla açılmalı ve "Required reviewers" bölümüne siz eklenmelisiniz. Onaylayan kişi yoksa sürüm akışı daha başta durur (`build/check-approval.sh`).
 - [ ] **Özel güvenlik bildirimi.** Settings > Advanced Security altında "Private vulnerability reporting" açılmalı. `SECURITY.md` bu forma yönlendirir.
 - [ ] **`VeloMediator.*` ad ön eki başvurusu.** Metin aşağıda. İlk paket yayımlandıktan sonra gönderilmesi daha uygun; nuget.org sahibin kim olduğuna oradan bakar.
 - [ ] **CLA metni için hukuk onayı.** Onaya kadar dışarıdan gelen pull request birleştirilmez.
 - [ ] **Kurum içi deneme.** `1.0.0` kararlı sürümden önce en az bir gerçek projede kullanım.
 - [ ] **Sürüme özel onay.** `dotnet nuget push` yalnız o sürüm için açıkça "yayımla" denirse çalışır. nuget.org'dan paket silinemez, yalnız listeden gizlenir.
+- [ ] **Depo tanıtımı (isteğe bağlı).** Deponun ana sayfasında About bölümü: "A mediator for .NET that finds your handlers at compile time". Konular: `dotnet`, `csharp`, `mediator`, `cqrs`, `source-generator`, `aot`.
 
 ## Ad ön eki başvurusunun metni
 
@@ -35,7 +36,11 @@ Alıcı: `account@nuget.org`. nuget.org hesabına kayıtlı e-posta adresinden g
 
 ## Sürüm çıkarma
 
-1. `CHANGELOG.md` içinde "Unreleased" bölümü sürüm numarasını alır.
-2. `main` üzerinde `v1.0.0-preview.1` gibi bir etiket oluşturulup gönderilir.
-3. `publish.yml` derler, testleri koşar, paketleri yapar ve boş bir projede dener.
-4. GitHub sizden `nuget` ortamı için onay ister. **Onay verdiğinizde paketler yayımlanır ve geri alınamaz.**
+İlk sürümün numarası `1.0.0-preview.1`.
+
+1. `CHANGELOG.md` içinde sürümün kendi bölümü olur. Bölüm yoksa akış durur.
+2. README'deki "When the first preview is published" sözü kaldırılır.
+3. `main` üzerinde `v1.0.0-preview.1` etiketi oluşturulup gönderilir.
+4. `publish.yml` onaylayan kişi olduğunu denetler, derler, testleri koşar, paketleri yapar ve boş projelerde dener.
+5. GitHub sizden `nuget` ortamı için onay ister. **Onay verdiğinizde paketler yayımlanır ve geri alınamaz.**
+6. Yayımdan sonra akış, GitHub'da sürüm sayfasını kendisi açar.

@@ -7,7 +7,7 @@ Most of the work is mechanical, and the compiler finds what you miss. By hand yo
 ## The tool does most of it
 
 ```bash
-dotnet tool install --global VeloMediator.Migration
+dotnet tool install --global VeloMediator.Migration --prerelease
 cd MySolution
 velomediator-migrate            # shows what would change, writes nothing
 velomediator-migrate --write    # changes the files

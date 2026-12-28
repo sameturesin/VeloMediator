@@ -123,7 +123,7 @@ app.MapGet("/orders/{id:int}", (int id, ISender sender, CancellationToken ct) =>
 Templates write the message and the handler for you:
 
 ```shell
-dotnet new install VeloMediator.Templates
+dotnet new install VeloMediator.Templates@1.0.0-preview.1
 dotnet new velo-query -n GetOrder --response "Order?"
 ```
 
@@ -393,7 +393,7 @@ provider.GetRequiredService<MessageRecorder>().ShouldHavePublished<OrderPlaced>(
 A command line tool rewrites messages, handlers, behaviors, registrations and package references of a MediatR 12 solution, and lists what needs a decision:
 
 ```shell
-dotnet tool install --global VeloMediator.Migration
+dotnet tool install --global VeloMediator.Migration --prerelease
 velomediator-migrate            # only shows what would change
 velomediator-migrate --write    # changes the files
 ```

@@ -8,6 +8,7 @@
     <PackageTags>mediator template dotnet-new cqrs velomediator dotnet</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/sameturesin/VeloMediator</PackageProjectUrl>
+    <PackageReleaseNotes>https://github.com/sameturesin/VeloMediator/blob/main/CHANGELOG.md</PackageReleaseNotes>
     <PackageIcon>icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <IncludeContentInPack>true</IncludeContentInPack>

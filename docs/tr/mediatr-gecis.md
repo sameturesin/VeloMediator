@@ -7,7 +7,7 @@ Bu kılavuz MediatR 12 içindir. Herkese açık belgelere ve 12.5.0 sürümünü
 ## İşin çoğunu araç yapar
 
 ```bash
-dotnet tool install --global VeloMediator.Migration
+dotnet tool install --global VeloMediator.Migration --prerelease
 cd Cozumum
 velomediator-migrate            # neyin değişeceğini gösterir, hiçbir şey yazmaz
 velomediator-migrate --write    # dosyaları değiştirir
