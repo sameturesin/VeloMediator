@@ -17,7 +17,7 @@ internal abstract class BackgroundWork
 /// </summary>
 internal sealed partial class BackgroundQueue(IServiceProvider root, BackgroundOptions options, ILoggerFactory? loggers = null) : IHostedService, IDisposable
 {
-    private readonly Channel<BackgroundWork> _channel = Channel.CreateBounded<BackgroundWork>(new BoundedChannelOptions(options.Capacity) { SingleReader = true });
+    private readonly Channel<BackgroundWork> _channel = Channel.CreateBounded<BackgroundWork>(new BoundedChannelOptions(options.Capacity));
     private readonly CancellationTokenSource _abort = new();
     private readonly AsyncLocal<bool> _isWorker = new();
     private readonly ILogger _logger = loggers?.CreateLogger("VeloMediator.Background") ?? NullLogger.Instance;
@@ -81,10 +81,24 @@ internal sealed partial class BackgroundQueue(IServiceProvider root, BackgroundO
         if (!_abort.IsCancellationRequested)
         {
             _abort.Cancel();
-            if (_channel.Reader.Count > 0)
-            {
-                LogLost(_channel.Reader.Count);
-            }
+            ReportLost(0);
+        }
+    }
+
+    /// <summary>
+    /// Takes out what still waits, instead of only counting it: the reader may be taking something at the same moment, and then only
+    /// one of the two may report it.
+    /// </summary>
+    private void ReportLost(int count)
+    {
+        while (_channel.Reader.TryRead(out _))
+        {
+            count++;
+        }
+
+        if (count > 0)
+        {
+            LogLost(count);
         }
     }
 
@@ -110,6 +124,7 @@ internal sealed partial class BackgroundQueue(IServiceProvider root, BackgroundO
         {
             if (_abort.IsCancellationRequested)
             {
+                ReportLost(1); // this one is not in the queue any more
                 return;
             }
 
