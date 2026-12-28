@@ -4,11 +4,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+## 1.0.0-preview.2 - 2026-12-28
+
 ### Added
 - Activity `Deliver ...` for each delivery of an outbox message, around the handler and its transaction
 
+### Changed
+- Interceptors are on in optimized builds and off in debug builds. Until now a project had to ask for them. `<VeloMediatorInterceptors>false</VeloMediatorInterceptors>` turns them off
+- Interceptors also cover calls whose message type is not sealed
+- `Publish` with several handlers, the lookup of a message, and the start of an application are faster ([measurements](docs/benchmarks/preview-2.md))
+
 ### Fixed
 - An outbox message that came from the handler of another outbox message started a new trace instead of continuing the first one
+- With interceptors, a call inside an expression tree was replaced, which a mocking library such as Moq would not have understood
+- The warning about background notifications that are lost in a shutdown could miss one that had just left the queue
 
 ## 1.0.0-preview.1 - 2026-12-28
 

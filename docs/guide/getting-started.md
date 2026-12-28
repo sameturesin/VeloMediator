@@ -65,7 +65,7 @@ Now delete `GetOrderHandler` and build again. The build fails with `VMED001: No 
 ## Less typing
 
 ```shell
-dotnet new install VeloMediator.Templates@1.0.0-preview.1
+dotnet new install VeloMediator.Templates@1.0.0-preview.2
 dotnet new velo-query -n GetOrder --response "string?"
 ```
 
