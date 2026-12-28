@@ -22,3 +22,4 @@ Each record says what was decided, why, and what was measured or left unverified
 | [0016](0016-transactions-and-domain-events.md) | One transaction for each command, and event types that say when |
 | [0017](0017-outbox-and-inbox.md) | Outbox with leases, inbox for each handler, at least once |
 | [0018](0018-idempotency.md) | Idempotency keys in the transaction of the command |
+| [0019](0019-migration-tool.md) | The MediatR migration tool reads syntax only and shows before it writes |

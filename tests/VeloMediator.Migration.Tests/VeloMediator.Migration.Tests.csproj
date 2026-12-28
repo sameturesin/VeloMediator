@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <ProjectReference Include="../../src/VeloMediator/VeloMediator.csproj" />
+    <ProjectReference Include="../../src/VeloMediator.CodeFixes/VeloMediator.CodeFixes.csproj" />
+    <ProjectReference Include="../../src/VeloMediator.Generator/VeloMediator.Generator.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../VeloMediator.Generator.Tests/Compiler.cs" />
+    <!-- 12.5.0 only: the last Apache-2.0 release. The examples are compiled against it before they are migrated. -->
+    <PackageReference Include="MediatR" />
+    <ProjectReference Include="../../src/VeloMediator.Migration/VeloMediator.Migration.csproj" />
+  </ItemGroup>
+</Project>

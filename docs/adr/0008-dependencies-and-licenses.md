@@ -16,6 +16,8 @@ Added in Stage 4, only for `VeloMediator.Behaviors`: FluentValidation 12.2.0 (Ap
 
 Added in Stage 5, only for `VeloMediator.EntityFrameworkCore`: Microsoft.EntityFrameworkCore.Relational 10.0.0 (MIT). The provider is the choice of the application. Tests and samples also use Microsoft.EntityFrameworkCore.SqlServer 10.0.16 and 11.0.1 (MIT), Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4 and 11.0.0 (PostgreSQL license), and Testcontainers.MsSql and Testcontainers.PostgreSql 4.17.0 (MIT).
 
+Added after Stage 5, only for the tool `VeloMediator.Migration`: Microsoft.CodeAnalysis.CSharp 5.0.0 (MIT). A tool package contains its dependencies, so these files are inside of it; see `THIRD-PARTY-NOTICES.md`. Its tests compile examples against MediatR 12.5.0 (Apache-2.0).
+
 ## Test and build tools
 
 xunit.v3 4.0.4 (Apache-2.0), Shouldly 4.3.0 (BSD-3-Clause), Testcontainers 4.17.0 (MIT), BenchmarkDotNet 0.15.8 (MIT), coverlet 10.1.1 (MIT), Stryker.NET 5.2.0 (Apache-2.0, read from the license file in the package).

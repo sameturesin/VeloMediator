@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>velomediator-migrate</ToolCommandName>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Title>VeloMediator.Migration: moves a solution from MediatR to VeloMediator</Title>
+    <Description>A command line tool that rewrites MediatR 12 messages, handlers, behaviors, registrations and package references for VeloMediator, and lists what needs a person. Not affiliated with MediatR.</Description>
+    <PackageTags>mediator mediatr migration dotnet-tool velomediator dotnet</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="../PACKAGE.md" />
+    <None Include="README.md" Pack="true" PackagePath="" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <!-- Only to know its public names, so that a file with a type of the same name can be written without an ambiguity. -->
+    <ProjectReference Include="../VeloMediator.Abstractions/VeloMediator.Abstractions.csproj" />
+    <InternalsVisibleTo Include="VeloMediator.Migration.Tests" />
+  </ItemGroup>
+</Project>
