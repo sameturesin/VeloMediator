@@ -10,4 +10,6 @@
     <ProjectReference Include="../../src/VeloMediator.EntityFrameworkCore/VeloMediator.EntityFrameworkCore.csproj" />
     <ProjectReference Include="../../src/VeloMediator.Generator/VeloMediator.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
+  <!-- What the package brings to an application: interceptors in optimized builds. -->
+  <Import Project="../../src/VeloMediator/buildTransitive/VeloMediator.targets" />
 </Project>

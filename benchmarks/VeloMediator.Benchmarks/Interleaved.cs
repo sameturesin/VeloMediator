@@ -21,14 +21,14 @@ internal static class Interleaved
             var mediator = Contenders.MediatorSingleton10.Setup.Build(behaviors, ServiceLifetime.Singleton).GetRequiredService<Mediator.ISender>();
             var mediatr = Contenders.MediatR10.Setup.Build(behaviors, ServiceLifetime.Singleton, ServiceLifetime.Singleton).GetRequiredService<MediatR.ISender>();
             Compare($"singleton,{behaviors}", 20_000, only,
-                ("Direct", n => Direct(direct, n)), ("VeloMediator", n => Velo(velo, n)), ("VeloMediator (interceptor)", n => VeloDirect(velo, n)), ("Mediator 3.0.2", n => Mediator(mediator, n)), ("MediatR 12.5.0", n => MediatR(mediatr, n)));
+                ("Direct", n => Direct(direct, n)), ("VeloMediator", n => Velo(velo, n)), ("VeloMediator (type unknown)", n => VeloUnknown(velo, n)), ("Mediator 3.0.2", n => Mediator(mediator, n)), ("Mediator 3.0.2 (concrete class)", n => MediatorConcrete((Contenders.MediatorSingleton10.Generated.Mediator)mediator, n)), ("MediatR 12.5.0", n => MediatR(mediatr, n)));
         }
 
         var velo500 = Contenders.VeloSingleton500.Setup.Build(0, ServiceLifetime.Singleton).GetRequiredService<ISender>();
         var mediator500 = Contenders.MediatorSingleton500.Setup.Build(0, ServiceLifetime.Singleton).GetRequiredService<Mediator.ISender>();
         var mediatr500 = Contenders.MediatR500.Setup.Build(0, ServiceLifetime.Singleton, ServiceLifetime.Singleton).GetRequiredService<MediatR.ISender>();
         Compare("singleton 500 messages,0", 20_000, only,
-            ("VeloMediator", n => Velo500(velo500, n)), ("Mediator 3.0.2", n => Mediator500(mediator500, n)), ("MediatR 12.5.0", n => MediatR500(mediatr500, n)));
+            ("VeloMediator", n => Velo500(velo500, n)), ("VeloMediator (type unknown)", n => VeloUnknown500(velo500, n)), ("Mediator 3.0.2", n => Mediator500(mediator500, n)), ("MediatR 12.5.0", n => MediatR500(mediatr500, n)));
 
         {
             var direct = new Contenders.VeloSingleton10.PingAsyncHandler();
@@ -46,11 +46,11 @@ internal static class Interleaved
             var mediator = Contenders.MediatorSingleton10.Setup.Build(0, ServiceLifetime.Singleton).GetRequiredService<Mediator.IPublisher>();
             var mediatr = Contenders.MediatR10.Setup.Build(0, ServiceLifetime.Singleton, ServiceLifetime.Singleton).GetRequiredService<MediatR.IPublisher>();
             Compare("publish to listeners (singleton),1", 10_000, only,
-                ("VeloMediator", n => Publish(velo, new Contenders.VeloSingleton10.Note1(), n)), ("VeloMediator (interceptor)", n => PublishDirect(velo, n)), ("Mediator 3.0.2", n => Publish(mediator, new Contenders.MediatorSingleton10.Note1(), n)),
-                ("MediatR 12.5.0", n => Publish(mediatr, new Contenders.MediatR10.Note1(), n)));
+                ("VeloMediator", n => Publish1(velo, n)), ("VeloMediator (type unknown)", n => PublishUnknown1(velo, n)), ("Mediator 3.0.2", n => PublishMediator1(mediator, n)),
+                ("MediatR 12.5.0", n => PublishMediatR1(mediatr, n)));
             Compare("publish to listeners (singleton),5", 5_000, only,
-                ("VeloMediator", n => Publish(velo, new Contenders.VeloSingleton10.Note5(), n)), ("VeloMediator (interceptor)", n => PublishDirect5(velo, n)), ("Mediator 3.0.2", n => Publish(mediator, new Contenders.MediatorSingleton10.Note5(), n)),
-                ("MediatR 12.5.0", n => Publish(mediatr, new Contenders.MediatR10.Note5(), n)));
+                ("VeloMediator", n => Publish5(velo, n)), ("VeloMediator (type unknown)", n => PublishUnknown5(velo, n)), ("Mediator 3.0.2", n => PublishMediator5(mediator, n)),
+                ("MediatR 12.5.0", n => PublishMediatR5(mediatr, n)));
         }
 
         {
@@ -58,11 +58,11 @@ internal static class Interleaved
             var mediator = Contenders.MediatorScoped10.Setup.Build(0, ServiceLifetime.Transient);
             var mediatr = Contenders.MediatR10.Setup.Build(0, ServiceLifetime.Scoped, ServiceLifetime.Transient);
             Compare("publish to listeners (scoped),1", 2_000, only,
-                ("VeloMediator", n => ScopedPublish(velo, new Contenders.VeloScoped10.Note1(), n)), ("Mediator 3.0.2", n => ScopedPublishMediator(mediator, new Contenders.MediatorScoped10.Note1(), n)),
-                ("MediatR 12.5.0", n => ScopedPublishMediatR(mediatr, new Contenders.MediatR10.Note1(), n)));
+                ("VeloMediator", n => ScopedPublish1(velo, n)), ("Mediator 3.0.2", n => ScopedPublishMediator1(mediator, n)),
+                ("MediatR 12.5.0", n => ScopedPublishMediatR1(mediatr, n)));
             Compare("publish to listeners (scoped),5", 2_000, only,
-                ("VeloMediator", n => ScopedPublish(velo, new Contenders.VeloScoped10.Note5(), n)), ("Mediator 3.0.2", n => ScopedPublishMediator(mediator, new Contenders.MediatorScoped10.Note5(), n)),
-                ("MediatR 12.5.0", n => ScopedPublishMediatR(mediatr, new Contenders.MediatR10.Note5(), n)));
+                ("VeloMediator", n => ScopedPublish5(velo, n)), ("Mediator 3.0.2", n => ScopedPublishMediator5(mediator, n)),
+                ("MediatR 12.5.0", n => ScopedPublishMediatR5(mediatr, n)));
         }
 
         foreach (var behaviors in new[] { 0, 3, 6 })
@@ -130,9 +130,8 @@ internal static class Interleaved
 
     [MethodImpl(MethodImplOptions.NoInlining)] private static void Direct(Contenders.VeloSingleton10.PingHandler h, int n) { var p = VeloPing; for (var i = 0; i < n; i++) { _ = h.Handle(p, default).Result; } }
     [MethodImpl(MethodImplOptions.NoInlining)] private static void Velo(ISender s, int n) { var p = VeloPing; for (var i = 0; i < n; i++) { _ = s.Send(p).Result; } }
-    [MethodImpl(MethodImplOptions.NoInlining)] private static void VeloDirect(ISender s, int n) { var p = VeloPing; for (var i = 0; i < n; i++) { _ = Internal.DirectSend.Send<Contenders.VeloSingleton10.Ping, Contenders.VeloSingleton10.Pong>(s, p, default).Result; } }
-    [MethodImpl(MethodImplOptions.NoInlining)] private static void PublishDirect(IPublisher p, int n) { var note = new Contenders.VeloSingleton10.Note1(); for (var i = 0; i < n; i++) { Internal.DirectSend.Publish(p, note, default).GetAwaiter().GetResult(); } }
-    [MethodImpl(MethodImplOptions.NoInlining)] private static void PublishDirect5(IPublisher p, int n) { var note = new Contenders.VeloSingleton10.Note5(); for (var i = 0; i < n; i++) { Internal.DirectSend.Publish(p, note, default).GetAwaiter().GetResult(); } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void VeloUnknown(ISender s, int n) { IRequest<Contenders.VeloSingleton10.Pong> p = VeloPing; for (var i = 0; i < n; i++) { _ = s.Send(p).Result; } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void VeloUnknown500(ISender s, int n) { IRequest<Contenders.VeloSingleton500.Pong> p = VeloPing500; for (var i = 0; i < n; i++) { _ = s.Send(p).Result; } }
     [MethodImpl(MethodImplOptions.NoInlining)] private static void Velo500(ISender s, int n) { var p = VeloPing500; for (var i = 0; i < n; i++) { _ = s.Send(p).Result; } }
     [MethodImpl(MethodImplOptions.NoInlining)] private static void Mediator(Mediator.ISender s, int n) { var p = MediatorPing; for (var i = 0; i < n; i++) { _ = s.Send(p).Result; } }
     [MethodImpl(MethodImplOptions.NoInlining)] private static void Mediator500(Mediator.ISender s, int n) { var p = MediatorPing500; for (var i = 0; i < n; i++) { _ = s.Send(p).Result; } }
@@ -149,10 +148,20 @@ internal static class Interleaved
     [MethodImpl(MethodImplOptions.NoInlining)] private static void ScopedMediator(ServiceProvider p, int n) { for (var i = 0; i < n; i++) { using var s = p.CreateScope(); _ = s.ServiceProvider.GetRequiredService<Mediator.ISender>().Send(MediatorPingScoped).Result; } }
     [MethodImpl(MethodImplOptions.NoInlining)] private static void ScopedMediatR(ServiceProvider p, int n) { for (var i = 0; i < n; i++) { using var s = p.CreateScope(); _ = s.ServiceProvider.GetRequiredService<MediatR.ISender>().Send(MediatRPing).Result; } }
 
-    [MethodImpl(MethodImplOptions.NoInlining)] private static void Publish<T>(IPublisher p, T note, int n) where T : INotification { for (var i = 0; i < n; i++) { var t = p.Publish(note); if (!t.IsCompletedSuccessfully) { t.GetAwaiter().GetResult(); } } }
-    [MethodImpl(MethodImplOptions.NoInlining)] private static void Publish<T>(Mediator.IPublisher p, T note, int n) where T : Mediator.INotification { for (var i = 0; i < n; i++) { var t = p.Publish(note); if (!t.IsCompletedSuccessfully) { t.GetAwaiter().GetResult(); } } }
-    [MethodImpl(MethodImplOptions.NoInlining)] private static void Publish<T>(MediatR.IPublisher p, T note, int n) where T : MediatR.INotification { for (var i = 0; i < n; i++) { var t = p.Publish(note); if (!t.IsCompletedSuccessfully) { t.GetAwaiter().GetResult(); } } }
-    [MethodImpl(MethodImplOptions.NoInlining)] private static void ScopedPublish<T>(ServiceProvider p, T note, int n) where T : INotification { for (var i = 0; i < n; i++) { using var s = p.CreateScope(); s.ServiceProvider.GetRequiredService<IPublisher>().Publish(note).GetAwaiter().GetResult(); } }
-    [MethodImpl(MethodImplOptions.NoInlining)] private static void ScopedPublishMediator<T>(ServiceProvider p, T note, int n) where T : Mediator.INotification { for (var i = 0; i < n; i++) { using var s = p.CreateScope(); s.ServiceProvider.GetRequiredService<Mediator.IPublisher>().Publish(note).GetAwaiter().GetResult(); } }
-    [MethodImpl(MethodImplOptions.NoInlining)] private static void ScopedPublishMediatR<T>(ServiceProvider p, T note, int n) where T : MediatR.INotification { for (var i = 0; i < n; i++) { using var s = p.CreateScope(); s.ServiceProvider.GetRequiredService<MediatR.IPublisher>().Publish(note).GetAwaiter().GetResult(); } }
+    // Written out for each library and message, so that every library gets a call whose message type is known, as in an application.
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void Publish1(IPublisher p, int n) { var note = new Contenders.VeloSingleton10.Note1(); for (var i = 0; i < n; i++) { p.Publish(note).GetAwaiter().GetResult(); } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void ScopedPublish1(ServiceProvider p, int n) { var note = new Contenders.VeloScoped10.Note1(); for (var i = 0; i < n; i++) { using var s = p.CreateScope(); s.ServiceProvider.GetRequiredService<IPublisher>().Publish(note).GetAwaiter().GetResult(); } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void Publish5(IPublisher p, int n) { var note = new Contenders.VeloSingleton10.Note5(); for (var i = 0; i < n; i++) { p.Publish(note).GetAwaiter().GetResult(); } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void ScopedPublish5(ServiceProvider p, int n) { var note = new Contenders.VeloScoped10.Note5(); for (var i = 0; i < n; i++) { using var s = p.CreateScope(); s.ServiceProvider.GetRequiredService<IPublisher>().Publish(note).GetAwaiter().GetResult(); } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void PublishMediator1(Mediator.IPublisher p, int n) { var note = new Contenders.MediatorSingleton10.Note1(); for (var i = 0; i < n; i++) { p.Publish(note).GetAwaiter().GetResult(); } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void ScopedPublishMediator1(ServiceProvider p, int n) { var note = new Contenders.MediatorScoped10.Note1(); for (var i = 0; i < n; i++) { using var s = p.CreateScope(); s.ServiceProvider.GetRequiredService<Mediator.IPublisher>().Publish(note).GetAwaiter().GetResult(); } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void PublishMediator5(Mediator.IPublisher p, int n) { var note = new Contenders.MediatorSingleton10.Note5(); for (var i = 0; i < n; i++) { p.Publish(note).GetAwaiter().GetResult(); } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void ScopedPublishMediator5(ServiceProvider p, int n) { var note = new Contenders.MediatorScoped10.Note5(); for (var i = 0; i < n; i++) { using var s = p.CreateScope(); s.ServiceProvider.GetRequiredService<Mediator.IPublisher>().Publish(note).GetAwaiter().GetResult(); } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void PublishMediatR1(MediatR.IPublisher p, int n) { var note = new Contenders.MediatR10.Note1(); for (var i = 0; i < n; i++) { p.Publish(note).GetAwaiter().GetResult(); } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void ScopedPublishMediatR1(ServiceProvider p, int n) { var note = new Contenders.MediatR10.Note1(); for (var i = 0; i < n; i++) { using var s = p.CreateScope(); s.ServiceProvider.GetRequiredService<MediatR.IPublisher>().Publish(note).GetAwaiter().GetResult(); } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void PublishMediatR5(MediatR.IPublisher p, int n) { var note = new Contenders.MediatR10.Note5(); for (var i = 0; i < n; i++) { p.Publish(note).GetAwaiter().GetResult(); } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void ScopedPublishMediatR5(ServiceProvider p, int n) { var note = new Contenders.MediatR10.Note5(); for (var i = 0; i < n; i++) { using var s = p.CreateScope(); s.ServiceProvider.GetRequiredService<MediatR.IPublisher>().Publish(note).GetAwaiter().GetResult(); } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void PublishUnknown1(IPublisher p, int n) { INotification note = new Contenders.VeloSingleton10.Note1(); for (var i = 0; i < n; i++) { p.Publish(note).GetAwaiter().GetResult(); } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void PublishUnknown5(IPublisher p, int n) { INotification note = new Contenders.VeloSingleton10.Note5(); for (var i = 0; i < n; i++) { p.Publish(note).GetAwaiter().GetResult(); } }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static void MediatorConcrete(Contenders.MediatorSingleton10.Generated.Mediator s, int n) { var p = MediatorPing; for (var i = 0; i < n; i++) { _ = s.Send(p).Result; } }
 }
