@@ -9,10 +9,11 @@ namespace VeloMediator.Internal;
 public static class DirectSend
 {
     /// <summary>
-    /// Sends a request whose exact type is known at compile time. The caller is not generic, so the compiler can compute the place in
-    /// the table in advance. Any sender that is not the mediator of this library, such as a fake one in a test, is called normally.
+    /// Sends a request whose type is known at compile time. The caller is not generic, so the compiler can compute the place in the
+    /// table in advance. A sender that is not the mediator of this library, such as a fake one in a test, is called normally, and so is
+    /// any sender with a request of a derived type.
     /// </summary>
-    /// <typeparam name="TRequest">The exact type of the request.</typeparam>
+    /// <typeparam name="TRequest">The type of the request.</typeparam>
     /// <typeparam name="TResponse">The response.</typeparam>
     /// <param name="sender">The sender of the original call.</param>
     /// <param name="request">The request.</param>
@@ -21,12 +22,12 @@ public static class DirectSend
     [DebuggerStepThrough, StackTraceHidden, MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask<TResponse> Send<TRequest, TResponse>(ISender sender, IRequest<TResponse> request, CancellationToken cancellationToken)
         where TRequest : IRequest<TResponse>
-        => sender is Mediator mediator && request is not null && !Telemetry.IsOn && DispatchTable.TryFind(mediator.Table, typeof(TRequest)) is DispatchEntry<TResponse> entry
+        => sender is Mediator mediator && request is not null && request.GetType() == typeof(TRequest) && !Telemetry.IsOn && DispatchTable.TryFind(mediator.Table, typeof(TRequest)) is DispatchEntry<TResponse> entry
             ? entry.First.InvokeRequest(mediator.Services, request, cancellationToken)
             : sender.Send(request!, cancellationToken);
 
-    /// <summary>Publishes a notification whose exact type is known at compile time.</summary>
-    /// <typeparam name="TNotification">The exact type of the notification.</typeparam>
+    /// <summary>Publishes a notification whose type is known at compile time.</summary>
+    /// <typeparam name="TNotification">The type of the notification.</typeparam>
     /// <param name="publisher">The publisher of the original call.</param>
     /// <param name="notification">The notification.</param>
     /// <param name="cancellationToken">The token of the call.</param>
@@ -34,7 +35,7 @@ public static class DirectSend
     [DebuggerStepThrough, StackTraceHidden, MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask Publish<TNotification>(IPublisher publisher, TNotification notification, CancellationToken cancellationToken)
         where TNotification : INotification
-        => publisher is Mediator mediator && notification is not null && !Telemetry.IsOn && DispatchTable.TryFind(mediator.Table, typeof(TNotification)) is NotificationEntry<TNotification> entry
+        => publisher is Mediator mediator && notification is not null && notification.GetType() == typeof(TNotification) && !Telemetry.IsOn && DispatchTable.TryFind(mediator.Table, typeof(TNotification)) is NotificationEntry<TNotification> entry
             ? entry.Publish(mediator.Services, notification, cancellationToken)
             : publisher.Publish(notification!, cancellationToken);
 }

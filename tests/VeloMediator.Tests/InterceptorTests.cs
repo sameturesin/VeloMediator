@@ -1,6 +1,18 @@
+using System.Linq.Expressions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace VeloMediator.Tests;
+
+public record BaseMessage : IRequest<string>;
+
+public sealed record DerivedMessage : BaseMessage;
+
+internal sealed class BaseOrDerivedHandler : IRequestHandler<BaseMessage, string>, IRequestHandler<DerivedMessage, string>
+{
+    public ValueTask<string> Handle(BaseMessage request, CancellationToken cancellationToken) => new("base");
+
+    public ValueTask<string> Handle(DerivedMessage request, CancellationToken cancellationToken) => new("derived");
+}
 
 /// <summary>Runs with and without interceptors. A fake sender must receive the call in both cases.</summary>
 public sealed class InterceptorTests
@@ -46,6 +58,24 @@ public sealed class InterceptorTests
         var mediator = provider.GetRequiredService<IMediator>();
         await Assert.ThrowsAsync<MediatorConfigurationException>(async () => await mediator.Send(new Plain(), Token));
         await mediator.Publish(new Ping(), Token);
+    }
+
+    [Fact]
+    public async Task A_derived_message_goes_to_its_own_handler()
+    {
+        await using var provider = Application.Build();
+        await using var scope = provider.CreateAsyncScope();
+        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+        BaseMessage plain = new(), derived = new DerivedMessage();
+        Assert.Equal("base", await mediator.Send(plain, Token));
+        Assert.Equal("derived", await mediator.Send(derived, Token));
+    }
+
+    [Fact]
+    public void An_expression_tree_keeps_the_original_call()
+    {
+        Expression<Func<ISender, ValueTask<string>>> send = static s => s.Send(new Plain(), default);
+        Assert.Equal(typeof(ISender), ((MethodCallExpression)send.Body).Method.DeclaringType);
     }
 
     private sealed class Fake : IMediator

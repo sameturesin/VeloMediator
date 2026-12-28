@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace VeloMediator.Internal;
@@ -21,7 +22,7 @@ public abstract class HandlerNode<TRequest, TResponse, [DynamicallyAccessedMembe
     // Nodes belong to one provider. Only a singleton handler is kept, and only after it was constructed successfully.
     private THandler? _singleton;
 
-    internal bool IsSingleton { get; set; }
+    internal bool IsSingleton;
 
     /// <summary>Gets the handler for the current scope.</summary>
     /// <param name="services">The provider of the current scope.</param>
@@ -36,7 +37,7 @@ public abstract class HandlerNode<TRequest, TResponse, [DynamicallyAccessedMembe
     protected static T CreateFailure<T>(Failure failure)
         where T : IFailureResult<T> => T.FromFailure(failure);
 
-    [DebuggerStepThrough, StackTraceHidden]
+    [DebuggerStepThrough, StackTraceHidden, MethodImpl(MethodImplOptions.NoInlining)]
     private THandler Get(IServiceProvider services)
     {
         var handler = services.GetRequiredService<THandler>();

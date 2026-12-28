@@ -25,6 +25,7 @@ public static class MediatorServiceCollectionExtensions
             }
         }
 
+        Telemetry.Prepare();
         var builder = new MediatorBuilder(services);
         configure(builder);
         builder.Complete();

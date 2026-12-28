@@ -1,5 +1,12 @@
 <Project>
-  <!-- <VeloMediatorInterceptors>true</VeloMediatorInterceptors> in a project shortens the way of Send and Publish calls. Off by default. -->
+  <!--
+    Interceptors shorten the way of Send and Publish calls. They are on in optimized builds and off in debug builds, where every step
+    should be visible. <VeloMediatorInterceptors>true</VeloMediatorInterceptors> or false in a project decides for all its builds.
+  -->
+  <PropertyGroup Condition="'$(VeloMediatorInterceptors)' == ''">
+    <VeloMediatorInterceptors>false</VeloMediatorInterceptors>
+    <VeloMediatorInterceptors Condition="'$(Optimize)' == 'true'">true</VeloMediatorInterceptors>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(VeloMediatorInterceptors)' == 'true'">
     <InterceptorsNamespaces>$(InterceptorsNamespaces);VeloMediator.Generated</InterceptorsNamespaces>
   </PropertyGroup>

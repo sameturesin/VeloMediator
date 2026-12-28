@@ -30,9 +30,9 @@ public abstract class StreamBehaviorNode<TQuery, T> : StreamNode<TQuery, T>, IBe
 {
     private protected StreamBehaviorNode(ServiceLifetime lifetime) => Lifetime = lifetime;
 
-    internal StreamNode<TQuery, T> NextNode { get; set; } = null!;
+    internal StreamNode<TQuery, T> NextNode = null!;
 
-    internal ServiceLifetime Lifetime { get; }
+    internal readonly ServiceLifetime Lifetime;
 
     ServiceLifetime IBehaviorNode.Lifetime => Lifetime;
 

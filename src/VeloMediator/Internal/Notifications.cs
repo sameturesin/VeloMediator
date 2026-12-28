@@ -17,7 +17,7 @@ public abstract class NotificationHandlerNode<TNotification, [DynamicallyAccesse
     // As in HandlerNode: only a singleton is kept, and only after it was constructed successfully.
     private THandler? _singleton;
 
-    internal bool IsSingleton { get; set; }
+    internal bool IsSingleton;
 
     /// <summary>Gets the handler for the current scope.</summary>
     /// <param name="services">The provider of the current scope.</param>
@@ -25,7 +25,7 @@ public abstract class NotificationHandlerNode<TNotification, [DynamicallyAccesse
     [DebuggerStepThrough, StackTraceHidden]
     protected THandler Resolve(IServiceProvider services) => _singleton ?? Get(services);
 
-    [DebuggerStepThrough, StackTraceHidden]
+    [DebuggerStepThrough, StackTraceHidden, MethodImpl(MethodImplOptions.NoInlining)]
     private THandler Get(IServiceProvider services)
     {
         var handler = services.GetRequiredService<THandler>();
@@ -46,9 +46,9 @@ public abstract class NotificationBehaviorNode<TNotification> : NotificationNode
 {
     private protected NotificationBehaviorNode(ServiceLifetime lifetime) => Lifetime = lifetime;
 
-    internal NotificationNode<TNotification> NextNode { get; set; } = null!;
+    internal NotificationNode<TNotification> NextNode = null!;
 
-    internal ServiceLifetime Lifetime { get; }
+    internal readonly ServiceLifetime Lifetime;
 
     ServiceLifetime IBehaviorNode.Lifetime => Lifetime;
 
@@ -132,8 +132,56 @@ internal sealed class NotificationEntry<TNotification>(PublishStrategy strategy,
             return Other(services, notification, cancellationToken);
         }
 
+        return steps.Length == 1 ? steps[0].Invoke(services, notification, cancellationToken) : InOrder(steps, services, notification, cancellationToken);
+    }
+
+    [DebuggerStepThrough, StackTraceHidden]
+    private static ValueTask InOrder(NotificationNode<TNotification>[] steps, IServiceProvider services, TNotification notification, CancellationToken cancellationToken)
+    {
+        // The first handlers have calls of their own: the JIT can call a handler directly only from a place that sees mostly the same one.
         var last = steps.Length - 1;
-        for (var i = 0; i < last; i++)
+        var first = steps[0].Invoke(services, notification, cancellationToken);
+        if (!first.IsCompletedSuccessfully)
+        {
+            return Rest(first, 1, steps, services, notification, cancellationToken);
+        }
+
+        first.GetAwaiter().GetResult(); // a pooled source may be behind the task
+
+        if (last > 1)
+        {
+            var task = steps[1].Invoke(services, notification, cancellationToken);
+            if (!task.IsCompletedSuccessfully)
+            {
+                return Rest(task, 2, steps, services, notification, cancellationToken);
+            }
+
+            task.GetAwaiter().GetResult(); // a pooled source may be behind the task
+        }
+
+        if (last > 2)
+        {
+            var task = steps[2].Invoke(services, notification, cancellationToken);
+            if (!task.IsCompletedSuccessfully)
+            {
+                return Rest(task, 3, steps, services, notification, cancellationToken);
+            }
+
+            task.GetAwaiter().GetResult(); // a pooled source may be behind the task
+        }
+
+        if (last > 3)
+        {
+            var task = steps[3].Invoke(services, notification, cancellationToken);
+            if (!task.IsCompletedSuccessfully)
+            {
+                return Rest(task, 4, steps, services, notification, cancellationToken);
+            }
+
+            task.GetAwaiter().GetResult(); // a pooled source may be behind the task
+        }
+
+        for (var i = 4; i < last; i++)
         {
             var task = steps[i].Invoke(services, notification, cancellationToken);
             if (!task.IsCompletedSuccessfully)
@@ -141,7 +189,7 @@ internal sealed class NotificationEntry<TNotification>(PublishStrategy strategy,
                 return Rest(task, i + 1, steps, services, notification, cancellationToken);
             }
 
-            task.GetAwaiter().GetResult(); // a pooled source may be behind the task
+            task.GetAwaiter().GetResult();
         }
 
         return steps[last].Invoke(services, notification, cancellationToken);

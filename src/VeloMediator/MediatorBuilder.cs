@@ -15,13 +15,13 @@ public sealed class MediatorBuilder
 
     internal MediatorBuilder(IServiceCollection services) => _services = services;
 
-    internal Dictionary<Type, DispatchEntry> Messages { get; } = [];
+    internal readonly Dictionary<Type, DispatchEntry> Messages = [];
 
     internal BackgroundOptions BackgroundOptions { get; } = new();
 
-    internal bool UsesBackground { get; private set; }
+    internal bool UsesBackground;
 
-    internal List<BehaviorRegistration> Behaviors { get; } = [];
+    internal readonly List<BehaviorRegistration> Behaviors = [];
 
     /// <summary>Adds the handlers of a project. Adding the same module again has no effect.</summary>
     /// <typeparam name="TModule">The class marked with <see cref="MediatorModuleAttribute"/>.</typeparam>

@@ -138,9 +138,8 @@ public sealed class MediatorGenerator : IIncrementalGenerator
 
         var argument = (call.ArgumentList.Arguments.FirstOrDefault(static a => a.NameColon?.Name.Identifier.ValueText is "request" or "notification") ?? call.ArgumentList.Arguments[0]).Expression;
         if (model.GetTypeInfo(argument, cancellationToken).Type is not INamedTypeSymbol message || !Discovery.IsConcrete(message)
-            || !(message.IsSealed || message.IsValueType || argument is BaseObjectCreationExpressionSyntax)
             || message.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
-            || !IsClosed(message) || !IsClosed(method.TypeArguments[0]))
+            || !IsClosed(message) || !IsClosed(method.TypeArguments[0]) || IsInExpressionTree(call, model, cancellationToken))
         {
             return null;
         }
@@ -160,6 +159,25 @@ public sealed class MediatorGenerator : IIncrementalGenerator
             IArrayTypeSymbol a => IsClosed(a.ElementType),
             _ => false,
         };
+    }
+
+    /// <summary>
+    /// An expression tree is data for somebody who expects to find the original method in it, such as a mocking library:
+    /// <c>mock.Setup(m =&gt; m.Send(It.IsAny&lt;Get&gt;(), default))</c>.
+    /// </summary>
+    private static bool IsInExpressionTree(SyntaxNode call, SemanticModel model, CancellationToken cancellationToken)
+    {
+        for (var node = call.Parent; node is not null and not MemberDeclarationSyntax; node = node.Parent)
+        {
+            // A query may be translated, too. Whether it is does not show in its type, so no query is touched.
+            if (node is QueryExpressionSyntax
+                || (node is LambdaExpressionSyntax && model.GetTypeInfo(node, cancellationToken).ConvertedType is { Name: "Expression", ContainingNamespace.Name: "Expressions" }))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>How to continue a partial message of this project, so that its documentation can point to the handler; otherwise null.</summary>

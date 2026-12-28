@@ -25,6 +25,28 @@ public readonly record struct StockChanged(int Id) : ITracedNotification;
 
 public sealed record Unheard : INotification;
 
+/// <summary>Has more handlers than the publisher calls one by one, before it goes on in a loop.</summary>
+public sealed record Popular(int Id) : INotification;
+
+internal abstract class PopularHandler(string name, Script script, ScopeId scope) : INotificationHandler<Popular>
+{
+    public ValueTask Handle(Popular notification, CancellationToken cancellationToken) => script.Handle(name, notification.Id, scope, cancellationToken);
+}
+
+internal sealed class PopularA(Script script, ScopeId scope) : PopularHandler("A", script, scope);
+
+internal sealed class PopularB(Script script, ScopeId scope) : PopularHandler("B", script, scope);
+
+internal sealed class PopularC(Script script, ScopeId scope) : PopularHandler("C", script, scope);
+
+internal sealed class PopularD(Script script, ScopeId scope) : PopularHandler("D", script, scope);
+
+internal sealed class PopularE(Script script, ScopeId scope) : PopularHandler("E", script, scope);
+
+internal sealed class PopularF(Script script, ScopeId scope) : PopularHandler("F", script, scope);
+
+internal sealed class PopularG(Script script, ScopeId scope) : PopularHandler("G", script, scope);
+
 public sealed record Ping : INotification;
 
 /// <summary>What the handlers of a test do, and what they saw. The key is "handler" or "handler:id".</summary>
@@ -112,6 +134,53 @@ public sealed class TracedBehavior<TNotification>(Script script) : INotification
 
 public sealed class NotificationTests
 {
+    [Theory]
+    [InlineData("")]
+    [InlineData("A")]
+    [InlineData("B")]
+    [InlineData("C")]
+    [InlineData("D")]
+    [InlineData("E")]
+    [InlineData("F")]
+    [InlineData("G")]
+    [InlineData("ABCDEFG")]
+    public async Task Many_handlers_run_one_after_another(string slow)
+    {
+        await using var provider = Application.Build();
+        await using var scope = provider.CreateAsyncScope();
+        var script = provider.GetRequiredService<Script>();
+        var running = 0;
+        script.Run = async (name, _, token) =>
+        {
+            Assert.Equal(1, Interlocked.Increment(ref running));
+            if (slow.Contains(name, StringComparison.Ordinal))
+            {
+                await Task.Delay(1, token);
+            }
+
+            Interlocked.Decrement(ref running);
+        };
+        await scope.ServiceProvider.GetRequiredService<IPublisher>().Publish(new Popular(1), TestContext.Current.CancellationToken);
+        Assert.Equal(["A1", "B1", "C1", "D1", "E1", "F1", "G1"], script.Log);
+    }
+
+    [Theory]
+    [InlineData("A", 1)]
+    [InlineData("C", 3)]
+    [InlineData("F", 6)]
+    [InlineData("G", 7)]
+    public async Task The_first_error_stops_the_other_handlers(string failing, int calls)
+    {
+        await using var provider = Application.Build();
+        await using var scope = provider.CreateAsyncScope();
+        var script = provider.GetRequiredService<Script>();
+        script.Run = (name, _, _) => name == failing ? ValueTask.FromException(new InvalidOperationException(name)) : default;
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            async () => await scope.ServiceProvider.GetRequiredService<IPublisher>().Publish(new Popular(1), TestContext.Current.CancellationToken));
+        Assert.Equal(failing, error.Message);
+        Assert.Equal(calls, script.Log.Count);
+    }
+
     private readonly Script _script = new();
     private readonly LogCollector _logs = new();
 

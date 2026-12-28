@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace VeloMediator.Internal;
@@ -14,9 +15,9 @@ public abstract class BehaviorNode<TRequest, TResponse> : PipelineNode<TRequest,
 {
     private protected BehaviorNode(ServiceLifetime lifetime) => Lifetime = lifetime;
 
-    internal PipelineNode<TRequest, TResponse> NextNode { get; set; } = null!;
+    internal PipelineNode<TRequest, TResponse> NextNode = null!;
 
-    internal ServiceLifetime Lifetime { get; }
+    internal readonly ServiceLifetime Lifetime;
 
     ServiceLifetime IBehaviorNode.Lifetime => Lifetime;
 
@@ -62,7 +63,7 @@ public abstract class BehaviorNode<TRequest, TResponse, [DynamicallyAccessedMemb
     [DebuggerStepThrough, StackTraceHidden]
     protected TBehavior Resolve(IServiceProvider services) => _singleton ?? Get(services);
 
-    [DebuggerStepThrough, StackTraceHidden]
+    [DebuggerStepThrough, StackTraceHidden, MethodImpl(MethodImplOptions.NoInlining)]
     private TBehavior Get(IServiceProvider services)
     {
         var behavior = services.GetRequiredService<TBehavior>();

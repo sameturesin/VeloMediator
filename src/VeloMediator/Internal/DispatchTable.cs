@@ -6,7 +6,16 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace VeloMediator.Internal;
 
-internal readonly record struct BehaviorRegistration(Type Behavior, ServiceLifetime Lifetime);
+/// <summary>
+/// A class, and fields instead of properties here and in the other types that every application needs for its first message: each
+/// property, and each collection of a struct, is one more method that the JIT has to compile while an application starts.
+/// </summary>
+internal sealed class BehaviorRegistration(Type behavior, ServiceLifetime lifetime)
+{
+    public readonly Type Behavior = behavior;
+
+    public readonly ServiceLifetime Lifetime = lifetime;
+}
 
 /// <summary>Builds the pipeline of a request and says whether it may run without a scope.</summary>
 internal delegate (PipelineNode<TResponse> First, bool AllSingleton) PipelineFactory<TResponse>(IReadOnlyList<BehaviorRegistration> behaviors);
@@ -37,7 +46,7 @@ internal sealed class DispatchTable(IServiceProvider root, MediatorBuilder build
     public static DispatchEntry Find(DispatchEntry?[] table, object request)
     {
         var key = request.GetType().TypeHandle.Value;
-        return table[IndexOf(key) & (table.Length - 1)] is { } entry && entry.Key == key ? entry : Search(table, request.GetType()) ?? throw Unknown(request.GetType());
+        return table[IndexOf(key) & (table.Length - 1)] is { } entry && entry.Key == key ? entry : SearchOrThrow(table, request);
     }
 
     /// <summary>The row of a notification, or null when nobody listens.</summary>
@@ -47,6 +56,9 @@ internal sealed class DispatchTable(IServiceProvider root, MediatorBuilder build
         var key = type.TypeHandle.Value;
         return table[IndexOf(key) & (table.Length - 1)] is { } entry && entry.Key == key ? entry : Search(table, type);
     }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static DispatchEntry SearchOrThrow(DispatchEntry?[] table, object request) => Search(table, request.GetType()) ?? throw Unknown(request.GetType());
 
     private static DispatchEntry? Search(DispatchEntry?[] table, Type type)
     {
@@ -74,7 +86,7 @@ internal sealed class DispatchTable(IServiceProvider root, MediatorBuilder build
         {
             if (table is null)
             {
-                var slots = new DispatchEntry?[BitOperations.RoundUpToPowerOf2((uint)Math.Max(builder.Messages.Count, 1) * 2)];
+                var slots = new DispatchEntry?[SizeOf(builder.Messages.Values)];
                 foreach (var template in builder.Messages.Values)
                 {
                     var index = IndexOf(template.Key);
@@ -92,6 +104,34 @@ internal sealed class DispatchTable(IServiceProvider root, MediatorBuilder build
             return table;
         }
     }
+
+    /// <summary>
+    /// A size at which as few messages as possible share a place, because a message in the place of another one costs a longer search on
+    /// every send. An application of ordinary size gets a table without any. The table holds only references, so it may be generous.
+    /// </summary>
+    private static int SizeOf(Dictionary<Type, DispatchEntry>.ValueCollection messages)
+    {
+        var smallest = (int)BitOperations.RoundUpToPowerOf2((uint)Math.Max(messages.Count, 1) * 2);
+        var (best, fewest) = (smallest, int.MaxValue);
+        for (var size = smallest; size <= Math.Max(smallest * 2, 1024) && fewest > 0; size *= 2)
+        {
+            var taken = new bool[size];
+            var shared = 0;
+            foreach (var message in messages)
+            {
+                ref var place = ref taken[IndexOf(message.Key) & (size - 1)];
+                shared += place ? 1 : 0;
+                place = true;
+            }
+
+            if (shared < fewest)
+            {
+                (best, fewest) = (size, shared);
+            }
+        }
+
+        return best;
+    }
 }
 
 /// <summary>A row of the table: one message type and its pipeline.</summary>
@@ -99,10 +139,10 @@ internal abstract class DispatchEntry(Type message, string kind)
 {
     public readonly nint Key = message.TypeHandle.Value;
 
-    public Type Message => message;
+    public readonly Type Message = message;
 
     /// <summary>What telemetry calls this kind of message.</summary>
-    public string Kind => kind;
+    public readonly string Kind = kind;
 
     public virtual bool IsNotification => false;
 
@@ -143,6 +183,7 @@ internal sealed class DispatchEntry<TResponse>(Type request, string kind, Pipeli
         => First.InvokeObject(services, request, cancellationToken);
 
     // An exception is not kept, so the next send tries again.
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private PipelineNode<TResponse> Build()
     {
         lock (_lock)

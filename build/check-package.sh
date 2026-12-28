@@ -23,7 +23,7 @@ cat >"$work/PackageCheck.csproj" <<X
   <PropertyGroup>
     <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <VeloMediatorInterceptors>true</VeloMediatorInterceptors><VeloMediatorMessageMap>true</VeloMediatorMessageMap>
+    <VeloMediatorMessageMap>true</VeloMediatorMessageMap>
     <RestorePackagesPath>$work/packages</RestorePackagesPath>
   </PropertyGroup>
   <ItemGroup>
@@ -36,8 +36,10 @@ X
 cd "$work"
 dotnet --version
 dotnet run
+if grep -rq DirectSend obj --include='*.g.cs'; then echo "A debug build has interceptors"; exit 1; fi
+dotnet run -c Release
 grep -q '`PlaceOrder`' message-map.md && echo "The message map works"
-grep -rq DirectSend obj --include='*.g.cs' && echo "The interceptors work"
+grep -rq DirectSend obj/Release --include='*.g.cs' && echo "The interceptors work, and only in the release build"
 # The migration tool: a MediatR application must print the same before and after it.
 mkdir migrate && cp nuget.config "$root/build/migration/Program.cs" migrate
 sed '/Include="VeloMediator.Testing"/d; s#Include="VeloMediator" Version="[^"]*"#Include="MediatR" Version="[12.5.0]"#' PackageCheck.csproj >migrate/Migrate.csproj

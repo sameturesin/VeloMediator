@@ -19,18 +19,20 @@ namespace VeloMediator.Generated
 [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 file static class Interceptors
 {
-    [global::System.Runtime.CompilerServices.InterceptsLocationAttribute(1, "h3q/Sgd/jJ6bAuC1Gjxrl+IBAABGaWxlMC5jcw==")]
-    [global::System.Runtime.CompilerServices.InterceptsLocationAttribute(1, "h3q/Sgd/jJ6bAuC1Gjxrl8UBAABGaWxlMC5jcw==")]
+    [global::System.Runtime.CompilerServices.InterceptsLocationAttribute(1, "MJhRlWpNdBfJkXol89o2aQgCAABGaWxlMC5jcw==")]
+    [global::System.Runtime.CompilerServices.InterceptsLocationAttribute(1, "MJhRlWpNdBfJkXol89o2ac4CAABGaWxlMC5jcw==")]
+    [global::System.Runtime.CompilerServices.InterceptsLocationAttribute(1, "MJhRlWpNdBfJkXol89o2aesBAABGaWxlMC5jcw==")]
     [global::System.Diagnostics.DebuggerStepThrough, global::System.Diagnostics.StackTraceHidden]
     public static global::System.Threading.Tasks.ValueTask<string?> Send0(this global::VeloMediator.ISender sender, global::VeloMediator.IRequest<string?> request, global::System.Threading.CancellationToken cancellationToken)
         => global::VeloMediator.Internal.DirectSend.Send<global::Get, string?>(sender, request, cancellationToken);
 
-    [global::System.Runtime.CompilerServices.InterceptsLocationAttribute(1, "h3q/Sgd/jJ6bAuC1GjxrlwMCAABGaWxlMC5jcw==")]
+    [global::System.Runtime.CompilerServices.InterceptsLocationAttribute(1, "MJhRlWpNdBfJkXol89o2aSkCAABGaWxlMC5jcw==")]
+    [global::System.Runtime.CompilerServices.InterceptsLocationAttribute(1, "MJhRlWpNdBfJkXol89o2aY4CAABGaWxlMC5jcw==")]
     [global::System.Diagnostics.DebuggerStepThrough, global::System.Diagnostics.StackTraceHidden]
     public static global::System.Threading.Tasks.ValueTask<int> Send1(this global::VeloMediator.ISender sender, global::VeloMediator.IRequest<int> request, global::System.Threading.CancellationToken cancellationToken)
         => global::VeloMediator.Internal.DirectSend.Send<global::Open, int>(sender, request, cancellationToken);
 
-    [global::System.Runtime.CompilerServices.InterceptsLocationAttribute(1, "h3q/Sgd/jJ6bAuC1Gjxrl0kCAABGaWxlMC5jcw==")]
+    [global::System.Runtime.CompilerServices.InterceptsLocationAttribute(1, "MJhRlWpNdBfJkXol89o2aW8CAABGaWxlMC5jcw==")]
     [global::System.Diagnostics.DebuggerStepThrough, global::System.Diagnostics.StackTraceHidden]
     public static global::System.Threading.Tasks.ValueTask Publish2(this global::VeloMediator.IPublisher publisher, global::Placed notification, global::System.Threading.CancellationToken cancellationToken)
         => global::VeloMediator.Internal.DirectSend.Publish<global::Placed>(publisher, notification, cancellationToken);

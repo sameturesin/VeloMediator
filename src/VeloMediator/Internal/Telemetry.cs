@@ -21,7 +21,7 @@ internal static class Telemetry
         "velomediator.message.duration",
         "s",
         "Time from the call of the mediator until the message was handled.",
-        advice: new InstrumentAdvice<double> { HistogramBucketBoundaries = [0.0001, 0.0005, 0.001, 0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10] });
+        advice: new InstrumentAdvice<double> { HistogramBucketBoundaries = new double[] { 0.0001, 0.0005, 0.001, 0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10 } });
 
     /// <summary>Does anybody listen? Two field reads, so that a send without a listener costs practically nothing.</summary>
     public static bool IsOn
@@ -29,6 +29,12 @@ internal static class Telemetry
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get => s_source.HasListeners() || s_duration.Enabled;
     }
+
+    /// <summary>
+    /// Creates the source and the meter while the application still registers its services. Otherwise the first message would wait until
+    /// .NET has loaded its diagnostics library, which takes some milliseconds. A message that is faster than this waits as usual.
+    /// </summary>
+    public static void Prepare() => ThreadPool.UnsafeQueueUserWorkItem(static _ => RuntimeHelpers.RunClassConstructor(typeof(Telemetry).TypeHandle), null);
 
     /// <summary>The place in a trace from which background work was started.</summary>
     public static ActivityContext CurrentContext => s_source.HasListeners() ? Activity.Current?.Context ?? default : default;

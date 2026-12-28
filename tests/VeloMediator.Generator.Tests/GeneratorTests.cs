@@ -94,29 +94,33 @@ public sealed class GeneratorTests
         """));
 
     private const string Calls = """
+        using System.Linq;
         public sealed record Get : IQuery<string?>;
         public record Open : ICommand<int>;
         public sealed record Placed : INotification;
         public class Caller(ISender sender, IMediator mediator)
         {
             private sealed record Hidden : IQuery<int>;
-            public void Intercepted(Get known, Placed placed, CancellationToken c)
+            public void Intercepted(Get known, Placed placed, Open maybeDerived, CancellationToken c)
             {
                 _ = sender.Send(known, c); _ = mediator.Send(new Get()); _ = this.sender.Send(cancellationToken: c, request: new Open());
-                _ = mediator.Publish(placed, c);
+                _ = mediator.Publish(placed, c); _ = sender.Send(maybeDerived, c); System.Func<object> usual = () => sender.Send(known, c);
             }
             private readonly ISender sender = sender;
-            public void Unknown<T>(Open derived, IQuery<int> any, object o, T generic, INotification notification, CancellationToken c) where T : IQuery<int>
+            public void Unknown<T>(IQuery<int> any, object o, T generic, INotification notification, CancellationToken c) where T : IQuery<int>
             {
-                _ = sender.Send(derived, c); _ = sender.Send(any, c); _ = sender.Send(o, c); _ = sender.Send(generic, c); _ = sender.Send(new Hidden(), c);
+                _ = sender.Send(any, c); _ = sender.Send(o, c); _ = sender.Send(generic, c); _ = sender.Send(new Hidden(), c);
                 _ = mediator.Publish(notification, c); _ = mediator.Publish(o, c); _ = mediator.Publish<INotification>(new Placed(), c); Send(new Get()); this.Send(new Get());
+                Setup(s => s.Send(new Get(), c)); Setup(s => s.Send(Some<Open>(), c)); _ = from s in new[] { sender }.AsQueryable() select s.Send(new Get(), c);
             }
+            private static void Setup<R>(System.Linq.Expressions.Expression<System.Func<ISender, R>> call) { }
+            private static T Some<T>() => default!;
             private void Send(Get other) { }
         }
         """;
 
     [Fact]
-    public void Only_calls_with_an_exact_type_are_intercepted()
+    public void Only_calls_with_a_known_type_are_intercepted()
         => Snapshot.Match(Compiler.Generate(Compiler.Create().AddSyntaxTrees(Compiler.Parse(Calls, 0, Compiler.WithInterceptors))));
 
     [Fact]
