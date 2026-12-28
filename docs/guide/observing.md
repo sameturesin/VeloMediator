@@ -16,6 +16,7 @@ builder.Services.AddOpenTelemetry()
 | `Stream ExportOrders` | from the first item until the reader stops, so the work of the reader is included |
 | `Publish OrderPlaced` | until `Publish` returns |
 | `Handle OrderPlaced` | each background handler, in the trace of its publisher |
+| `Deliver OrderConfirmed` | each handler of an [outbox](efcore.md) message with its transaction, in the trace of the command |
 
 The histogram `velomediator.message.duration` measures the same in seconds.
 

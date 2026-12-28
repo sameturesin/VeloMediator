@@ -16,6 +16,7 @@ builder.Services.AddOpenTelemetry()
 | `Stream ExportOrders` | ilk kayıttan okuma bitene kadar; okuyanın işi de dahildir |
 | `Publish OrderPlaced` | `Publish` dönene kadar |
 | `Handle OrderPlaced` | arka plandaki her handler, yayımlayanın izi içinde |
+| `Deliver OrderConfirmed` | bir [outbox](efcore.md) mesajının her handler'ı ve transaction'ı, komutun izi içinde |
 
 `velomediator.message.duration` histogramı aynı süreyi saniye olarak ölçer. Etiketler: mesajın tip adı, türü ve hata varsa istisnanın tipi.
 

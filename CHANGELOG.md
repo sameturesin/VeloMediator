@@ -4,6 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+### Added
+- Activity `Deliver ...` for each delivery of an outbox message, around the handler and its transaction
+
+### Fixed
+- An outbox message that came from the handler of another outbox message started a new trace instead of continuing the first one
+
 ## 1.0.0-preview.1 - 2026-12-28
 
 The first preview. Everything is new:

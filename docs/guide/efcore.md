@@ -105,7 +105,7 @@ There is no guaranteed order between messages.
 - A worker *leases* a message for a limited time, 5 minutes by default. If the server dies, another one takes over when that time has passed. Handlers are canceled shortly before the end of the lease, so they must respect their cancellation token and be faster than that.
 - After an error, the pause grows from 5 seconds to at most 1 hour. After 10 attempts the message is given up: it stays in the table with `GivenUpAt`, an error is logged, and `db.RetryOutboxMessageAsync(id)` delivers it again after you have fixed the reason.
 - On shutdown, running handlers may finish as long as the host waits. After that they are canceled, and their messages go to the next server at once.
-- Traces continue from the command to the handler.
+- Traces continue from the command to the handler, and to the messages that the handler itself creates.
 
 ```csharp
 builder.Services.AddMediatorDatabase<ShopDb>(o =>

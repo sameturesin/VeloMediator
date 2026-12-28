@@ -253,6 +253,49 @@ public sealed class OutboxTests(Databases databases)
     }
 
     [Fact]
+    public async Task A_message_that_comes_from_a_handler_stays_in_the_same_trace()
+    {
+        var spans = new ConcurrentBag<Activity>();
+        using var listener = new ActivityListener { ShouldListenTo = static s => s.Name is "VeloMediator" or "test", Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded, ActivityStopped = spans.Add };
+        ActivitySource.AddActivityListener(listener);
+        using var source = new ActivitySource("test");
+        await using var shop = await Shop.Create(databases, Server.PostgreSql, static o => o.MaxAttempts = 1);
+        shop.Script.Mail = (e, db, _) =>
+        {
+            if (e.Product == "broken")
+            {
+                throw new InvalidOperationException("secret");
+            }
+
+            if (e.Product == "first")
+            {
+                // Saved by the unit of work, after the handler has returned.
+                db.Orders.Add(new Order { Product = "second" }.Raise(new OrderConfirmed("broken")));
+            }
+
+            return Task.CompletedTask;
+        };
+        ActivityTraceId expected;
+        using (var activity = source.StartActivity("request")!)
+        {
+            expected = activity.TraceId;
+            await Add(shop, new OrderConfirmed("first"));
+        }
+
+        await shop.Start();
+        await Shop.Until(async () => await shop.Outbox() is { Length: 2 } all && all.All(static e => e.DueAt is null));
+        Assert.All(await shop.Outbox(), e => Assert.Equal(expected, ActivityContext.Parse(e.TraceParent!, null).TraceId));
+
+        await Shop.Until(() => Task.FromResult(spans.Count(s => s.TraceId == expected && s.OperationName == "Deliver OrderConfirmed") == 4)); // two messages with two handlers each
+        var handled = spans.Where(s => s.TraceId == expected && s.OperationName == "Handle OrderConfirmed").ToArray();
+        Assert.Equal(4, handled.Length);
+        Assert.All(handled, h => Assert.Single(spans, s => s.SpanId == h.ParentSpanId && s.OperationName == "Deliver OrderConfirmed"));
+        var failed = Assert.Single(spans, s => s.TraceId == expected && s is { OperationName: "Deliver OrderConfirmed", Status: ActivityStatusCode.Error });
+        Assert.Equal("System.InvalidOperationException", failed.GetTagItem("error.type"));
+        Assert.Null(failed.StatusDescription);
+    }
+
+    [Fact]
     public async Task The_worker_survives_a_database_that_comes_later()
     {
         await using var shop = await Shop.Create(databases, Server.PostgreSql);

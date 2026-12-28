@@ -13,6 +13,9 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
     private static readonly TimeSpan s_cleaningInterval = TimeSpan.FromHours(1);
     private static readonly TimeSpan s_lastMoment = TimeSpan.FromSeconds(2);
 
+    // The same name as in the core, so that an application names one source only.
+    private static readonly ActivitySource s_source = new("VeloMediator", typeof(OutboxWorker).Assembly.GetName().Version?.ToString(3));
+
     private readonly ILogger _logger = loggers.CreateLogger("VeloMediator.Outbox");
     private readonly CancellationTokenSource _abort = new();
 
@@ -191,6 +194,28 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
 
     /// <summary>One handler in a scope and a transaction of its own. The entry in the inbox is part of that transaction.</summary>
     private async Task Handle(NotificationListener listener, Guid id, object message, ActivityContext origin, CancellationToken cancellationToken)
+    {
+        // Around the whole transaction, not only the handler: messages that are collected while it is saved belong to the trace too.
+        using var activity = s_source.StartActivity($"Deliver {message.GetType().Name}", ActivityKind.Internal, origin);
+        activity?.SetTag("velomediator.message.type", message.GetType().FullName);
+        try
+        {
+            await HandleOnce(listener, id, message, activity?.Context ?? origin, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (_abort.IsCancellationRequested)
+        {
+            activity?.SetTag("velomediator.canceled", true); // The application stops. The message is delivered later.
+            throw;
+        }
+        catch (Exception e)
+        {
+            // The text of the exception may contain a part of the message.
+            activity?.SetTag("error.type", e.GetType().FullName).SetStatus(ActivityStatusCode.Error);
+            throw;
+        }
+    }
+
+    private async Task HandleOnce(NotificationListener listener, Guid id, object message, ActivityContext origin, CancellationToken cancellationToken)
     {
         await using var scope = services.CreateAsyncScope();
         var target = catalog.Find(listener.Handler.Assembly) ?? database;

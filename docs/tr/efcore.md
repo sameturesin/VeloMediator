@@ -105,7 +105,7 @@ Mesajlar arasında garanti edilen bir sıra yoktur.
 - Worker mesajı sınırlı bir süre için *kiralar*, varsayılan 5 dakikadır. Sunucu ölürse süre dolunca başka biri devralır. Handler'lar kiralama bitmeden kısa süre önce iptal edilir; bu yüzden cancellation token'a uymalı ve bu süreden kısa sürmelidir.
 - Hatadan sonra bekleme 5 saniyeden başlar, en çok 1 saate çıkar. 10 denemeden sonra mesajdan vazgeçilir: `GivenUpAt` dolu olarak tabloda kalır, bir hata loglanır. Nedeni giderdikten sonra `db.RetryOutboxMessageAsync(id)` onu yeniden teslim eder.
 - Kapanışta, host beklediği sürece çalışan handler'lar işini bitirebilir. Sonra iptal edilirler ve mesajları hemen sıradaki sunucuya geçer.
-- Trace, komuttan handler'a kadar sürer.
+- Trace, komuttan handler'a ve handler'ın ürettiği yeni mesajlara kadar sürer.
 
 ```csharp
 builder.Services.AddMediatorDatabase<ShopDb>(o =>
