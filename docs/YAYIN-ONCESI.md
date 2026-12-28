@@ -5,11 +5,11 @@ Bu maddeleri proje sahibi tamamlar. Hepsi bitmeden nuget.org'a hiçbir sürüm g
 - [ ] **Kurumun yazılı izni.** Kodun açık kaynak ve Apache-2.0 ile yayımlanmasına izin veren imzalı yazı. Apache-2.0 patent izni de içerir; yazı bunu açıkça kapsasın.
 - [ ] **Hak sahipliği.** Kodu görev kapsamında yazan kişilerin hakları kimde? Hukuk birimi yazılı cevap versin.
 - [x] **Telif sahibi adı.** Samet ÜRESİN (2026-12-25). README dosyasında ve paketlerin `Authors` ve `Copyright` alanlarında yazıyor. Yukarıdaki hak sahipliği maddesinin cevabı farklı çıkarsa yayımdan önce değiştirilir.
-- [ ] **`VeloMediator` marka araştırması.** TÜRKPATENT, EUIPO ve USPTO kayıtlarında yazılım sınıfları (9 ve 42).
+- [ ] **`VeloMediator` marka araştırması.** TÜRKPATENT, EUIPO ve USPTO kayıtlarında yazılım sınıfları (9 ve 42). İlk arama 2026-12-28'de TMview üzerinde yapıldı: adında "VeloMediator" geçen marka bulunmadı; ofis veya sınıf süzgeci görünmüyordu. "Velo" gibi benzer adlar aranmadı.
 - [ ] **nuget.org kuruluş hesabı.** Üyelerin hepsinde iki adımlı doğrulama açık olsun, en az iki yönetici bulunsun.
 - [x] **Trusted Publishing ilkesi.** nuget.org'da tanımlı ve etkin (2026-12-25). Değerler: iş akışı `.github/workflows/publish.yml`, GitHub ortamı `nuget`, depo `sameturesin/VeloMediator`, paket sahibi `sameturesin`, paket deseni `VeloMediator*`. Paket sahibi şu an kişisel hesap; kuruluş hesabı açılırsa ilke onun adına yeniden tanımlanır.
 - [ ] **GitHub ortamı `nuget`.** Depoda Settings > Environments altında `nuget` adıyla açılmalı ve "Required reviewers" bölümüne siz eklenmelisiniz. Onaylayan kişi yoksa sürüm akışı daha başta durur (`build/check-approval.sh`).
-- [ ] **Özel güvenlik bildirimi.** Settings > Advanced Security altında "Private vulnerability reporting" açılmalı. `SECURITY.md` bu forma yönlendirir.
+- [x] **Özel güvenlik bildirimi.** Açık (2026-12-28). Settings > Advanced Security altında "Private vulnerability reporting" açılmalı. `SECURITY.md` bu forma yönlendirir.
 - [ ] **`VeloMediator.*` ad ön eki başvurusu.** Metin aşağıda. İlk paket yayımlandıktan sonra gönderilmesi daha uygun; nuget.org sahibin kim olduğuna oradan bakar.
 - [ ] **CLA metni için hukuk onayı.** Onaya kadar dışarıdan gelen pull request birleştirilmez.
 - [ ] **Kurum içi deneme.** `1.0.0` kararlı sürümden önce en az bir gerçek projede kullanım.
