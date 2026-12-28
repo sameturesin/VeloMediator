@@ -2,9 +2,9 @@
 
 Bu maddeleri proje sahibi tamamlar. Hepsi bitmeden nuget.org'a hiçbir sürüm gönderilmez.
 
-- [ ] **Kurumun yazılı izni.** Kodun açık kaynak ve Apache-2.0 ile yayımlanmasına izin veren imzalı yazı. Apache-2.0 patent izni de içerir; yazı bunu açıkça kapsasın.
-- [ ] **Hak sahipliği.** Kodu görev kapsamında yazan kişilerin hakları kimde? Hukuk birimi yazılı cevap versin.
-- [x] **Telif sahibi adı.** Samet ÜRESİN (2026-12-25). README dosyasında ve paketlerin `Authors` ve `Copyright` alanlarında yazıyor. Yukarıdaki hak sahipliği maddesinin cevabı farklı çıkarsa yayımdan önce değiştirilir.
+- [x] **Yazılı izin.** Gerekmiyor: proje sahibi bunun kişisel bir proje olduğunu bildirdi (2026-12-28). Görev kapsamında yazılmış kod eklenirse izin yeniden gerekir; Apache-2.0 patent izni de içerdiği için yazı bunu açıkça kapsamalıdır.
+- [x] **Hak sahipliği.** Haklar proje sahibinde: Samet ÜRESİN. Dayanağı, sahibin yukarıdaki beyanıdır.
+- [x] **Telif sahibi adı.** Samet ÜRESİN (2026-12-25). README dosyasında ve paketlerin `Authors` ve `Copyright` alanlarında yazıyor.
 - [ ] **`VeloMediator` marka araştırması.** TÜRKPATENT, EUIPO ve USPTO kayıtlarında yazılım sınıfları (9 ve 42). İlk arama 2026-12-28'de TMview üzerinde yapıldı: adında "VeloMediator" geçen marka bulunmadı; ofis veya sınıf süzgeci görünmüyordu. "Velo" gibi benzer adlar aranmadı.
 - [ ] **nuget.org kuruluş hesabı.** Üyelerin hepsinde iki adımlı doğrulama açık olsun, en az iki yönetici bulunsun.
 - [x] **Trusted Publishing ilkesi.** nuget.org'da tanımlı ve etkin (2026-12-25). Değerler: iş akışı `.github/workflows/publish.yml`, GitHub ortamı `nuget`, depo `sameturesin/VeloMediator`, paket sahibi `sameturesin`, paket deseni `VeloMediator*`. Paket sahibi şu an kişisel hesap; kuruluş hesabı açılırsa ilke onun adına yeniden tanımlanır.
