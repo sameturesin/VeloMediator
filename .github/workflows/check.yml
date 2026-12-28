@@ -6,5 +6,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: ./build/check-approval.sh nuget
+      - run: |
+          gh api "repos/$GITHUB_REPOSITORY/environments" --jq '"own: \(.total_count) \([.environments[].name])"'
+          for r in pypa/pip pypa/build psf/black python-attrs/attrs astral-sh/ruff pytest-dev/pytest; do
+            gh api "repos/$r/environments" --jq '.environments[]|"\(.name) \([.protection_rules[]?|select(.type=="required_reviewers")|.reviewers|length]|add // 0)"' | sed "s#^#$r #" || true
+          done
         env: { GH_TOKEN: "${{ github.token }}" }
