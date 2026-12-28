@@ -73,7 +73,9 @@ public sealed class OutboxTests(Databases databases)
         var entry = Assert.Single(await shop.Outbox());
         Assert.NotNull(entry.GivenUpAt);
         Assert.Equal((2, null, "System.InvalidOperationException"), (entry.Attempts, entry.DeliveredAt, entry.LastError));
-        Assert.Contains(shop.Logs.Entries, static l => l.StartsWith("Error", StringComparison.Ordinal) && l.Contains("was given up after 2 attempts", StringComparison.Ordinal));
+
+        // The worker logs after it has saved the state, so the entry can come a moment later.
+        await Shop.Until(() => Task.FromResult(shop.Logs.Entries.Any(static l => l.StartsWith("Error", StringComparison.Ordinal) && l.Contains("was given up after 2 attempts", StringComparison.Ordinal))));
 
         broken = false;
         Assert.True(await shop.Read(db => db.RetryOutboxMessageAsync(entry.Id, Token)));
