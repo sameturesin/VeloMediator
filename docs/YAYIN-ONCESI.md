@@ -40,7 +40,7 @@ Alıcı: `account@nuget.org`. nuget.org hesabına kayıtlı e-posta adresinden g
 
 1. `CHANGELOG.md` içinde sürümün kendi bölümü olur. Bölüm yoksa akış durur.
 2. README ve kılavuzdaki sürüm numaraları güncellenir.
-3. `main` üzerinde `v1.0.0-preview.1` etiketi oluşturulup gönderilir.
+3. GitHub'da Releases > "Draft a new release" sayfasında `main` üzerinde `v1.0.0-preview.1` gibi bir etiket oluşturulur. Komut satırından etiket göndermek de olur.
 4. `publish.yml` onaylayan kişi olduğunu denetler, derler, testleri koşar, paketleri yapar ve boş projelerde dener.
 5. GitHub sizden `nuget` ortamı için onay ister. **Onay verdiğinizde paketler yayımlanır ve geri alınamaz.**
-6. Yayımdan sonra akış, GitHub'da sürüm sayfasını kendisi açar.
+6. Yayımdan sonra akış, GitHub'daki sürüm sayfasına sürüm notlarını yazar; sayfa yoksa açar.
