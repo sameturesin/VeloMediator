@@ -7,7 +7,7 @@ Each record says what was decided, why, and what was measured or left unverified
 | [0001](0001-modules-and-manifest.md) | One generated module class for each project, with an assembly manifest |
 | [0002](0002-closing-open-behaviors.md) | Open generic behaviors are closed by generic virtual methods |
 | [0003](0003-pipeline-chain.md) | Pipeline of linked nodes with a 16-byte `next` value |
-| [0004](0004-send-routing.md) | Table routing for each provider; interceptors only as opt-in |
+| [0004](0004-send-routing.md) | Table routing for each provider; interceptors in optimized builds |
 | [0005](0005-lifetimes-and-isolation.md) | Scoped handlers, transient behaviors and mediator, no provider state in statics |
 | [0006](0006-notifications.md) | Notification strategies, behaviors and exact type matching |
 | [0007](0007-failure-contract.md) | Failure contract without a `Result` type of our own |

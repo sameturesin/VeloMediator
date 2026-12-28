@@ -2,7 +2,7 @@
 
 Hiçbir şey yapmanız gerekmez. Varsayılanlar, scoped servis kullanan bir uygulama için hızlı olanlardır. Veritabanına giden bir istek zaten mediator'dan binlerce kat uzun sürer. Diğer kütüphanelerle karşılaştırma [ölçümlerde](../benchmarks/preview-2.md) (İngilizce).
 
-Hiç I/O yapmadan milyonlarca kez çalışan bir yolunuz varsa üç ayar var.
+Hiç I/O yapmadan milyonlarca kez çalışan bir yolunuz varsa yapabileceğiniz iki şey, kendiliğinden olan bir şey var.
 
 ## 1. Scoped bir şey yoksa singleton
 
@@ -19,17 +19,17 @@ Bir mesajın handler'ı ve bütün behavior'ları singleton ise senkron `Send` h
 
 Transient behavior, scoped olandan ucuzdur; kapsayıcı onu hatırlamak zorunda kalmaz. Varsayılan bu yüzden transient. Scoped yalnız aynı scope'taki iki `Send` arasında durum tutan behavior için gerekir.
 
-## 3. Interceptor
+## 3. Interceptor: Release derlemesinde kendiliğinden açık
+
+Optimize edilmiş derlemelerde derleyici `Send` ve `Publish` çağrılarını daha kısa bir yolla değiştirir. Sizin bir şey yapmanız gerekmez, kodunuz da değişmez. `sender.Send(new PlaceOrder("keyboard"))` gibi mesajın tipi derlemede belliyse çalışır. Tipi `IRequest<T>` veya `object` olan bir değişkenle yapılan çağrı eskisi gibi kalır. Testlerdeki sahte mediator bütün çağrıları almaya devam eder.
+
+Debug derlemesinde kapalıdır; böylece "Step into" her adımı gösterir. Bir projenin bütün derlemeleri için siz karar vermek isterseniz:
 
 ```xml
 <PropertyGroup>
-  <VeloMediatorInterceptors>true</VeloMediatorInterceptors>
+  <VeloMediatorInterceptors>false</VeloMediatorInterceptors>
 </PropertyGroup>
 ```
-
-Derleyici bu projedeki `Send` ve `Publish` çağrılarını daha kısa bir yolla değiştirir. Kodunuz değişmez. Mesajın tam tipi derlemede belliyse çalışır: sealed class, sealed record veya struct. Diğer çağrılar eskisi gibi kalır.
-
-Varsayılan olarak kapalıdır: yalnız nanosaniye kazandırır ve "Step into" ile bir üretilmiş metot daha görünür. Testlerdeki sahte mediator bütün çağrıları almaya devam eder.
 
 ## Kendi durumunuzu ölçün
 

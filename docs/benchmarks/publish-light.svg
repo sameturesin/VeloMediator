@@ -4,13 +4,13 @@
 <rect x="174" y="18" width="12" height="12" rx="2" fill="#f47230"/><text x="192" y="28.5" font-size="13" fill="#191919">Mediator 3.0.2</text>
 <rect x="324" y="18" width="12" height="12" rx="2" fill="#00b894"/><text x="342" y="28.5" font-size="13" fill="#191919">MediatR 12.5.0</text>
 <text x="24" y="62" font-size="14" font-weight="600" fill="#191919">Time per notification<tspan font-weight="400" fill="#666666"> (ns, lower is better)</tspan></text>
-<path d="M30 280V255.1q0 -4 4 -4h16q4 0 4 4V280z" fill="#257de0"/><text x="42" y="245.1" font-size="12" text-anchor="middle" fill="#191919">186</text>
-<path d="M68 280V208.1q0 -4 4 -4h16q4 0 4 4V280z" fill="#f47230"/><text x="80" y="198.1" font-size="12" text-anchor="middle" fill="#191919">490</text>
-<path d="M106 280V230.9q0 -4 4 -4h16q4 0 4 4V280z" fill="#00b894"/><text x="118" y="220.9" font-size="12" text-anchor="middle" fill="#191919">343</text>
+<path d="M30 280V256.7q0 -4 4 -4h16q4 0 4 4V280z" fill="#257de0"/><text x="42" y="246.7" font-size="12" text-anchor="middle" fill="#191919">151</text>
+<path d="M68 280V207.0q0 -4 4 -4h16q4 0 4 4V280z" fill="#f47230"/><text x="80" y="197.0" font-size="12" text-anchor="middle" fill="#191919">427</text>
+<path d="M106 280V233.5q0 -4 4 -4h16q4 0 4 4V280z" fill="#00b894"/><text x="118" y="223.5" font-size="12" text-anchor="middle" fill="#191919">280</text>
 <text x="80" y="300" font-size="12" text-anchor="middle" fill="#666666">1 handler</text>
-<path d="M162 280V202.1q0 -4 4 -4h16q4 0 4 4V280z" fill="#257de0"/><text x="174" y="192.1" font-size="12" text-anchor="middle" fill="#191919">529</text>
-<path d="M200 280V100.0q0 -4 4 -4h16q4 0 4 4V280z" fill="#f47230"/><text x="212" y="90.0" font-size="12" text-anchor="middle" fill="#191919">1187</text>
-<path d="M238 280V196.1q0 -4 4 -4h16q4 0 4 4V280z" fill="#00b894"/><text x="250" y="186.1" font-size="12" text-anchor="middle" fill="#191919">567</text>
+<path d="M162 280V208.2q0 -4 4 -4h16q4 0 4 4V280z" fill="#257de0"/><text x="174" y="198.2" font-size="12" text-anchor="middle" fill="#191919">421</text>
+<path d="M200 280V100.0q0 -4 4 -4h16q4 0 4 4V280z" fill="#f47230"/><text x="212" y="90.0" font-size="12" text-anchor="middle" fill="#191919">1021</text>
+<path d="M238 280V194.6q0 -4 4 -4h16q4 0 4 4V280z" fill="#00b894"/><text x="250" y="184.6" font-size="12" text-anchor="middle" fill="#191919">496</text>
 <text x="212" y="300" font-size="12" text-anchor="middle" fill="#666666">5 handlers</text>
 <path d="M24 280.5h256" stroke="#e4e4e4"/>
 <text x="448" y="62" font-size="14" font-weight="600" fill="#191919">Memory per notification<tspan font-weight="400" fill="#666666"> (bytes, lower is better)</tspan></text>

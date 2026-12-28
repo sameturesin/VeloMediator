@@ -83,7 +83,7 @@ services.AddMediator(m =>
 
 Telemetry names: `ActivitySource` and `Meter` are both called `VeloMediator`. Tags carry the message type name, kind and outcome, never message content.
 
-MSBuild properties, all off by default: `VeloMediatorInterceptors`, `VeloMediatorMessageMap`, `VeloMediatorMessageMapFolder`.
+MSBuild properties: `VeloMediatorInterceptors` (on in optimized builds), `VeloMediatorMessageMap` and `VeloMediatorMessageMapFolder` (off).
 
 ## VeloMediator.Testing
 
