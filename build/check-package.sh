@@ -38,6 +38,19 @@ dotnet --version
 dotnet run
 grep -q '`PlaceOrder`' message-map.md && echo "The message map works"
 grep -rq DirectSend obj --include='*.g.cs' && echo "The interceptors work"
+# The migration tool: a MediatR application must print the same before and after it.
+mkdir migrate && cp nuget.config "$root/build/migration/Program.cs" migrate
+sed '/Include="VeloMediator.Testing"/d; s#Include="VeloMediator" Version="[^"]*"#Include="MediatR" Version="[12.5.0]"#' PackageCheck.csproj >migrate/Migrate.csproj
+dotnet tool install VeloMediator.Migration --version "$version" --tool-path "$work/tools" --configfile nuget.config
+(
+  cd migrate && cp ../global.json . && dotnet run >"$work/before.txt"
+  rm -r bin obj && git init -q && git add . && git -c user.name=check -c user.email=check@example.invalid commit -qm before
+  "$work/tools/velomediator-migrate" --write
+  dotnet run >"$work/after.txt"
+  if grep -qE 'using MediatR|"MediatR"' ./*.cs ./*.csproj; then echo "MediatR is still used"; exit 1; fi
+  [ -s "$work/before.txt" ] && diff "$work/before.txt" "$work/after.txt" && echo "The migration tool works"
+)
+rm -r migrate
 # Every template must compile as it is.
 export DOTNET_CLI_HOME="$work/home"
 dotnet new install "$feed"/VeloMediator.Templates.*.nupkg >/dev/null
