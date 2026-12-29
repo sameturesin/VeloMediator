@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+## 1.0.0-preview.3 - 2026-12-29
+
+The code is the same as in 1.0.0-preview.2.
+
 ### Added
 - The package pages link to the [sample application](https://github.com/sameturesin/VeloMediator-CleanArchitecture)
 
