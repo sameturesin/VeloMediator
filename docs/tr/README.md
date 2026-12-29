@@ -18,4 +18,6 @@ Asıl metin İngilizcedir. İkisi farklıysa İngilizcesi geçerlidir.
 12. [Performans](performans.md)
 13. [Sık yapılan hatalar](sik-hatalar.md)
 
+Bütün özellikleri kullanan tam bir uygulama: [VeloMediator-CleanArchitecture](https://github.com/sameturesin/VeloMediator-CleanArchitecture).
+
 MediatR kullanıyorsanız [geçiş kılavuzundan](mediatr-gecis.md) başlayın. Her derleme hatasının [kendi sayfası](../diagnostics/README.md) vardır (İngilizce). Derleme araçları Türkçe çalışıyorsa hata mesajları da Türkçe görünür.

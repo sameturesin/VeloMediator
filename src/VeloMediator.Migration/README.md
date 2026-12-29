@@ -33,6 +33,6 @@ The tool reads the text of your code and does not compile it. Build the solution
 | `--commands-and-queries` | `IRequest` becomes `ICommand` or `IQuery` when the name of the message ends with `Command` or `Query` |
 | `--force` | Writes without looking at Git |
 
-[The whole guide](https://github.com/sameturesin/VeloMediator/blob/main/docs/guide/migrating-from-mediatr.md)
+[The whole guide](https://github.com/sameturesin/VeloMediator/blob/main/docs/guide/migrating-from-mediatr.md) · [A sample application, with a program before and after the migration](https://github.com/sameturesin/VeloMediator-CleanArchitecture)
 
 MediatR is a project of its own authors. This tool is not affiliated with it and contains none of its code.

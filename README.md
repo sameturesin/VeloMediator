@@ -139,7 +139,7 @@ dotnet new install VeloMediator.Templates@1.0.0-preview.2
 dotnet new velo-query -n GetOrder --response "Order?"
 ```
 
-[Step by step, with a program to copy](docs/guide/getting-started.md) · Samples: [a small console program](samples/CoreSample), [three modules](samples/ModularSample), [a web API with EF Core in Clean Architecture](samples/CleanArchitecture), [an outbox with PostgreSQL](samples/OutboxSample)
+[Step by step, with a program to copy](docs/guide/getting-started.md) · [A complete application in its own repository](https://github.com/sameturesin/VeloMediator-CleanArchitecture): a small shop on the packages from nuget.org that uses every feature · Smaller samples here: [a small console program](samples/CoreSample), [three modules](samples/ModularSample), [a web API with EF Core in Clean Architecture](samples/CleanArchitecture), [an outbox with PostgreSQL](samples/OutboxSample)
 
 ## Messages and handlers
 

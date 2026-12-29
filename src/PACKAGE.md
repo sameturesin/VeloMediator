@@ -41,6 +41,7 @@ internal sealed class GetOrderHandler(ShopDbContext db) : IRequestHandler<GetOrd
 | `VeloMediator.Migration` | A command line tool that moves a solution from MediatR 12 |
 
 [Getting started](https://github.com/sameturesin/VeloMediator/blob/main/docs/guide/getting-started.md) ·
+[Sample application](https://github.com/sameturesin/VeloMediator-CleanArchitecture) ·
 [Guide](https://github.com/sameturesin/VeloMediator/blob/main/docs/guide/README.md) ·
 [Türkçe](https://github.com/sameturesin/VeloMediator/blob/main/docs/tr/README.md) ·
 [Benchmarks](https://github.com/sameturesin/VeloMediator#benchmarks) ·

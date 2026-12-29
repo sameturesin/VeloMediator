@@ -16,4 +16,6 @@
 12. [Performance and interceptors](performance.md)
 13. [Common mistakes](common-mistakes.md)
 
+A complete application that uses every feature: [VeloMediator-CleanArchitecture](https://github.com/sameturesin/VeloMediator-CleanArchitecture).
+
 Coming from MediatR? Start with the [migration guide](migrating-from-mediatr.md). Every build error has [its own page](../diagnostics/README.md).

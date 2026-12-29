@@ -13,7 +13,7 @@ Bu maddeleri proje sahibi tamamlar. Hepsi bitmeden nuget.org'a hiçbir sürüm g
 - [x] **`VeloMediator.*` ad ön eki başvurusu.** nuget.org `VeloMediator` ön ekini `sameturesin` adına ayırdı (2026-12-28). Gönderilen metin aşağıda.
 - [ ] **CLA metni için hukuk onayı.** Onaya kadar dışarıdan gelen pull request birleştirilmez.
 - [ ] **Gerçek projede deneme.** `1.0.0` kararlı sürümden önce en az bir gerçek projede kullanım.
-- [ ] **Sürüme özel onay.** `1.0.0-preview.1` için verildi ve yayımlandı (2026-12-28). `1.0.0-preview.2` için verildi (2026-12-28). Her yeni sürüm için yeniden gerekir. `dotnet nuget push` yalnız o sürüm için açıkça "yayımla" denirse çalışır. nuget.org'dan paket silinemez, yalnız listeden gizlenir.
+- [ ] **Sürüme özel onay.** `1.0.0-preview.1` için verildi ve yayımlandı (2026-12-28). `1.0.0-preview.2` için verildi (2026-12-28) ve yayımlandı (2026-12-29). Her yeni sürüm için yeniden gerekir. `dotnet nuget push` yalnız o sürüm için açıkça "yayımla" denirse çalışır. nuget.org'dan paket silinemez, yalnız listeden gizlenir.
 - [ ] **Depo tanıtımı (isteğe bağlı).** Deponun ana sayfasında About bölümü: "A mediator for .NET that finds your handlers at compile time". Konular: `dotnet`, `csharp`, `mediator`, `cqrs`, `source-generator`, `aot`.
 
 ## Ad ön eki başvurusunun metni
