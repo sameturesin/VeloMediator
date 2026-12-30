@@ -14,4 +14,4 @@ Status: accepted, implemented in Stage 3
 
 The source and the meter are static, as .NET intends. This does not break the rule of ADR 0005, because they hold nothing of a provider. Two hosts in one process report under the same name.
 
-A `Result` that contains a failure counts as handled. The core does not know the result types of applications.
+A `Result` that contains a failure was counted as handled until 1.0.0-preview.3. Since then the core looks at `IHasFailure`, but only while somebody listens, and records the kind as `velomediator.failure.kind`. Code and texts are left out: the texts may contain personal data, and nobody limits the number of codes. Only `Unexpected` and `Unavailable` mark the activity as an error, the same kinds for which the logging behavior writes a warning.

@@ -44,7 +44,13 @@ internal static class Telemetry
         using var measurement = new Measurement("Send", entry);
         try
         {
-            return await send().ConfigureAwait(false);
+            var response = await send().ConfigureAwait(false);
+            if (response is IHasFailure { Failure: { } failure })
+            {
+                measurement.Fail(failure.Kind);
+            }
+
+            return response;
         }
         catch (Exception e)
         {
@@ -100,6 +106,7 @@ internal static class Telemetry
         private readonly DispatchEntry _entry;
         private readonly Activity? _activity;
         private string? _error;
+        private FailureKind? _failure;
 
         public Measurement(string operation, DispatchEntry entry, ActivityContext parent = default)
         {
@@ -119,6 +126,20 @@ internal static class Telemetry
             }
         }
 
+        /// <summary>
+        /// The request was refused or failed without an exception. Only the kind is recorded: the texts may repeat what a user typed. A
+        /// request that is not valid is no error of the application, so only the kinds that an operator should look at mark the activity.
+        /// </summary>
+        public void Fail(FailureKind kind)
+        {
+            _failure = kind;
+            _activity?.SetTag("velomediator.failure.kind", NameOf(kind));
+            if (kind is FailureKind.Unexpected or FailureKind.Unavailable)
+            {
+                _activity?.SetStatus(ActivityStatusCode.Error);
+            }
+        }
+
         public void Fail(Exception exception, CancellationToken cancellationToken)
         {
             // The caller changed its mind. That is not an error, but the short duration should be explainable.
@@ -126,6 +147,15 @@ internal static class Telemetry
             {
                 _error = "canceled";
                 _activity?.SetTag("velomediator.canceled", true);
+                return;
+            }
+
+            if (exception is RequestFailedException { Failure.Kind: var kind })
+            {
+                // The same refusal, only that the response type cannot hold it.
+                Fail(kind);
+                _error = exception.GetType().FullName;
+                _activity?.SetTag("error.type", _error);
                 return;
             }
 
@@ -144,8 +174,24 @@ internal static class Telemetry
                     tags.Add("error.type", _error);
                 }
 
+                if (_failure is { } failure)
+                {
+                    tags.Add("velomediator.failure.kind", NameOf(failure));
+                }
+
                 s_duration.Record(Stopwatch.GetElapsedTime(_start).TotalSeconds, tags);
             }
         }
+
+        private static string NameOf(FailureKind kind) => kind switch
+        {
+            FailureKind.Validation => "validation",
+            FailureKind.Unauthorized => "unauthorized",
+            FailureKind.Forbidden => "forbidden",
+            FailureKind.NotFound => "not_found",
+            FailureKind.Conflict => "conflict",
+            FailureKind.Unavailable => "unavailable",
+            _ => "unexpected",
+        };
     }
 }

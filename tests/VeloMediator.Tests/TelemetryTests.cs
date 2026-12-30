@@ -75,6 +75,33 @@ public sealed class TelemetryTests : IDisposable
         Assert.Equal("System.InvalidOperationException", Assert.Single(_durations).Tags["error.type"]);
     }
 
+    [Theory]
+    [InlineData(FailureKind.Validation, "validation", ActivityStatusCode.Unset)]
+    [InlineData(FailureKind.Unauthorized, "unauthorized", ActivityStatusCode.Unset)]
+    [InlineData(FailureKind.Forbidden, "forbidden", ActivityStatusCode.Unset)]
+    [InlineData(FailureKind.NotFound, "not_found", ActivityStatusCode.Unset)]
+    [InlineData(FailureKind.Conflict, "conflict", ActivityStatusCode.Unset)]
+    [InlineData(FailureKind.Unavailable, "unavailable", ActivityStatusCode.Error)]
+    [InlineData(FailureKind.Unexpected, "unexpected", ActivityStatusCode.Error)]
+    public async Task A_failure_without_an_exception_shows_its_kind_and_no_text(FailureKind kind, string expected, ActivityStatusCode status)
+    {
+        await using var provider = Application.Build();
+        await using var scope = provider.CreateAsyncScope();
+        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+        await sender.Send(new Refuse(kind), Token);
+        await sender.Send((object)new Refuse(kind), Token);
+        await Assert.ThrowsAsync<RequestFailedException>(async () => await sender.Send(new RefuseLoudly(kind), Token));
+        Assert.Equal((3, 3), (_activities.Count, _durations.Count));
+        Assert.All(_activities, a =>
+        {
+            Assert.Equal((expected, status, null), (a.GetTagItem("velomediator.failure.kind"), a.Status, a.StatusDescription));
+            Assert.DoesNotContain(a.TagObjects, static t => t.Value?.ToString()?.Contains("private", StringComparison.Ordinal) == true);
+        });
+        Assert.All(_durations, d => Assert.Equal(expected, d.Tags["velomediator.failure.kind"]));
+        Assert.Equal([null, null, "VeloMediator.RequestFailedException"], _activities.Select(static a => a.GetTagItem("error.type")));
+        Assert.Equal([false, false, true], _durations.Select(static d => d.Tags.ContainsKey("error.type")));
+    }
+
     [Fact]
     public async Task A_failed_publish_and_a_failed_stream_are_errors()
     {
@@ -156,6 +183,17 @@ public sealed class TelemetryTests : IDisposable
         await mediator.Publish(new Unheard(), Token);
         Assert.Equal(["command", "notification", "notification"], _durations.Select(static d => d.Tags["velomediator.message.kind"]));
     }
+}
+
+public sealed record Refuse(FailureKind Kind) : ICommand<Outcome>;
+
+public sealed record RefuseLoudly(FailureKind Kind) : ICommand<Unit>;
+
+internal sealed class RefuseHandler : IRequestHandler<Refuse, Outcome>, IRequestHandler<RefuseLoudly, Unit>
+{
+    public ValueTask<Outcome> Handle(Refuse request, CancellationToken cancellationToken) => new(new Outcome(new Failure(request.Kind, "private.code", "private text")));
+
+    public ValueTask<Unit> Handle(RefuseLoudly request, CancellationToken cancellationToken) => throw new RequestFailedException(new Failure(request.Kind, "private.code", "private text"));
 }
 
 public sealed class InnerActivity<TQuery, T> : IStreamBehavior<TQuery, T>, IDisposable
