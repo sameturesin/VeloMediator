@@ -81,6 +81,14 @@ public sealed record Search(string Name) : IQuery<Result<int>>;
 [RequirePermission("orders.export"), RequireFeature("export")]
 public sealed record Export(int Count) : IStreamQuery<int>;
 
+[Resilience(TimeoutSeconds = 0.3)]
+public sealed record Feed : IStreamQuery<int>;
+
+[Resilience(Retries = 2)]
+public sealed record RepeatedFeed : IStreamQuery<int>;
+
+public sealed record PlainFeed : IStreamQuery<int>;
+
 /// <summary>What the handlers of a test do. It counts the calls.</summary>
 public sealed class Script
 {
@@ -89,6 +97,9 @@ public sealed class Script
     public int Calls => _calls;
 
     public Func<int, CancellationToken, ValueTask<Result<int>>> Run { get; set; } = static (call, _) => new(call);
+
+    /// <summary>What a feed returns. A test replaces it.</summary>
+    public Func<CancellationToken, IAsyncEnumerable<int>> Feed { get; set; } = static _ => AsyncEnumerable.Range(1, 3);
 
     public ValueTask<Result<int>> Handle(CancellationToken cancellationToken) => Run(Interlocked.Increment(ref _calls), cancellationToken);
 }
@@ -128,6 +139,15 @@ internal sealed class Handler(Script script)
             yield return i;
         }
     }
+}
+
+internal sealed class FeedHandler(Script script) : IStreamQueryHandler<Feed, int>, IStreamQueryHandler<RepeatedFeed, int>, IStreamQueryHandler<PlainFeed, int>
+{
+    public IAsyncEnumerable<int> Handle(Feed query, CancellationToken cancellationToken) => script.Feed(cancellationToken);
+
+    public IAsyncEnumerable<int> Handle(RepeatedFeed query, CancellationToken cancellationToken) => script.Feed(cancellationToken);
+
+    public IAsyncEnumerable<int> Handle(PlainFeed query, CancellationToken cancellationToken) => script.Feed(cancellationToken);
 }
 
 internal sealed class User : IRequestUser

@@ -73,6 +73,8 @@ VeloMediator.Behaviors.RequestResilienceOptions.QueryRetries.set -> void
 VeloMediator.Behaviors.RequestResilienceOptions.RequestResilienceOptions() -> void
 VeloMediator.Behaviors.RequestResilienceOptions.ShouldRetry.get -> System.Func<System.Exception!, bool>!
 VeloMediator.Behaviors.RequestResilienceOptions.ShouldRetry.set -> void
+VeloMediator.Behaviors.RequestResilienceOptions.StreamTimeout.get -> System.TimeSpan
+VeloMediator.Behaviors.RequestResilienceOptions.StreamTimeout.set -> void
 VeloMediator.Behaviors.RequestResilienceOptions.Timeout.get -> System.TimeSpan
 VeloMediator.Behaviors.RequestResilienceOptions.Timeout.set -> void
 VeloMediator.Behaviors.ResilienceBehavior<TRequest, TResponse>
@@ -85,6 +87,12 @@ VeloMediator.Behaviors.StreamAuthorizationBehavior<TQuery, T>.StreamAuthorizatio
 VeloMediator.Behaviors.StreamFeatureBehavior<TQuery, T>
 VeloMediator.Behaviors.StreamFeatureBehavior<TQuery, T>.Handle(TQuery query, VeloMediator.StreamPipeline<TQuery, T> next, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<T>!
 VeloMediator.Behaviors.StreamFeatureBehavior<TQuery, T>.StreamFeatureBehavior(VeloMediator.Behaviors.IFeatureSwitches! switches) -> void
+VeloMediator.Behaviors.StreamLoggingBehavior<TQuery, T>
+VeloMediator.Behaviors.StreamLoggingBehavior<TQuery, T>.Handle(TQuery query, VeloMediator.StreamPipeline<TQuery, T> next, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<T>!
+VeloMediator.Behaviors.StreamLoggingBehavior<TQuery, T>.StreamLoggingBehavior(Microsoft.Extensions.Logging.ILogger<VeloMediator.Behaviors.RequestLog!>! logger, Microsoft.Extensions.Options.IOptions<VeloMediator.Behaviors.RequestLoggingOptions!>! options) -> void
+VeloMediator.Behaviors.StreamTimeoutBehavior<TQuery, T>
+VeloMediator.Behaviors.StreamTimeoutBehavior<TQuery, T>.Handle(TQuery query, VeloMediator.StreamPipeline<TQuery, T> next, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<T>!
+VeloMediator.Behaviors.StreamTimeoutBehavior<TQuery, T>.StreamTimeoutBehavior(Microsoft.Extensions.Options.IOptions<VeloMediator.Behaviors.RequestResilienceOptions!>! options) -> void
 VeloMediator.Behaviors.ValidationBehavior<TRequest, TResponse>
 VeloMediator.Behaviors.ValidationBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 VeloMediator.Behaviors.ValidationBehavior<TRequest, TResponse>.ValidationBehavior(System.Collections.Generic.IEnumerable<FluentValidation.IValidator<TRequest>!>! validators) -> void

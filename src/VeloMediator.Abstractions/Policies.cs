@@ -22,7 +22,10 @@ public sealed class RequirePermissionAttribute(string permission) : Attribute
     public string Permission { get; } = permission;
 }
 
-/// <summary>Says that a command is meant to be open to every caller. It only silences diagnostic VMED030.</summary>
+/// <summary>
+/// Says that a request is meant to be open to every caller. It only answers the question of the diagnostics VMED030 (a command) and VMED042
+/// (a tool for an AI model).
+/// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
 public sealed class AllowEveryoneAttribute : Attribute;
 
@@ -109,12 +112,14 @@ public sealed class InvalidatesCacheAttribute(params string[] tags) : Attribute
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
 public sealed class ResilienceAttribute : Attribute
 {
-    /// <summary>The time limit for the request with all its retries. 0 means the default.</summary>
+    /// <summary>
+    /// The time limit for the request with all its retries. 0 means the default. For a stream query, the limit for each wait for an item.
+    /// </summary>
     public double TimeoutSeconds { get; set; }
 
     /// <summary>
     /// How often a failed attempt is repeated. -1 means the default, which is 0 for commands: only you know whether running a command
-    /// twice does harm.
+    /// twice does harm. A stream query cannot be repeated, because the caller has already received items.
     /// </summary>
     public int Retries { get; set; } = -1;
 

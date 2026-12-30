@@ -17,6 +17,12 @@ public sealed class RequestResilienceOptions
     /// <summary>The time limit for a request with all its retries. The default is 30 seconds. <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> turns it off.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// How long a stream query may need for its next item. The default is 30 seconds. The time in which the caller works with an item does
+    /// not count, so there is no limit for the whole stream. <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> turns it off.
+    /// </summary>
+    public TimeSpan StreamTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
     /// <summary>How often a failed query is repeated. The default is 2. Commands are never repeated unless they ask for it.</summary>
     public int QueryRetries { get; set; } = 2;
 
