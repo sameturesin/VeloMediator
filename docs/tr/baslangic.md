@@ -65,7 +65,7 @@ curl localhost:5000/orders/1                                                    
 ## Daha az yazmak için
 
 ```shell
-dotnet new install VeloMediator.Templates@1.0.0
+dotnet new install VeloMediator.Templates@1.1.0
 dotnet new velo-query -n GetOrder --response "string?"
 ```
 

@@ -142,7 +142,7 @@ app.MapGet("/orders/{id:int}", (int id, ISender sender, CancellationToken ct) =>
 Templates write the message and the handler for you:
 
 ```shell
-dotnet new install VeloMediator.Templates@1.0.0
+dotnet new install VeloMediator.Templates@1.1.0
 dotnet new velo-query -n GetOrder --response "Order?"
 ```
 

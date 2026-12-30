@@ -67,7 +67,7 @@ Accepted when: tests on real SQL Server and PostgreSQL cover a crash before and 
 - [x] Migration helper: finds MediatR handler and behavior signatures and rewrites them (ADR 0019)
 
 ## After 1.0.0
-- [x] Circuit breaker (ADR 0014), and a guide with a sample for server-sent events. Approved by the owner on 2026-12-30, not released
+- [x] Circuit breaker (ADR 0014), and a guide with a sample for server-sent events. Approved by the owner on 2026-12-30, part of `1.1.0`
 
 ## Release names
 The trusted publishing policy on nuget.org uses these values, so the release automation must use exactly the same: workflow `.github/workflows/publish.yml`, GitHub environment `nuget` with manual approval, repository `sameturesin/VeloMediator`, package owner `sameturesin`, package pattern `VeloMediator*`.

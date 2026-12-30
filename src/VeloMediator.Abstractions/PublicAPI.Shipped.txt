@@ -59,6 +59,9 @@ VeloMediator.CachedAttribute.LocalExpirationSeconds.set -> void
 VeloMediator.CachedAttribute.Scope.get -> VeloMediator.CacheScope
 VeloMediator.CachedAttribute.Tags.get -> string![]!
 VeloMediator.CachedAttribute.Tags.set -> void
+VeloMediator.CircuitBreakerAttribute
+VeloMediator.CircuitBreakerAttribute.Circuit.get -> string!
+VeloMediator.CircuitBreakerAttribute.CircuitBreakerAttribute(string! circuit) -> void
 VeloMediator.Failure
 VeloMediator.Failure.<Clone>$() -> VeloMediator.Failure!
 VeloMediator.Failure.Code.get -> string!

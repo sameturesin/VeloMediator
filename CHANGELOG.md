@@ -2,7 +2,9 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 1.1.0 - 2026-12-31
+
+Nothing changes for existing code, and the database needs no migration.
 
 ### Added
 - `[CircuitBreaker]` and `CircuitBreakerBehavior`: requests to a service that keeps failing are refused at once for a while, with the failure code `circuit.open` ([guide](docs/guide/ready-made-behaviors.md#circuit-breaker))
