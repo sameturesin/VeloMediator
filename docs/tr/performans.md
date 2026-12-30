@@ -21,7 +21,7 @@ Transient behavior, scoped olandan ucuzdur; kapsayıcı onu hatırlamak zorunda 
 
 ## 3. Interceptor: Release derlemesinde kendiliğinden açık
 
-Optimize edilmiş derlemelerde derleyici `Send` ve `Publish` çağrılarını daha kısa bir yolla değiştirir. Sizin bir şey yapmanız gerekmez, kodunuz da değişmez. `sender.Send(new PlaceOrder("keyboard"))` gibi mesajın tipi derlemede belliyse çalışır. Tipi `IRequest<T>` veya `object` olan bir değişkenle yapılan çağrı eskisi gibi kalır. Testlerdeki sahte mediator bütün çağrıları almaya devam eder.
+Optimize edilmiş derlemelerde derleyici `Send` ve `Publish` çağrılarını daha kısa bir yolla değiştirir. Sizin bir şey yapmanız gerekmez, kodunuz da değişmez. `sender.Send(new PlaceOrder("keyboard"))` gibi mesajın tipi derlemede belliyse yol en kısadır. Tipi `IRequest<T>` olan bir değişkenle veya kendi generic metodunuzun içinden yapılan çağrı da neredeyse aynı kazancı sağlar. Yalnız `object` ile yapılan çağrı olduğu gibi kalır. Testlerdeki sahte mediator bütün çağrıları almaya devam eder.
 
 Debug derlemesinde kapalıdır; böylece "Step into" her adımı gösterir. Bir projenin bütün derlemeleri için siz karar vermek isterseniz:
 

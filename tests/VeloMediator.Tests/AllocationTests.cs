@@ -15,6 +15,9 @@ public sealed class AllocationTests
         var sender = provider.GetRequiredService<ISender>();
         var request = new Plain();
         Assert.Equal(0, Measure(() => sender.Send(request)));
+
+        IRequest<string> unknown = request;
+        Assert.Equal(0, Measure(() => sender.Send(unknown)));
     }
 
     [Theory]

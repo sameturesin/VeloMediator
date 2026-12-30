@@ -113,6 +113,10 @@ public sealed class GeneratorTests
                 _ = mediator.Publish(notification, c); _ = mediator.Publish(o, c); _ = mediator.Publish<INotification>(new Placed(), c); Send(new Get()); this.Send(new Get());
                 Setup(s => s.Send(new Get(), c)); Setup(s => s.Send(Some<Open>(), c)); _ = from s in new[] { sender }.AsQueryable() select s.Send(new Get(), c);
             }
+            public void Constrained<S, N>(S s, IQuery<int> any, N notification, CancellationToken c) where S : ISender where N : INotification
+            {
+                _ = s.Send(any, c); _ = s.Send(new Get(), c); _ = mediator.Publish(notification, c);
+            }
             private static void Setup<R>(System.Linq.Expressions.Expression<System.Func<ISender, R>> call) { }
             private static T Some<T>() => default!;
             private void Send(Get other) { }
@@ -120,7 +124,7 @@ public sealed class GeneratorTests
         """;
 
     [Fact]
-    public void Only_calls_with_a_known_type_are_intercepted()
+    public void Calls_of_the_mediator_are_intercepted()
         => Snapshot.Match(Compiler.Generate(Compiler.Create().AddSyntaxTrees(Compiler.Parse(Calls, 0, Compiler.WithInterceptors))));
 
     [Fact]

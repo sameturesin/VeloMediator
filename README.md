@@ -87,7 +87,7 @@ The add-on packages, against the same work written by hand:
 
 Read them with care:
 
-- **Where we are slower:** when the compiler does not know the type of a message, for example in a variable of the type `IRequest<T>`, a singleton send without behaviors takes about 3 ns longer than with Mediator. Mediator also has a generated class that can be used instead of its interface. It sends to a singleton without behaviors in 1.2 ns.
+- **Where we are slower:** without interceptors, for example in a debug build, a singleton send without behaviors takes about 3 to 4 ns longer than with Mediator. Up to `1.0.0-preview.3` this also applies to messages whose type the compiler does not know, such as a variable of the type `IRequest<T>`. Mediator also has a generated class that can be used instead of its interface. It sends to a singleton without behaviors in 1.2 ns.
 - These are release builds, in which [interceptors](docs/guide/performance.md#3-interceptors-on-in-release-builds) are on. Debug builds leave them out.
 - Mediator is singleton by default and recommends that for speed. The charts configure all three libraries with scoped handlers and transient behaviors, because handlers that use a `DbContext` need a scope.
 - All of this is small next to a database call. Choose a mediator for its API and its safety first.

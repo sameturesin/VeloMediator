@@ -21,14 +21,14 @@ internal static class Interleaved
             var mediator = Contenders.MediatorSingleton10.Setup.Build(behaviors, ServiceLifetime.Singleton).GetRequiredService<Mediator.ISender>();
             var mediatr = Contenders.MediatR10.Setup.Build(behaviors, ServiceLifetime.Singleton, ServiceLifetime.Singleton).GetRequiredService<MediatR.ISender>();
             Compare($"singleton,{behaviors}", 20_000, only,
-                ("Direct", n => Direct(direct, n)), ("VeloMediator", n => Velo(velo, n)), ("VeloMediator (type unknown)", n => VeloUnknown(velo, n)), ("Mediator 3.0.2", n => Mediator(mediator, n)), ("Mediator 3.0.2 (concrete class)", n => MediatorConcrete((Contenders.MediatorSingleton10.Generated.Mediator)mediator, n)), ("MediatR 12.5.0", n => MediatR(mediatr, n)));
+                ("Direct", n => Direct(direct, n)), ("VeloMediator", n => Velo(velo, n)), ("VeloMediator (type unknown)", n => VeloUnknown(velo, n)), ("VeloMediator (without interceptors)", n => Contenders.VeloSingleton10.Setup.SendAsLibrary(velo, VeloPing, n)), ("Mediator 3.0.2", n => Mediator(mediator, n)), ("Mediator 3.0.2 (concrete class)", n => MediatorConcrete((Contenders.MediatorSingleton10.Generated.Mediator)mediator, n)), ("MediatR 12.5.0", n => MediatR(mediatr, n)));
         }
 
         var velo500 = Contenders.VeloSingleton500.Setup.Build(0, ServiceLifetime.Singleton).GetRequiredService<ISender>();
         var mediator500 = Contenders.MediatorSingleton500.Setup.Build(0, ServiceLifetime.Singleton).GetRequiredService<Mediator.ISender>();
         var mediatr500 = Contenders.MediatR500.Setup.Build(0, ServiceLifetime.Singleton, ServiceLifetime.Singleton).GetRequiredService<MediatR.ISender>();
         Compare("singleton 500 messages,0", 20_000, only,
-            ("VeloMediator", n => Velo500(velo500, n)), ("VeloMediator (type unknown)", n => VeloUnknown500(velo500, n)), ("Mediator 3.0.2", n => Mediator500(mediator500, n)), ("MediatR 12.5.0", n => MediatR500(mediatr500, n)));
+            ("VeloMediator", n => Velo500(velo500, n)), ("VeloMediator (type unknown)", n => VeloUnknown500(velo500, n)), ("VeloMediator (without interceptors)", n => Contenders.VeloSingleton500.Setup.SendAsLibrary(velo500, VeloPing500, n)), ("Mediator 3.0.2", n => Mediator500(mediator500, n)), ("MediatR 12.5.0", n => MediatR500(mediatr500, n)));
 
         {
             var direct = new Contenders.VeloSingleton10.PingAsyncHandler();

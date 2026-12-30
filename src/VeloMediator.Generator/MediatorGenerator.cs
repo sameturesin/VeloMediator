@@ -149,31 +149,26 @@ public sealed class MediatorGenerator : IIncrementalGenerator
         ];
     }
 
-    /// <summary>A Send or Publish call whose message has a type that is certain at compile time; otherwise null.</summary>
+    /// <summary>A Send or Publish call of the mediator; otherwise null.</summary>
     private static InterceptedCall? ReadCall(InvocationExpressionSyntax call, SemanticModel model, CancellationToken cancellationToken)
     {
         if (model.GetSymbolInfo(call, cancellationToken).Symbol is not IMethodSymbol { TypeArguments.Length: 1, ContainingType: { } type } method
-            || !(Discovery.Is(type, "ISender") || Discovery.Is(type, "IPublisher")))
+            || !(Discovery.Is(type, "ISender") || Discovery.Is(type, "IPublisher")) || method.Name is not ("Send" or "Publish")
+            || IsInExpressionTree(call, model, cancellationToken) || model.GetInterceptableLocation(call, cancellationToken) is not { } location)
         {
             return null;
         }
 
         var argument = (call.ArgumentList.Arguments.FirstOrDefault(static a => a.NameColon?.Name.Identifier.ValueText is "request" or "notification") ?? call.ArgumentList.Arguments[0]).Expression;
-        if (model.GetTypeInfo(argument, cancellationToken).Type is not INamedTypeSymbol message || !Discovery.IsConcrete(message)
-            || message.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
-            || !IsClosed(message) || !IsClosed(method.TypeArguments[0]) || IsInExpressionTree(call, model, cancellationToken))
-        {
-            return null;
-        }
-
         var isSend = method.Name == "Send";
-        if ((isSend ? Discovery.Responses(message).Count() != 1 : !SymbolEqualityComparer.Default.Equals(method.TypeArguments[0], message))
-            || model.GetInterceptableLocation(call, cancellationToken) is not { } location)
-        {
-            return null;
-        }
-
-        return new(message.ToDisplayString(TypeFormat), isSend ? method.TypeArguments[0].ToDisplayString(TypeFormat) : null, location.GetInterceptsLocationAttributeSyntax());
+        var message = model.GetTypeInfo(argument, cancellationToken).Type as INamedTypeSymbol;
+        var isKnown = message is not null && Discovery.IsConcrete(message)
+            && message.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T
+            && IsClosed(message) && IsClosed(method.TypeArguments[0])
+            && (isSend ? Discovery.Responses(message).Count() == 1 : SymbolEqualityComparer.Default.Equals(method.TypeArguments[0], message));
+        return isKnown
+            ? new(message!.ToDisplayString(TypeFormat), isSend ? method.TypeArguments[0].ToDisplayString(TypeFormat) : null, location.GetInterceptsLocationAttributeSyntax())
+            : new(null, isSend ? "" : null, location.GetInterceptsLocationAttributeSyntax());
 
         bool IsClosed(ITypeSymbol t) => Discovery.IsAccessible(model.Compilation, t) && t switch
         {
@@ -453,7 +448,7 @@ var (types, strategy) = h.Strategy is null ? ($"{h.Request}, {h.Response}", "") 
             }
 
             var (message, response) = group.Key;
-            source.Append("    ").Append(Hidden).Append('\n').Append(response is null
+            source.Append("    ").Append(Hidden).Append('\n').Append(message is null ? AnyMessage(response is not null, number++) : response is null
                 ? $"    public static global::System.Threading.Tasks.ValueTask Publish{number++}(this global::VeloMediator.IPublisher publisher, {message} notification, global::System.Threading.CancellationToken cancellationToken)\n"
                     + $"        => global::VeloMediator.Internal.DirectSend.Publish<{message}>(publisher, notification, cancellationToken);\n\n"
                 : $"    public static global::System.Threading.Tasks.ValueTask<{response}> Send{number++}(this global::VeloMediator.ISender sender, global::VeloMediator.IRequest<{response}> request, global::System.Threading.CancellationToken cancellationToken)\n"
@@ -462,6 +457,14 @@ var (types, strategy) = h.Strategy is null ? ($"{h.Request}, {h.Response}", "") 
 
         context.AddSource("VeloMediator.Interceptors.g.cs", source.Append("}\n}\n").ToString());
     }
+
+    /// <summary>Generic like the original method, so one method serves all calls, also those inside of generic code.</summary>
+    private static string AnyMessage(bool isSend, int number) => isSend
+        ? $"    public static global::System.Threading.Tasks.ValueTask<TResponse> Send{number}<TResponse>(this global::VeloMediator.ISender sender, global::VeloMediator.IRequest<TResponse> request, global::System.Threading.CancellationToken cancellationToken)\n"
+            + "        => global::VeloMediator.Internal.DirectSend.SendAny(sender, request, cancellationToken);\n\n"
+        : $"    public static global::System.Threading.Tasks.ValueTask Publish{number}<TNotification>(this global::VeloMediator.IPublisher publisher, TNotification notification, global::System.Threading.CancellationToken cancellationToken)\n"
+            + "        where TNotification : global::VeloMediator.INotification\n"
+            + "        => global::VeloMediator.Internal.DirectSend.PublishAny(publisher, notification, cancellationToken);\n\n";
 
     private static void EmitBehaviors(SourceProductionContext context, EquatableArray<BehaviorModel> behaviors)
     {

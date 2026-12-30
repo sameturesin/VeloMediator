@@ -60,6 +60,9 @@ public static class Setup
     {{
         m.AddModule<Module>();
 {adds}    }}).BuildServiceProvider();
+
+    // This project has no interceptors, so this is how a call from a library without them arrives.
+    public static void SendAsLibrary(ISender sender, IRequest<Pong> request, int n) {{ for (var i = 0; i < n; i++) {{ _ = sender.Send(request).Result; }} }}
 }}
 {behaviors("public sealed class B#<Q, R> : IPipelineBehavior<Q, R> where Q : IRequest<R> { public ValueTask<R> Handle(Q q, RequestPipeline<Q, R> next, CancellationToken ct) => next.Invoke(q, ct); }")}{messages(count, True, attribute)}""")
         write(f"Mediator{lifetime}{count}", MEDIATOR, f"""using Mediator;

@@ -21,7 +21,7 @@ A transient behavior is cheaper than a scoped one, because the container does no
 
 ## 3. Interceptors: on in release builds
 
-In optimized builds the compiler replaces the calls of `Send` and `Publish` with a shorter path. You do nothing for it, and your code does not change. It applies when the compiler knows the type of the message, as in `sender.Send(new PlaceOrder("keyboard"))`. A call with a variable of the type `IRequest<T>` or `object` works as before. Fakes and mocks in tests still receive every call.
+In optimized builds the compiler replaces the calls of `Send` and `Publish` with a shorter path. You do nothing for it, and your code does not change. It is shortest when the compiler knows the type of the message, as in `sender.Send(new PlaceOrder("keyboard"))`. A call with a variable of the type `IRequest<T>`, or inside of a generic method of yours, gains nearly as much. Only calls with an `object` stay as they are. Fakes and mocks in tests still receive every call.
 
 Debug builds do not do this, so "Step into" shows every step. To decide for all builds of a project:
 

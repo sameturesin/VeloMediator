@@ -17,10 +17,10 @@ internal sealed record MessageDeclaration(string Namespace, string Keyword, stri
 /// <param name="Handlers">The handlers of [ModuleHandler].</param>
 internal sealed record ModuleModel(string Namespace, string Name, EquatableArray<BehaviorModel> Behaviors, EquatableArray<HandlerModel> Handlers);
 
-/// <param name="Message">The exact type of the message.</param>
-/// <param name="Response">The response, or null for a notification.</param>
+/// <param name="Message">The type of the message, or null when only the running program knows it.</param>
+/// <param name="Response">The response, or null for a notification. Empty when the type of the request is not known.</param>
 /// <param name="Attribute">The attribute that names the place of the call.</param>
-internal sealed record InterceptedCall(string Message, string? Response, string Attribute);
+internal sealed record InterceptedCall(string? Message, string? Response, string Attribute);
 
 /// <param name="Target">The kind of message that the behavior is for.</param>
 /// <param name="OpenType">The type as a typeof literal names it.</param>

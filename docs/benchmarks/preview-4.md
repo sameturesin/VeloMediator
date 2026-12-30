@@ -10,7 +10,7 @@ In short:
 - A scoped request takes 30 to 38 % less time than with Mediator and 43 to 57 % less than with MediatR. The start shows no difference that we could measure.
 - The ready-made behaviors and `ToHttpResult` take the same time as before. `CachingBehavior` allocates 16 B more.
 - **An outbox message costs a little more**: about 4.5 KB, and 0.04 ms (PostgreSQL) to 0.10 ms (SQL Server) in a command that takes 2.6 and 3.9 ms on this machine. The median throughput of the delivery was 2 to 8 % lower. The ranges overlap, so the exact size is uncertain.
-- Still missed, as before: a singleton without behaviors whose type the compiler does not know takes 1.51 times as long as with Mediator, about 4 ns more here. The target is at most 1.10.
+- **The last missed target is met in release builds.** A singleton without behaviors whose type the compiler does not know took 1.4 to 1.5 times as long as with Mediator. Now it takes [0.55 times as long](#messages-whose-type-the-compiler-does-not-know). All other tables on this page are from before that change.
 
 ## preview.3 against this version
 
@@ -45,6 +45,22 @@ Time against Mediator 3.0.2, called through its interface, measured in the same 
 - The table has four new columns, for the user, the group, the key and the place of a message ([ADR 0023](../adr/0023-outbox-user-and-order.md)). EF Core allocates objects for each column that it writes.
 - There is a new index for ordered messages. The database keeps it up to date for all messages, also for those without a key. In a test with `pgbench` on PostgreSQL alone, writing and delivering a message took on average 0.02 ms longer with it, which is hardly more than the noise. An index only for messages with a key would avoid even that, but its condition would have to name the column in SQL, which breaks in applications that rename columns by a convention.
 - The statement that takes due messages was not slower in a single check in PostgreSQL with 2,000 waiting messages without a key.
+
+## Messages whose type the compiler does not know
+
+The first measurement found the old gap again, so it was closed afterwards. Interceptors now also replace calls with a variable of a type such as `IRequest<T>`, and calls inside of generic code ([ADR 0004](../adr/0004-send-routing.md)). Measured in a second run on the same machine, with 10 processes of the code before and after, alternating. Each cell shows the median and the time against Mediator 3.0.2 in the same process.
+
+| Scenario | Behaviors or handlers | Before | Now | Now, without interceptors | Mediator 3.0.2 |
+|---|---:|---:|---:|---:|---:|
+| singleton | 0 | 12.0 ns, 1.44 | 4.5 ns, **0.55** | 12.1 ns, 1.53 | 8.0 ns |
+| singleton | 3 | 17.9 ns, 0.93 | 13.6 ns, **0.75** | 19.0 ns, 1.03 | 18.7 ns |
+| singleton | 6 | 25.9 ns, 0.80 | 22.5 ns, **0.70** | 27.2 ns, 0.85 | 32.4 ns |
+| singleton 500 messages | 0 | 13.9 ns, 0.78 | 8.1 ns, **0.45** | 13.7 ns, 0.77 | 18.0 ns |
+| publish to listeners (singleton) | 1 | 11.1 ns, 1.02 | 7.5 ns, **0.69** | not measured | 10.9 ns |
+| publish to listeners (singleton) | 5 | 21.1 ns, 0.42 | 20.4 ns, **0.41** | not measured | 49.3 ns |
+
+- Nothing is allocated in any of these rows, as before.
+- **Without interceptors the gap is still there**: 1.53, about 4 ns, for a singleton without behaviors. This concerns debug builds, projects that switch interceptors off, and libraries that were built without the generator. The time goes into the call of a generic method through an interface, which only a replaced call avoids. Leaving out the type check in our own code was tried and gained nothing measurable.
 
 ## The core, compared with other libraries
 

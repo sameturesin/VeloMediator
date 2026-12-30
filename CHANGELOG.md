@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Tag `velomediator.failure.kind` on traces and metrics for a request that failed without an exception
 
 ### Changed
+- Interceptors also replace calls with a message whose type the compiler does not know, such as a variable of the type `IRequest<T>`, and calls in generic code. For a singleton without behaviors, such a send takes less than half the time ([measurements](docs/benchmarks/preview-4.md#messages-whose-type-the-compiler-does-not-know))
 - `IPermissionChecker`, `PermissionResult`, `IAuditWriter`, `AuditEntry` and `AuditOutcome` moved to `VeloMediator.Abstractions`. Namespace and compiled programs stay as they are
 - A `RequestFailedException` marks an activity as an error only for the kinds `Unexpected` and `Unavailable`. A request that is not valid is no error of the application
 - Logs, traces, metrics, audit entries and stored keys name the type arguments of a generic message, and no assembly versions. For a generic message, the inbox and the idempotency keys of the old version are not recognized
