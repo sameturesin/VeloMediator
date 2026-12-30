@@ -2,7 +2,7 @@
 
 Mark items when they are done, so that a new session can continue from here. Rules: `CLAUDE.md`. Decisions: `docs/adr`.
 
-**Now: `1.0.0-preview.3` is on nuget.org.** On main since then, not released: sign-in helpers, delayed outbox messages, outbox status and metrics, delivery on demand, kind of failure in telemetry (ADR 0020, 0021; approved by the owner on 2026-12-30). All stages and the migration tool are done. Next is feedback from a real project, before a stable version. The owner approved Stage 5 on 2026-12-28. Results: `docs/quality.md`, `docs/benchmarks/preview-2.md`. Before a stable version, the owner completes the rest of `docs/YAYIN-ONCESI.md`.
+**Now: `1.0.0-preview.3` is on nuget.org since 2026-12-29.** On main since then, not released: sign-in helpers, delayed outbox messages, outbox status and metrics, delivery on demand, kind of failure in telemetry (ADR 0020, 0021; approved by the owner on 2026-12-30). All stages and the migration tool are done. Next is feedback from a real project, before a stable version. The owner approved Stage 5 on 2026-12-28. Results: `docs/quality.md`, `docs/benchmarks/preview-2.md`. Before a stable version, the owner completes the rest of `docs/YAYIN-ONCESI.md`.
 
 A stage is done when the build has no warnings, all tests pass, and the documents are current. Every stage ends with a short report: what is done, what was verified with command output, what could not be verified, what is next.
 
