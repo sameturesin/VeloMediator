@@ -3,7 +3,7 @@
 A command line tool that moves a solution from MediatR 12 to [VeloMediator](https://github.com/sameturesin/VeloMediator).
 
 ```bash
-dotnet tool install --global VeloMediator.Migration --prerelease
+dotnet tool install --global VeloMediator.Migration
 cd MySolution
 velomediator-migrate            # shows what would change, writes nothing
 velomediator-migrate --write    # changes the files

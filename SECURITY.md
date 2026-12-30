@@ -10,7 +10,7 @@ We aim to answer within 7 days. When a problem is confirmed, we publish a fixed 
 
 ## Supported versions
 
-Fixes go into the latest minor version of the latest major version. While there is only a preview, fixes go into the next preview.
+Fixes go into the latest minor version of the latest major version.
 
 ## What the library does and does not do
 

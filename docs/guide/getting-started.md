@@ -4,7 +4,7 @@ You need .NET 10 or later.
 
 ```shell
 dotnet new web -n Shop && cd Shop
-dotnet add package VeloMediator --prerelease
+dotnet add package VeloMediator
 ```
 
 Replace `Program.cs`:
@@ -65,7 +65,7 @@ Now delete `GetOrderHandler` and build again. The build fails with `VMED001: No 
 ## Less typing
 
 ```shell
-dotnet new install VeloMediator.Templates@1.0.0-preview.4
+dotnet new install VeloMediator.Templates@1.0.0
 dotnet new velo-query -n GetOrder --response "string?"
 ```
 

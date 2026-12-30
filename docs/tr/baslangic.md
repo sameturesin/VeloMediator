@@ -4,7 +4,7 @@
 
 ```shell
 dotnet new web -n Shop && cd Shop
-dotnet add package VeloMediator --prerelease
+dotnet add package VeloMediator
 ```
 
 `Program.cs` dosyasını şununla değiştirin:
@@ -65,7 +65,7 @@ curl localhost:5000/orders/1                                                    
 ## Daha az yazmak için
 
 ```shell
-dotnet new install VeloMediator.Templates@1.0.0-preview.4
+dotnet new install VeloMediator.Templates@1.0.0
 dotnet new velo-query -n GetOrder --response "string?"
 ```
 

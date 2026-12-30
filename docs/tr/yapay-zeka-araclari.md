@@ -3,7 +3,7 @@
 1.0.0-preview.4 ve sonrası. Uygulamanızdaki bir model "siparişim nerede?" sorusunu ancak uygulamanıza sorabilirse yanıtlar. Seçtiğiniz sorguları ona araç olarak sunun:
 
 ```shell
-dotnet add package VeloMediator.AI --prerelease
+dotnet add package VeloMediator.AI
 ```
 
 ```csharp

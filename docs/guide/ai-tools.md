@@ -3,7 +3,7 @@
 After 1.0.0-preview.3. A model in your application can answer "where is my order?" only if it can ask your application. Offer it the queries that you choose:
 
 ```shell
-dotnet add package VeloMediator.AI --prerelease
+dotnet add package VeloMediator.AI
 ```
 
 ```csharp

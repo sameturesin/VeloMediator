@@ -1,7 +1,7 @@
 # Testing
 
 ```shell
-dotnet add package VeloMediator.Testing --prerelease
+dotnet add package VeloMediator.Testing
 ```
 
 ## A handler or a behavior alone

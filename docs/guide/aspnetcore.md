@@ -1,7 +1,7 @@
 # ASP.NET Core: failures and the signed-in user
 
 ```shell
-dotnet add package VeloMediator.AspNetCore --prerelease
+dotnet add package VeloMediator.AspNetCore
 ```
 
 It turns a `Failure` into a ProblemDetails response (RFC 9457). Your result type must implement `IHasFailure`.

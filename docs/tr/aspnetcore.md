@@ -1,7 +1,7 @@
 # ASP.NET Core: hatalar ve oturum
 
 ```shell
-dotnet add package VeloMediator.AspNetCore --prerelease
+dotnet add package VeloMediator.AspNetCore
 ```
 
 Bir `Failure` değerini ProblemDetails yanıtına (RFC 9457) çevirir. Sonuç tipiniz `IHasFailure` uygulamalıdır.

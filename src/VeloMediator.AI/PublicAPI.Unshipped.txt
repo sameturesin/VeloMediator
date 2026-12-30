@@ -1,9 +1,1 @@
 #nullable enable
-VeloMediator.AI.AIToolOptions
-VeloMediator.AI.AIToolOptions.AIToolOptions() -> void
-VeloMediator.AI.AIToolOptions.SelectResponse.get -> System.Func<object!, object?>?
-VeloMediator.AI.AIToolOptions.SelectResponse.set -> void
-VeloMediator.AI.AIToolOptions.SerializerOptions.get -> System.Text.Json.JsonSerializerOptions!
-VeloMediator.AI.MediatorToolExtensions
-static VeloMediator.AI.MediatorToolExtensions.AddMediatorTools(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<VeloMediator.AI.AIToolOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static VeloMediator.AI.MediatorToolExtensions.GetMediatorTools(this System.IServiceProvider! services) -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!

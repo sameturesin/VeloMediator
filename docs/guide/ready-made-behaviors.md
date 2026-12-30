@@ -1,7 +1,7 @@
 # Ready-made behaviors
 
 ```shell
-dotnet add package VeloMediator.Behaviors --prerelease
+dotnet add package VeloMediator.Behaviors
 ```
 
 Add what you need. The first one is the outermost, and this order is right for most applications:

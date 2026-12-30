@@ -1,1 +1,124 @@
 #nullable enable
+VeloMediator.EntityFrameworkCore.AuditTableEntry
+VeloMediator.EntityFrameworkCore.AuditTableEntry.Command.get -> string!
+VeloMediator.EntityFrameworkCore.AuditTableEntry.DurationMilliseconds.get -> double
+VeloMediator.EntityFrameworkCore.AuditTableEntry.GroupId.get -> string?
+VeloMediator.EntityFrameworkCore.AuditTableEntry.Id.get -> System.Guid
+VeloMediator.EntityFrameworkCore.AuditTableEntry.Outcome.get -> VeloMediator.Behaviors.AuditOutcome
+VeloMediator.EntityFrameworkCore.AuditTableEntry.Reason.get -> string?
+VeloMediator.EntityFrameworkCore.AuditTableEntry.StartedAt.get -> System.DateTimeOffset
+VeloMediator.EntityFrameworkCore.AuditTableEntry.TraceId.get -> string?
+VeloMediator.EntityFrameworkCore.AuditTableEntry.UserId.get -> string?
+VeloMediator.EntityFrameworkCore.AuditTableExtensions
+VeloMediator.EntityFrameworkCore.CommitOutcomeUnknownException
+VeloMediator.EntityFrameworkCore.CommitOutcomeUnknownException.CommitOutcomeUnknownException() -> void
+VeloMediator.EntityFrameworkCore.CommitOutcomeUnknownException.CommitOutcomeUnknownException(System.Exception! innerException) -> void
+VeloMediator.EntityFrameworkCore.CommitOutcomeUnknownException.CommitOutcomeUnknownException(string! message) -> void
+VeloMediator.EntityFrameworkCore.CommitOutcomeUnknownException.CommitOutcomeUnknownException(string! message, System.Exception! innerException) -> void
+VeloMediator.EntityFrameworkCore.IdempotencyBehavior<TRequest, TResponse>
+VeloMediator.EntityFrameworkCore.IdempotencyBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.EntityFrameworkCore.IdempotencyBehavior<TRequest, TResponse>.IdempotencyBehavior(System.IServiceProvider! services, VeloMediator.Behaviors.IRequestUser? user = null) -> void
+VeloMediator.EntityFrameworkCore.IdempotencyEntry
+VeloMediator.EntityFrameworkCore.IdempotencyEntry.Command.get -> string!
+VeloMediator.EntityFrameworkCore.IdempotencyEntry.ContentHash.get -> byte[]!
+VeloMediator.EntityFrameworkCore.IdempotencyEntry.CreatedAt.get -> System.DateTimeOffset
+VeloMediator.EntityFrameworkCore.IdempotencyEntry.Id.get -> byte[]!
+VeloMediator.EntityFrameworkCore.IdempotencyEntry.Response.get -> string?
+VeloMediator.EntityFrameworkCore.InboxEntry
+VeloMediator.EntityFrameworkCore.InboxEntry.HandledAt.get -> System.DateTimeOffset
+VeloMediator.EntityFrameworkCore.InboxEntry.Handler.get -> string!
+VeloMediator.EntityFrameworkCore.InboxEntry.MessageId.get -> System.Guid
+VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.ForProjectOf<T>() -> VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions!
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.Json.get -> System.Text.Json.JsonSerializerOptions!
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.Json.set -> void
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.KeepAudit.get -> System.TimeSpan?
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.KeepAudit.set -> void
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.KeepDelivered.get -> System.TimeSpan
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.KeepDelivered.set -> void
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.KeepResponses.get -> System.TimeSpan
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.KeepResponses.set -> void
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.Lease.get -> System.TimeSpan
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.Lease.set -> void
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.MaxAttempts.get -> int
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.MaxAttempts.set -> void
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.MaxRetryDelay.get -> System.TimeSpan
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.MaxRetryDelay.set -> void
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.MediatorDatabaseOptions() -> void
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.Parallelism.get -> int
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.Parallelism.set -> void
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.PollingInterval.get -> System.TimeSpan
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.PollingInterval.set -> void
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.RetryDelay.get -> System.TimeSpan
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.RetryDelay.set -> void
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.RunWorker.get -> bool
+VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions.RunWorker.set -> void
+VeloMediator.EntityFrameworkCore.OutboxEntry
+VeloMediator.EntityFrameworkCore.OutboxEntry.Attempts.get -> int
+VeloMediator.EntityFrameworkCore.OutboxEntry.CreatedAt.get -> System.DateTimeOffset
+VeloMediator.EntityFrameworkCore.OutboxEntry.DeliveredAt.get -> System.DateTimeOffset?
+VeloMediator.EntityFrameworkCore.OutboxEntry.DueAt.get -> System.DateTimeOffset?
+VeloMediator.EntityFrameworkCore.OutboxEntry.GivenUpAt.get -> System.DateTimeOffset?
+VeloMediator.EntityFrameworkCore.OutboxEntry.GroupId.get -> string?
+VeloMediator.EntityFrameworkCore.OutboxEntry.Id.get -> System.Guid
+VeloMediator.EntityFrameworkCore.OutboxEntry.LastError.get -> string?
+VeloMediator.EntityFrameworkCore.OutboxEntry.LeaseId.get -> System.Guid?
+VeloMediator.EntityFrameworkCore.OutboxEntry.Name.get -> string!
+VeloMediator.EntityFrameworkCore.OutboxEntry.OrderingKey.get -> string?
+VeloMediator.EntityFrameworkCore.OutboxEntry.Payload.get -> string!
+VeloMediator.EntityFrameworkCore.OutboxEntry.Position.get -> long?
+VeloMediator.EntityFrameworkCore.OutboxEntry.TraceParent.get -> string?
+VeloMediator.EntityFrameworkCore.OutboxEntry.UserId.get -> string?
+VeloMediator.EntityFrameworkCore.OutboxStatus
+VeloMediator.EntityFrameworkCore.OutboxStatus.GivenUp.get -> int
+VeloMediator.EntityFrameworkCore.OutboxStatus.OldestWaiting.get -> System.TimeSpan
+VeloMediator.EntityFrameworkCore.OutboxStatus.Retrying.get -> int
+VeloMediator.EntityFrameworkCore.OutboxStatus.Running.get -> int
+VeloMediator.EntityFrameworkCore.OutboxStatus.Scheduled.get -> int
+VeloMediator.EntityFrameworkCore.OutboxStatus.Waiting.get -> int
+VeloMediator.EntityFrameworkCore.RecurringCommandEntry
+VeloMediator.EntityFrameworkCore.RecurringCommandEntry.Attempts.get -> int
+VeloMediator.EntityFrameworkCore.RecurringCommandEntry.DueAt.get -> System.DateTimeOffset
+VeloMediator.EntityFrameworkCore.RecurringCommandEntry.FailedAt.get -> System.DateTimeOffset?
+VeloMediator.EntityFrameworkCore.RecurringCommandEntry.LastError.get -> string?
+VeloMediator.EntityFrameworkCore.RecurringCommandEntry.LeaseId.get -> System.Guid?
+VeloMediator.EntityFrameworkCore.RecurringCommandEntry.Name.get -> string!
+VeloMediator.EntityFrameworkCore.RecurringCommandEntry.PlannedFor.get -> System.DateTimeOffset
+VeloMediator.EntityFrameworkCore.RecurringCommandEntry.Schedule.get -> string!
+VeloMediator.EntityFrameworkCore.RecurringCommandEntry.StartedAt.get -> System.DateTimeOffset?
+VeloMediator.EntityFrameworkCore.RecurringCommandEntry.SucceededAt.get -> System.DateTimeOffset?
+VeloMediator.EntityFrameworkCore.RecurringCommandExtensions
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions.GroupId.get -> string?
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions.GroupId.set -> void
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions.MaxAttempts.get -> int
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions.MaxAttempts.set -> void
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions.RecurringCommandOptions() -> void
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions.RetryDelay.get -> System.TimeSpan
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions.RetryDelay.set -> void
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions.SkipAfter.get -> System.TimeSpan?
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions.SkipAfter.set -> void
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions.TimeLimit.get -> System.TimeSpan
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions.TimeLimit.set -> void
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions.TimeZone.get -> System.TimeZoneInfo!
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions.TimeZone.set -> void
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions.UserId.get -> string?
+VeloMediator.EntityFrameworkCore.RecurringCommandOptions.UserId.set -> void
+VeloMediator.EntityFrameworkCore.TransactionBehavior<TRequest, TResponse>
+VeloMediator.EntityFrameworkCore.TransactionBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.EntityFrameworkCore.TransactionBehavior<TRequest, TResponse>.TransactionBehavior(System.IServiceProvider! services) -> void
+static VeloMediator.EntityFrameworkCore.AuditTableExtensions.AddAuditTable(this Microsoft.EntityFrameworkCore.ModelBuilder! model, string? schema = null) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static VeloMediator.EntityFrameworkCore.AuditTableExtensions.AddAuditWriter<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.AddMediatorDatabase<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.AddMediatorTables(this Microsoft.EntityFrameworkCore.ModelBuilder! model, string? schema = null) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.AddToOutbox(this Microsoft.EntityFrameworkCore.DbContext! context, VeloMediator.IOutboxMessage! message) -> System.Guid
+static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.AddToOutbox(this Microsoft.EntityFrameworkCore.DbContext! context, VeloMediator.IOutboxMessage! message, System.DateTimeOffset deliverAt) -> System.Guid
+static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.CancelOutboxMessageAsync(this Microsoft.EntityFrameworkCore.DbContext! context, System.Guid messageId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.DeliverOutboxAsync(this System.IServiceProvider! services, System.DateTimeOffset? until = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.GetOutboxStatusAsync(this Microsoft.EntityFrameworkCore.DbContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<VeloMediator.EntityFrameworkCore.OutboxStatus!>!
+static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.RetryAllOutboxMessagesAsync(this Microsoft.EntityFrameworkCore.DbContext! context, string? name = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.RetryOutboxMessageAsync(this Microsoft.EntityFrameworkCore.DbContext! context, System.Guid messageId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static VeloMediator.EntityFrameworkCore.RecurringCommandExtensions.AddRecurringCommand<TResponse>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! name, string! schedule, System.Func<System.DateTimeOffset, VeloMediator.ICommand<TResponse>!>! create, System.Action<VeloMediator.EntityFrameworkCore.RecurringCommandOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static VeloMediator.EntityFrameworkCore.RecurringCommandExtensions.AddRecurringCommandTable(this Microsoft.EntityFrameworkCore.ModelBuilder! model, string? schema = null) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static VeloMediator.EntityFrameworkCore.RecurringCommandExtensions.RunRecurringCommandNowAsync(this Microsoft.EntityFrameworkCore.DbContext! context, string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

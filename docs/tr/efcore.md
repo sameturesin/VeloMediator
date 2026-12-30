@@ -1,7 +1,7 @@
 # EF Core: transaction, outbox, idempotency
 
 ```shell
-dotnet add package VeloMediator.EntityFrameworkCore --prerelease
+dotnet add package VeloMediator.EntityFrameworkCore
 ```
 
 ```csharp

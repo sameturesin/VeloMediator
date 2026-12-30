@@ -8,8 +8,7 @@ A mediator for .NET that finds your handlers at compile time. Commands and queri
 
 [Guide](docs/guide/README.md) · [Türkçe kılavuz](docs/tr/README.md) · [Samples](samples) · [Coming from MediatR](docs/guide/migrating-from-mediatr.md) · [Changelog](CHANGELOG.md)
 
-> [!IMPORTANT]
-> **Preview.** The packages are on [nuget.org](https://www.nuget.org/packages/VeloMediator) as `1.0.0-preview.4`, and the API may still change before `1.0.0`. [What works today](#status) lists what is finished. The numbers below were measured with the code in this repository.
+> **Stable since `1.0.0`.** An update within 1.x needs no change in your code: [what exactly stays the same](docs/guide/compatibility.md). [What works](#status) lists all parts.
 
 - [Why](#why)
 - [Benchmarks](#benchmarks)
@@ -98,10 +97,10 @@ Read them with care:
 
 ## Getting started
 
-Requires .NET 10 or later. The current version is a preview:
+Requires .NET 10 or later:
 
 ```shell
-dotnet add package VeloMediator --prerelease
+dotnet add package VeloMediator
 ```
 
 **1. Declare a module.** One partial class for each project that has handlers. The generator fills it in.
@@ -136,7 +135,7 @@ app.MapGet("/orders/{id:int}", (int id, ISender sender, CancellationToken ct) =>
 Templates write the message and the handler for you:
 
 ```shell
-dotnet new install VeloMediator.Templates@1.0.0-preview.4
+dotnet new install VeloMediator.Templates@1.0.0
 dotnet new velo-query -n GetOrder --response "Order?"
 ```
 
@@ -423,7 +422,7 @@ provider.GetRequiredService<MessageRecorder>().ShouldHavePublished<OrderPlaced>(
 A command line tool rewrites messages, handlers, behaviors, registrations and package references of a MediatR 12 solution, and lists what needs a decision:
 
 ```shell
-dotnet tool install --global VeloMediator.Migration --prerelease
+dotnet tool install --global VeloMediator.Migration
 velomediator-migrate            # only shows what would change
 velomediator-migrate --write    # changes the files
 ```

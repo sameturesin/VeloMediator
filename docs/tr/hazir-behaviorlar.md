@@ -1,7 +1,7 @@
 # Hazır behavior'lar
 
 ```shell
-dotnet add package VeloMediator.Behaviors --prerelease
+dotnet add package VeloMediator.Behaviors
 ```
 
 Yalnız gerekenleri ekleyin. İlk eklenen en dıştadır ve çoğu uygulama için doğru sıra şudur:
