@@ -37,6 +37,13 @@
       "behaviors": []
     },
     {
+      "message": "Shop.Orders.Application.WatchOrders",
+      "kind": "stream",
+      "response": "Shop.Orders.Application.OrderDto",
+      "handlers": [{ "type": "Shop.Orders.Application.WatchOrdersHandler", "assembly": "Shop.Orders.Application", "publishes": [] }],
+      "behaviors": []
+    },
+    {
       "message": "Shop.Catalog.StockIsLow",
       "kind": "notification",
       "strategy": "Background",

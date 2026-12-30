@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>New orders</title>
+</head>
+<body>
+  <h1>New orders</h1>
+  <p id="state">Connecting</p>
+  <ul id="orders"></ul>
+  <script>
+    const state = document.getElementById("state");
+    const source = new EventSource("/orders/live"); // reconnects by itself and then sends the last id
+    source.onopen = () => state.textContent = "Connected";
+    source.onerror = () => state.textContent = "Reconnecting";
+    source.addEventListener("order", e => {
+      const order = JSON.parse(e.data);
+      const line = document.createElement("li");
+      line.textContent = `${order.id}: ${order.count} x ${order.product}`; // textContent, because the product is what a user typed
+      document.getElementById("orders").prepend(line);
+    });
+  </script>
+</body>
+</html>

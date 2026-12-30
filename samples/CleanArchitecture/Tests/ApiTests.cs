@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.ServerSentEvents;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -73,6 +74,33 @@ public sealed class ApiTests(ShopApplication application) : IClassFixture<ShopAp
     [Fact]
     public async Task An_unknown_order_is_not_found()
         => Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync(new Uri("/orders/12345", UriKind.Relative), Token)).StatusCode);
+
+    [Fact]
+    public async Task New_orders_arrive_live_and_a_browser_that_reconnects_misses_none()
+    {
+        var first = await Place("keyboard");
+        var second = await Place("mouse");
+        Assert.Equal(second, await NextAfter(first));
+        Assert.Equal(await Place("keyboard"), await NextAfter(second));
+
+        async Task<int> Place(string product)
+            => await (await _client.PostAsJsonAsync("/orders", new PlaceOrder(product, 1), Token)).Content.ReadFromJsonAsync<int>(Token);
+
+        async Task<int> NextAfter(int id)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/orders/live") { Headers = { { "Last-Event-ID", $"{id}" } } };
+            using var response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, Token);
+            Assert.Equal("text/event-stream", response.Content.Headers.ContentType!.MediaType);
+            await foreach (var item in SseParser.Create(await response.Content.ReadAsStreamAsync(Token)).EnumerateAsync(Token))
+            {
+                Assert.Equal("order", item.EventType);
+                Assert.Equal(item.EventId, $"{JsonSerializer.Deserialize<OrderDto>(item.Data, JsonSerializerOptions.Web)!.Id}");
+                return int.Parse(item.EventId!, System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            throw new InvalidOperationException("The stream ended.");
+        }
+    }
 
     [Fact]
     public async Task A_controller_can_be_tested_with_a_fake_mediator()

@@ -21,6 +21,7 @@ Written by the build. Behaviors are listed in the order in which they run.
 | Message | Response | Handler | Behaviors | Publishes |
 |---|---|---|---|---|
 | `ExportOrders` | `OrderDto` | `ExportOrdersHandler` |  |  |
+| `WatchOrders` | `OrderDto` | `WatchOrdersHandler` |  |  |
 
 ## Notifications
 

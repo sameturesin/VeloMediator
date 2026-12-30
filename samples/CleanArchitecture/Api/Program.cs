@@ -35,6 +35,7 @@ await using (var scope = app.Services.CreateAsyncScope())
 }
 
 app.UseExceptionHandler();
+app.UseStaticFiles();
 app.MapControllers();
 await app.RunAsync();
 
