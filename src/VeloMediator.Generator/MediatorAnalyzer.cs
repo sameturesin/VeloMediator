@@ -259,6 +259,7 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
         }
 
         CallAnalysis.AnalyzeCompilation(context, state);
+        StoredMessages.Analyze(context, state);
 
         void AnalyzeApplication()
         {

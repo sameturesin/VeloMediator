@@ -100,6 +100,18 @@ public sealed class MediatorGenerator : IIncrementalGenerator
                 c.AddSource(MessageMap.FileName, text);
             }
         });
+
+        var stored = context.AnalyzerConfigOptionsProvider.Select(static (o, _) => StoredMessages.IsUpdate(o))
+            .Combine(context.AdditionalTextsProvider.Where(StoredMessages.IsFile).Collect())
+            .Combine(context.CompilationProvider)
+            .Select(static (x, ct) => x.Left.Left ? StoredMessages.Update(x.Right, x.Left.Right.FirstOrDefault()?.GetText(ct), ct) : null);
+        context.RegisterImplementationSourceOutput(stored, static (c, text) =>
+        {
+            if (text is not null)
+            {
+                c.AddSource(StoredMessages.GeneratedName, text);
+            }
+        });
         context.RegisterSourceOutput(behaviors, static (c, model) => EmitBehaviors(c, model));
     }
 

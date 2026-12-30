@@ -36,7 +36,7 @@ internal static class Compiler
     public static SyntaxTree Parse(string source, int index, CSharpParseOptions? options = null) => CSharpSyntaxTree.ParseText(Usings + source, options ?? Options, $"File{index}.cs");
 
     public static CSharpGeneratorDriver Driver(bool track = false, CSharpParseOptions? options = null, bool map = false) => CSharpGeneratorDriver.Create(
-        [new MediatorGenerator().AsSourceGenerator()], parseOptions: options ?? Options, optionsProvider: map ? new MapIsOn() : null, driverOptions: new(default, trackIncrementalGeneratorSteps: track));
+        [new MediatorGenerator().AsSourceGenerator()], parseOptions: options ?? Options, optionsProvider: map ? new IsOn("VeloMediatorMessageMap") : null, driverOptions: new(default, trackIncrementalGeneratorSteps: track));
 
     /// <summary>Generates, and fails when the application together with the generated code does not compile without warnings.</summary>
     public static string Generate(params string[] sources) => Generate(Create(sources));
@@ -71,19 +71,45 @@ internal static class Compiler
         return result;
     }
 
-    /// <summary>What the property VeloMediatorMessageMap changes.</summary>
-    private sealed class MapIsOn : AnalyzerConfigOptionsProvider
+    /// <summary>Runs the analyzer in a project that has a stored-messages.txt.</summary>
+    public static async Task<ImmutableArray<Diagnostic>> AnalyzeStored(CSharpCompilation compilation, string file, bool update = false)
     {
-        public override AnalyzerConfigOptions GlobalOptions { get; } = new Values();
+        var options = new AnalyzerOptions([new StoredFile(file)], new IsOn("VeloMediatorUpdateStoredMessages", update));
+        var result = await compilation.WithAnalyzers([new MediatorAnalyzer()], options).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+        Assert.DoesNotContain(result, static d => d.Id == "AD0001");
+        return result;
+    }
+
+    /// <summary>The new content of stored-messages.txt, or null when there is nothing to write.</summary>
+    public static string? UpdateStored(CSharpCompilation compilation, string? file)
+    {
+        var result = CSharpGeneratorDriver.Create(
+            [new MediatorGenerator().AsSourceGenerator()], file is null ? [] : [new StoredFile(file)], Options, new IsOn("VeloMediatorUpdateStoredMessages", true)).RunGenerators(compilation, TestContext.Current.CancellationToken).GetRunResult();
+        Assert.Empty(result.Diagnostics);
+        var generated = result.GeneratedTrees.SingleOrDefault(static t => t.FilePath.EndsWith("StoredMessages.g.cs", StringComparison.Ordinal))?.ToString();
+        return generated?.Split("/*stored\n")[1].Split("\nstored*/")[0];
+    }
+
+    private sealed class StoredFile(string text) : AdditionalText
+    {
+        public override string Path => "/project/stored-messages.txt";
+
+        public override Microsoft.CodeAnalysis.Text.SourceText GetText(CancellationToken cancellationToken = default) => Microsoft.CodeAnalysis.Text.SourceText.From(text);
+    }
+
+    /// <summary>What a property of the project changes.</summary>
+    private sealed class IsOn(string property, bool isOn = true) : AnalyzerConfigOptionsProvider
+    {
+        public override AnalyzerConfigOptions GlobalOptions { get; } = new Values(property, isOn);
 
         public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
 
         public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => GlobalOptions;
 
-        private sealed class Values : AnalyzerConfigOptions
+        private sealed class Values(string property, bool isOn) : AnalyzerConfigOptions
         {
             public override bool TryGetValue(string key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? value)
-                => (value = key == "build_property.VeloMediatorMessageMap" ? "true" : null) is not null;
+                => (value = isOn && key == "build_property." + property ? "true" : null) is not null;
         }
     }
 }

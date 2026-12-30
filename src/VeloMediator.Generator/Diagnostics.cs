@@ -47,6 +47,11 @@ internal static class Diagnostics
     public static readonly DiagnosticDescriptor RepetitionNotRecognized = Create("VMED035", DiagnosticSeverity.Error, atEnd: true);
     public static readonly DiagnosticDescriptor NotAModuleHandler = Create("VMED036", DiagnosticSeverity.Error);
     public static readonly DiagnosticDescriptor GenericHandlerUnused = Create("VMED037", DiagnosticSeverity.Info);
+    public static readonly DiagnosticDescriptor StoredMessageChanged = Create("VMED038", DiagnosticSeverity.Warning, atEnd: true);
+    public static readonly DiagnosticDescriptor StoredMessageNotRecorded = Create("VMED039", DiagnosticSeverity.Warning, atEnd: true);
+    public static readonly DiagnosticDescriptor StoredMessageGone = Create("VMED040", DiagnosticSeverity.Warning, atEnd: true);
+    public static readonly DiagnosticDescriptor NotATool = Create("VMED041", DiagnosticSeverity.Error);
+    public static readonly DiagnosticDescriptor ToolIsOpen = Create("VMED042", DiagnosticSeverity.Error);
 #pragma warning restore RS2008
 
     public static ImmutableArray<DiagnosticDescriptor> All { get; } =
@@ -56,6 +61,7 @@ internal static class Diagnostics
         QueryChangesData, NeverSent, BehaviorNeedsModule, NotANotification, NoListener, NeverCalled, SeveralKinds,
         PermissionNotChecked, AttributeWithoutBehavior, CannotBeCached, KeyIsIncomplete, CacheBeforePermission, NoPermissionDeclared, FailureIsHidden,
         EventLeavesTransaction, NoMessageName, OutboxIsSkipped, RepetitionNotRecognized, NotAModuleHandler, GenericHandlerUnused,
+        StoredMessageChanged, StoredMessageNotRecorded, StoredMessageGone, NotATool, ToolIsOpen,
     ];
 
     private static DiagnosticDescriptor Create(string id, DiagnosticSeverity severity, bool atEnd = false, bool isEnabled = true) => new(
@@ -67,6 +73,9 @@ internal static class Diagnostics
         isEnabledByDefault: isEnabled,
         helpLinkUri: $"https://github.com/sameturesin/VeloMediator/blob/main/docs/diagnostics/{id}.md",
         customTags: atEnd ? [WellKnownDiagnosticTags.CompilationEnd] : []);
+
+    /// <summary>A part of the message of VMED038, in the language of the build.</summary>
+    public static LocalizableString Reason(string kind, params string[] arguments) => new LocalizableResourceString("VMED038_" + kind, Resources, typeof(Diagnostics), arguments);
 
     private static LocalizableResourceString Text(string name) => new(name, Resources, typeof(Diagnostics));
 }

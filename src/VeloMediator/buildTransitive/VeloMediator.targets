@@ -17,6 +17,7 @@
   -->
   <ItemGroup>
     <CompilerVisibleProperty Include="VeloMediatorMessageMap" />
+    <CompilerVisibleProperty Include="VeloMediatorUpdateStoredMessages" />
   </ItemGroup>
   <PropertyGroup Condition="'$(VeloMediatorMessageMap)' == 'true'">
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
@@ -34,5 +35,27 @@
     </PropertyGroup>
     <WriteLinesToFile Condition="'$(_VeloMediatorMapMarkdown)' != ''" File="$(VeloMediatorMessageMapFolder)/message-map.md" Lines="$([MSBuild]::Escape($(_VeloMediatorMapMarkdown)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <WriteLinesToFile Condition="'$(_VeloMediatorMapJson)' != ''" File="$(VeloMediatorMessageMapFolder)/message-map.json" Lines="$([MSBuild]::Escape($(_VeloMediatorMapJson)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <!--
+    stored-messages.txt beside a project holds the form of its outbox messages. When it is there, the analyzer reports changes that stored
+    messages cannot follow. dotnet build -p:VeloMediatorUpdateStoredMessages=true creates the file and adds what is new.
+  -->
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)/stored-messages.txt')">
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)/stored-messages.txt" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(VeloMediatorUpdateStoredMessages)' == 'true'">
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <CompilerGeneratedFilesOutputPath Condition="'$(CompilerGeneratedFilesOutputPath)' == ''">$(IntermediateOutputPath)generated</CompilerGeneratedFilesOutputPath>
+  </PropertyGroup>
+  <Target Name="WriteVeloMediatorStoredMessages" AfterTargets="CoreCompile" Condition="'$(VeloMediatorUpdateStoredMessages)' == 'true' and '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_VeloMediatorStoredSource>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(CompilerGeneratedFilesOutputPath)', 'VeloMediator.Generator', 'VeloMediator.Generator.MediatorGenerator', 'VeloMediator.StoredMessages.g.cs'))</_VeloMediatorStoredSource>
+      <_VeloMediatorStored Condition="Exists('$(_VeloMediatorStoredSource)')">$([System.IO.File]::ReadAllText('$(_VeloMediatorStoredSource)'))</_VeloMediatorStored>
+    </PropertyGroup>
+    <PropertyGroup Condition="$(_VeloMediatorStored.Contains('/*stored'))">
+      <_VeloMediatorStored>$([System.Text.RegularExpressions.Regex]::Replace($(_VeloMediatorStored), '(?s)^.*/\*stored\n(.*)\nstored\*/.*$', '$1'))</_VeloMediatorStored>
+    </PropertyGroup>
+    <WriteLinesToFile Condition="'$(_VeloMediatorStored)' != ''" File="$(MSBuildProjectDirectory)/stored-messages.txt" Lines="$([MSBuild]::Escape($(_VeloMediatorStored)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 </Project>

@@ -78,4 +78,18 @@
   <data name="VMED036_Message" xml:space="preserve"><value>'{0}' bütün tip argümanlarıyla yazılmış, örneğin typeof(Audit&lt;Order&gt;), ve buradan erişilebilen bir handler olmalı. Diğer handler'lar kendiliğinden kaydedilir.</value></data>
   <data name="VMED037_Title" xml:space="preserve"><value>Generic handler için burada tip yok</value></data>
   <data name="VMED037_Message" xml:space="preserve"><value>Bu projede generic handler '{0}' için uygun tip yok. Böyle bir tipi bilen modül onu [ModuleHandler(typeof({0}&lt;...&gt;))] ile kaydeder.</value></data>
+  <data name="VMED038_Title" xml:space="preserve"><value>Saklanan mesajlar artık okunamıyor</value></data>
+  <data name="VMED038_Message" xml:space="preserve"><value>'{0}' adıyla önceden saklanmış mesajlar artık doğru okunamaz: {1}. Değişikliği geri alın veya adın sonraki sürümüyle yeni bir sınıf kullanın.</value></data>
+  <data name="VMED038_Added" xml:space="preserve"><value>'{0}' yeni ve eski mesajlarda bunun değeri yok</value></data>
+  <data name="VMED038_Renamed" xml:space="preserve"><value>'{0}' yeni, '{1}' ise artık yok; eski değer kaybolur</value></data>
+  <data name="VMED038_Changed" xml:space="preserve"><value>'{0}' önceden '{1}' idi, şimdi '{2}'</value></data>
+  <data name="VMED038_Removed" xml:space="preserve"><value>'{0}' artık yok</value></data>
+  <data name="VMED039_Title" xml:space="preserve"><value>Saklanan mesajın biçimi kayıtlı değil</value></data>
+  <data name="VMED039_Message" xml:space="preserve"><value>stored-messages.txt, '{0}' mesajının şimdiki biçimini içermiyor. 'dotnet build -p:VeloMediatorUpdateStoredMessages=true' komutunu çalıştırın ve dosyayı commit edin.</value></data>
+  <data name="VMED040_Title" xml:space="preserve"><value>Saklanan mesajın sınıfı artık yok</value></data>
+  <data name="VMED040_Message" xml:space="preserve"><value>Bu projede '{0}' adlı mesaj artık yok, bu yüzden saklanmış olanlar teslim edilemez. Hiç kalmayana kadar sınıfı ve handler'ını tutun, sonra buradaki satırları silin.</value></data>
+  <data name="VMED041_Title" xml:space="preserve"><value>Mesaj araç olamaz</value></data>
+  <data name="VMED041_Message" xml:space="preserve"><value>'{0}' bir yapay zekâ modeli için araç olamaz. Yalnız sorgular (IQuery&lt;TResponse&gt;) olabilir: model bir aracı yanlışlıkla veya bir metin öyle söylediği için çağırabilir.</value></data>
+  <data name="VMED042_Title" xml:space="preserve"><value>Aracı kimin kullanabileceği belli değil</value></data>
+  <data name="VMED042_Message" xml:space="preserve"><value>Bir yapay zekâ modeli '{0}' sorgusunu çağırabilir, ama yanıtını kimin görebileceği belirtilmemiş. [RequirePermission(...)] ekleyin veya herkes görebilirse [AllowEveryone] ekleyin.</value></data>
 </root>

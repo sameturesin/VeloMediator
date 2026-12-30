@@ -78,4 +78,18 @@
   <data name="VMED036_Message" xml:space="preserve"><value>'{0}' must be a handler with all its type arguments, for example typeof(Audit&lt;Order&gt;), and accessible here. Other handlers are registered by themselves.</value></data>
   <data name="VMED037_Title" xml:space="preserve"><value>Generic handler has no types here</value></data>
   <data name="VMED037_Message" xml:space="preserve"><value>No type of this project fits the generic handler '{0}'. A module that knows such a type registers it with [ModuleHandler(typeof({0}&lt;...&gt;))].</value></data>
+  <data name="VMED038_Title" xml:space="preserve"><value>Stored messages cannot be read any more</value></data>
+  <data name="VMED038_Message" xml:space="preserve"><value>Messages with the name '{0}' that are already stored cannot be read correctly any more: {1}. Undo the change, or use a new class with the next version of the name.</value></data>
+  <data name="VMED038_Added" xml:space="preserve"><value>'{0}' is new, and old messages have no value for it</value></data>
+  <data name="VMED038_Renamed" xml:space="preserve"><value>'{0}' is new and '{1}' is gone, so the old value would be lost</value></data>
+  <data name="VMED038_Changed" xml:space="preserve"><value>'{0}' was '{1}' and is now '{2}'</value></data>
+  <data name="VMED038_Removed" xml:space="preserve"><value>'{0}' is gone</value></data>
+  <data name="VMED039_Title" xml:space="preserve"><value>Form of a stored message is not recorded</value></data>
+  <data name="VMED039_Message" xml:space="preserve"><value>stored-messages.txt does not contain the present form of '{0}'. Run 'dotnet build -p:VeloMediatorUpdateStoredMessages=true' and commit the file.</value></data>
+  <data name="VMED040_Title" xml:space="preserve"><value>Stored message has no class any more</value></data>
+  <data name="VMED040_Message" xml:space="preserve"><value>This project no longer has a message with the name '{0}', so stored ones cannot be delivered. Keep the class and its handler until none are left, then delete the lines here.</value></data>
+  <data name="VMED041_Title" xml:space="preserve"><value>Message cannot be a tool</value></data>
+  <data name="VMED041_Message" xml:space="preserve"><value>'{0}' cannot be a tool for an AI model. Only a query (IQuery&lt;TResponse&gt;) can: a model may call a tool by mistake or because a text told it to.</value></data>
+  <data name="VMED042_Title" xml:space="preserve"><value>Tool does not say who may use it</value></data>
+  <data name="VMED042_Message" xml:space="preserve"><value>An AI model can call '{0}', but nothing says who may see its answer. Add [RequirePermission(...)], or [AllowEveryone] if everybody may.</value></data>
 </root>

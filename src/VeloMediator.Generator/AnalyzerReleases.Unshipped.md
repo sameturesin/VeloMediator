@@ -39,3 +39,8 @@ VMED034 | VeloMediator | Warning | Outbox message is published directly
 VMED035 | VeloMediator | Error | Repeated commands are not recognized
 VMED036 | VeloMediator | Error | Module names a handler that cannot be registered
 VMED037 | VeloMediator | Info | Generic handler has no types here
+VMED038 | VeloMediator | Warning | Stored messages cannot be read any more
+VMED039 | VeloMediator | Warning | Form of a stored message is not recorded
+VMED040 | VeloMediator | Warning | Stored message has no class any more
+VMED041 | VeloMediator | Error | Message cannot be a tool
+VMED042 | VeloMediator | Error | Tool does not say who may use it
