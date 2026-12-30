@@ -2,7 +2,7 @@
 
 Mark items when they are done, so that a new session can continue from here. Rules: `CLAUDE.md`. Decisions: `docs/adr`.
 
-**Now: `1.0.0` is being prepared.** On nuget.org since 2026-12-30: `1.0.0-preview.4`, with everything of ADR 0020 to 0028, tried from there with all nine packages. Prepared for `1.0.0`: what stays compatible within 1.x (ADR 0029), `AddToOutbox` returns the identifier (approved by the owner on 2026-12-30), and a correction for slow delivery of ordered messages on PostgreSQL. Results: `docs/quality.md`, `docs/benchmarks/preview-4.md`, `docs/benchmarks/features.md`. The owner approved `1.0.0` on 2026-12-30, after a trial in the sample shop with load and killed servers (`docs/YAYIN-ONCESI.md`). Still open: use in an application written by somebody else.
+**Now: `1.0.0` is stable and on nuget.org since 2026-12-30**, tried from there with all nine packages. Within 1.x nothing may break applications (ADR 0029); packing compares each library with `1.0.0`. Results: `docs/quality.md`, `docs/benchmarks/preview-4.md`, `docs/benchmarks/features.md`. Still open: use in an application written by somebody else.
 
 A stage is done when the build has no warnings, all tests pass, and the documents are current. Every stage ends with a short report: what is done, what was verified with command output, what could not be verified, what is next.
 

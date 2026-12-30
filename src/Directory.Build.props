@@ -13,6 +13,11 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
+  <!-- Within 1.x, "dotnet pack" fails when a library breaks applications that were built with this version (ADR 0029). -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'VeloMediator.Migration' and '$(MSBuildProjectName)' != 'VeloMediator.Templates'">
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>1.0.0</PackageValidationBaselineVersion>
+  </PropertyGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'VeloMediator.Generator' and '$(MSBuildProjectName)' != 'VeloMediator.CodeFixes'">
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
     <AdditionalFiles Include="PublicAPI.Shipped.txt" />
