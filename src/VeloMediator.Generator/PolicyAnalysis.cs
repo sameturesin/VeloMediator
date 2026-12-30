@@ -71,6 +71,7 @@ internal static class PolicyAnalysis
         var honored = state.Behaviors.OrderBy(static b => b.Location.SourceTree?.FilePath, System.StringComparer.Ordinal).ThenBy(static b => b.Location.SourceSpan.Start)
             .Select(static b => (b.Behavior, b.Location, Names: Honors(b.Behavior))).Where(static b => b.Names.Length > 0).ToArray();
         var misplaced = new HashSet<Location>();
+        var reported = new HashSet<(string, Location, string)>(); // a generic message is there once for each type argument
         foreach (var message in messages.GroupBy(static m => m.Message, SymbolEqualityComparer.Default).Select(static g => g.First()))
         {
             if (Implements(message.Message, Idempotent) && !IsHonored(Idempotent))
@@ -102,10 +103,14 @@ internal static class PolicyAnalysis
 
             bool IsHonored(string name) => honored.Any(b => b.Names.Contains(name) && Applies(b.Behavior));
 
-            void Report(DiagnosticDescriptor descriptor, params object[] more) => context.ReportDiagnostic(Diagnostic.Create(
-                descriptor,
-                message.Message.Locations.FirstOrDefault(l => l.IsInSource && context.Compilation.ContainsSyntaxTree(l.SourceTree!)) ?? setup,
-                [message.Message.Name, .. more]));
+            void Report(DiagnosticDescriptor descriptor, params object[] more)
+            {
+                var place = message.Message.Locations.FirstOrDefault(l => l.IsInSource && context.Compilation.ContainsSyntaxTree(l.SourceTree!)) ?? setup;
+                if (reported.Add((descriptor.Id, place, message.Message.Name + string.Concat(more))))
+                {
+                    context.ReportDiagnostic(Diagnostic.Create(descriptor, place, [message.Message.Name, .. more]));
+                }
+            }
 
             bool Applies(INamedTypeSymbol behavior) => Discovery.Match(context.Compilation, behavior, message) is not null;
         }

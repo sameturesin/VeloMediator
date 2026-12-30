@@ -27,6 +27,34 @@ public interface IQueryOf<T> : IQuery<Result<T>>;
 
 The generator follows inheritance, so a handler for `record CancelOrder(int Id) : ICommand` is found.
 
+## One handler for many types
+
+The same work for every entity needs one class only (after 1.0.0-preview.3):
+
+```csharp
+public sealed record EntityCreated<T>(T Entity) : INotification;
+
+internal sealed class WriteHistory<T>(ShopDb db) : INotificationHandler<EntityCreated<T>> where T : IEntity { /* ... */ }
+
+public sealed record GetById<T>(int Id) : IQuery<Result<T>>;
+
+internal sealed class GetByIdHandler<T>(ShopDb db) : IRequestHandler<GetById<T>, Result<T>> where T : class, IEntity { /* ... */ }
+```
+
+The generator registers the handler for **every type that fulfills the constraint and that the project of the handler can see**: classes and structs that are not abstract and not generic. Nothing is searched at run time, so this works with native AOT too. For it, a handler needs one type parameter that occurs in the message, and a constraint with a type of your own.
+
+- **An exception from the rule:** a handler for `GetById<Order>` that you write yourself replaces the generic one for that request. A notification reaches both.
+- **Types that only another project knows**, handlers with several type parameters, or without a constraint: the module names them.
+
+  ```csharp
+  [MediatorModule, ModuleHandler(typeof(WriteHistory<Invoice>))]
+  public sealed partial class BillingModule;
+  ```
+
+- A handler that fits no type is reported ([VMED005](../diagnostics/VMED005.md), [VMED037](../diagnostics/VMED037.md)). So is a `Send` of a generic request that nobody handles ([VMED001](../diagnostics/VMED001.md)). **Not reported** is a notification that an entity raises and that no handler was registered for.
+- A stored message needs a name for each type, so an `IOutboxMessage` cannot be generic itself. Derive a class: `[MessageName("orders.order-created.v1")] public sealed record OrderCreated(...) : ...`.
+- For work around *every* message, such as logging, use a [behavior](behaviors.md).
+
 ## Inject the smallest interface
 
 `ISender` sends, `IPublisher` publishes, `IMediator` does both. A class that injects `ISender` cannot publish by mistake.

@@ -117,7 +117,7 @@ internal static class MessageMap
             .Select(c => (
                 Handler: c.Node.FirstAncestorOrSelf<TypeDeclarationSyntax>() is { } d ? c.Model.GetDeclaredSymbol(d, cancellationToken) as INamedTypeSymbol : null,
                 Notification: c.Model.GetTypeInfo(((InvocationExpressionSyntax)c.Node).ArgumentList.Arguments[0].Expression, cancellationToken).Type))
-            .Where(static p => p.Handler is not null && p.Notification is not null && Discovery.HandledBy(p.Handler).Any() && Discovery.KindsOf(p.Notification).Contains(MessageKind.Notification))
+            .Where(static p => p.Handler is not null && p.Notification is not null && !Discovery.IsGeneric(p.Handler) && Discovery.HandledBy(p.Handler).Any() && Discovery.KindsOf(p.Notification).Contains(MessageKind.Notification))
             .Select(static p => (p.Handler!, p.Notification!))
             .Distinct()
             .OrderBy(static p => p.Item1.ToDisplayString(), System.StringComparer.Ordinal).ThenBy(static p => p.Item2.ToDisplayString(), System.StringComparer.Ordinal)];

@@ -65,6 +65,9 @@ VeloMediator.MediatorServiceCollectionExtensions
 VeloMediator.ModuleBehaviorAttribute
 VeloMediator.ModuleBehaviorAttribute.BehaviorType.get -> System.Type!
 VeloMediator.ModuleBehaviorAttribute.ModuleBehaviorAttribute(System.Type! behaviorType) -> void
+VeloMediator.ModuleHandlerAttribute
+VeloMediator.ModuleHandlerAttribute.HandlerType.get -> System.Type!
+VeloMediator.ModuleHandlerAttribute.ModuleHandlerAttribute(System.Type! handlerType) -> void
 abstract VeloMediator.Internal.ExplicitBehaviorCloser.TryClose(System.Type! request, Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime, out object? node) -> bool
 override sealed VeloMediator.Internal.BehaviorNode<TRequest, TResponse>.Fail(VeloMediator.Failure! failure) -> TResponse
 static VeloMediator.Internal.BehaviorCatalog.Add(System.Type! behaviorType, VeloMediator.Internal.BehaviorCloser! closer) -> void

@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Reflection;
+using VeloMediator.Internal;
 
 namespace VeloMediator.EntityFrameworkCore.Internal;
 
@@ -18,7 +19,7 @@ internal sealed class MessageTypes
         {
             if (!types.TryAdd(NameOf(type), type))
             {
-                throw new InvalidOperationException($"'{types[NameOf(type)]}' and '{type}' have the same message name '{NameOf(type)}'. A name belongs to one type.");
+                throw new InvalidOperationException($"'{types[NameOf(type)]}' and '{type}' have the same message name '{NameOf(type)}'. A name belongs to one type.{(type.IsGenericType ? " For a generic message, derive a class with a name of its own for each type argument." : "")}");
             }
         }
 
@@ -40,5 +41,5 @@ internal static class InboxHandler
     public const int MaxLength = 400;
 
     public static string NameOf(Type handler)
-        => handler.FullName is { Length: <= MaxLength } name ? name : throw new InvalidOperationException($"The full name of '{handler.Name}' is longer than {MaxLength} characters.");
+        => TypeNames.Full(handler) is { Length: <= MaxLength } name ? name : throw new InvalidOperationException($"The full name of '{handler.Name}' is longer than {MaxLength} characters.");
 }

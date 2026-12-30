@@ -13,4 +13,7 @@
     <PackageReference Include="Microsoft.Extensions.Resilience" />
     <ProjectReference Include="../VeloMediator.Abstractions/VeloMediator.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/TypeNames.cs" LinkBase="Internal" />
+  </ItemGroup>
 </Project>

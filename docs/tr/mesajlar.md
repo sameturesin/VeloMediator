@@ -27,6 +27,34 @@ public interface IQueryOf<T> : IQuery<Result<T>>;
 
 Generator kalıtımı izler; `record CancelOrder(int Id) : ICommand` için yazılan handler bulunur.
 
+## Birçok tip için tek handler
+
+Her entity için aynı iş yapılıyorsa tek sınıf yeter (1.0.0-preview.3 sonrası):
+
+```csharp
+public sealed record EntityCreated<T>(T Entity) : INotification;
+
+internal sealed class WriteHistory<T>(ShopDb db) : INotificationHandler<EntityCreated<T>> where T : IEntity { /* ... */ }
+
+public sealed record GetById<T>(int Id) : IQuery<Result<T>>;
+
+internal sealed class GetByIdHandler<T>(ShopDb db) : IRequestHandler<GetById<T>, Result<T>> where T : class, IEntity { /* ... */ }
+```
+
+Generator, handler'ı **kısıtı karşılayan ve handler'ın projesinden görülebilen her tip için** kaydeder: soyut ve generic olmayan sınıflar ve struct'lar. Çalışırken hiçbir şey aranmaz, bu yüzden native AOT ile de çalışır. Bunun için handler'ın, mesajda geçen tek bir tip parametresi ve size ait bir tiple kısıtı olmalıdır.
+
+- **Kuralın istisnası:** `GetById<Order>` için kendiniz bir handler yazarsanız o istekte generic olanın yerine geçer. Bildirim ise ikisine de ulaşır.
+- **Yalnız başka bir projenin bildiği tipler**, birden çok tip parametreli veya kısıtsız handler'lar: modül bunları adıyla belirtir.
+
+  ```csharp
+  [MediatorModule, ModuleHandler(typeof(WriteHistory<Invoice>))]
+  public sealed partial class BillingModule;
+  ```
+
+- Hiçbir tipe uymayan handler bildirilir ([VMED005](../diagnostics/VMED005.md), [VMED037](../diagnostics/VMED037.md)). Kimsenin işlemediği generic bir isteğin `Send` çağrısı da bildirilir ([VMED001](../diagnostics/VMED001.md)). Bir entity'nin oluşturduğu ve hiçbir handler'ı kayıtlı olmayan bildirim ise **bildirilmez**.
+- Saklanan mesajın her tip için bir adı olmalıdır, bu yüzden `IOutboxMessage` kendisi generic olamaz. Bir sınıf türetin: `[MessageName("orders.order-created.v1")] public sealed record OrderCreated(...) : ...`.
+- Log gibi *her* mesajın çevresindeki iş için [behavior](behaviorlar.md) kullanın.
+
 ## En küçük arayüzü alın
 
 `ISender` gönderir, `IPublisher` yayımlar, `IMediator` ikisini de yapar. Yalnız `ISender` alan sınıf yanlışlıkla bildirim yayımlayamaz.

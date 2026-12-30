@@ -6,6 +6,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using VeloMediator.Behaviors;
 using VeloMediator.EntityFrameworkCore.Internal;
+using VeloMediator.Internal;
 
 namespace VeloMediator.EntityFrameworkCore;
 
@@ -49,7 +50,7 @@ public sealed class IdempotencyBehavior<TRequest, TResponse> : IPipelineBehavior
             throw new InvalidOperationException("IdempotencyBehavior needs the transaction of the command. Add TransactionBehavior before it.");
         }
 
-        var name = typeof(TRequest).GetCustomAttribute<MessageNameAttribute>()?.Name ?? typeof(TRequest).FullName!;
+        var name = typeof(TRequest).GetCustomAttribute<MessageNameAttribute>()?.Name ?? TypeNames.Full(typeof(TRequest));
         var id = Hash(user.UserId is null ? "0" : "1", user.UserId ?? "", name, key);
         var content = SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(request, database.Options.Json));
         if (!await Dialect.Of(context).TryAddIdempotency(context, id, content, name, cancellationToken).ConfigureAwait(false))

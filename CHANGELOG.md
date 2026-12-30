@@ -9,12 +9,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Messages of the outbox for later: `AddToOutbox(message, deliverAt)`, and `CancelOutboxMessageAsync`
 - `GetOutboxStatusAsync` and the metrics `velomediator.outbox.messages` and `velomediator.outbox.oldest_waiting` show what is not delivered
 - `RetryAllOutboxMessagesAsync` revives all messages that were given up
+- **Generic handlers**, such as `WriteHistory<T> : INotificationHandler<EntityCreated<T>> where T : IEntity`, are registered at compile time for every type that fits. `[ModuleHandler]` names further ones. Diagnostics VMED036 and VMED037
+- `IOrderedMessage`: outbox messages with the same key are delivered one after the other. **The outbox needs a migration**
+- Outbox messages remember the user and the group, and give them to an `IRequestUser` that implements `IRestorableRequestUser`. The one of `AddHttpRequestUser` does
+- `[RequireFeature]`, `FeatureBehavior`, `StreamFeatureBehavior` and `IFeatureSwitches` switch requests off while the application runs
+- `HybridCache.InvalidateTagsAsync` clears cached responses on all servers that share a distributed cache
+- `ICurrentTransaction`: work that waits for the commit
 - `DeliverOutboxAsync` delivers without a worker, for tests and for programs that are started from time to time
 - Tag `velomediator.failure.kind` on traces and metrics for a request that failed without an exception
 
 ### Changed
 - `IPermissionChecker` and `PermissionResult` moved to `VeloMediator.Abstractions`. Namespace and compiled programs stay as they are
 - A `RequestFailedException` marks an activity as an error only for the kinds `Unexpected` and `Unavailable`. A request that is not valid is no error of the application
+- Logs, traces, metrics, audit entries and stored keys name the type arguments of a generic message, and no assembly versions. For a generic message, the inbox and the idempotency keys of the old version are not recognized
+
+### Fixed
+- With several servers and a distributed cache, a server could answer with a cached response that a command on another server had made invalid, until the response expired
+- A command inside another command cleared the cache before the commit, so a query at that moment could store the old data again
 
 ## 1.0.0-preview.3 - 2026-12-29
 

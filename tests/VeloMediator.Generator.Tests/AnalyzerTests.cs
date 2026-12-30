@@ -89,7 +89,24 @@ public sealed class AnalyzerTests
         { "VMED034", OutboxMessage + "public class Publisher { public ValueTask Go(IMediator p, Placed m, CancellationToken c) => p.Publish(m, c); }" },
         { "VMED035", Valid + Pay("ICommand") + Host("m.AddModule<AppModule>();") },
         { "VMED035", Valid + Pay("IQuery") + Once + Host("m.AddModule<AppModule>().AddBehavior(typeof(Log<,>)).AddBehavior(typeof(Once<,>));") + Behavior("Log", "IRequest<R>") + " [AllowEveryone] public sealed record Do(string IdempotencyKey) : ICommand<int>, IIdempotent; public sealed class DoHandler : IRequestHandler<Do, int> { public ValueTask<int> Handle(Do q, CancellationToken c) => default; }" },
+        { "VMED005", Generic + "internal sealed class All<T> : INotificationHandler<Made<T>>" + HandleMade },
+        { "VMED005", Generic + "public interface INobody; internal sealed class All<T> : INotificationHandler<Made<T>> where T : INobody" + HandleMade },
+        { "VMED005", Generic + "internal sealed class All<T> : INotificationHandler<Made<T>> where T : System.IEquatable<T>" + HandleMade },
+        { "VMED037", Generic + "public interface INobody; public sealed class All<T> : INotificationHandler<Made<T>> where T : INobody" + HandleMade },
+        { "VMED036", Generic.Replace("]", ", ModuleHandler(typeof(All<>))]", StringComparison.Ordinal) + "internal sealed class All<T> : INotificationHandler<Made<T>> where T : IEntity" + HandleMade },
+        { "VMED036", Valid.Replace("[MediatorModule]", "[MediatorModule, ModuleHandler(typeof(GetHandler))]", StringComparison.Ordinal) },
+        { "VMED002", Generic + "internal sealed class A<T> : IRequestHandler<Get<T>, int> where T : IEntity" + HandleGet + "internal sealed class B<T> : IRequestHandler<Get<T>, int> where T : IEntity" + HandleGet },
+        { "VMED001", Generic + "internal sealed class A<T> : IRequestHandler<Get<T>, int> where T : IEntity" + HandleGet + Host("m.AddModule<AppModule>();") + Caller("s.Send(new Get<string>(), c)") },
+        { "VMED001", Generic.Replace("public sealed record Get<T>", "internal sealed record Get<T>", StringComparison.Ordinal) + Caller("s.Send(new Get<Order>(), c)") },
+        { "VMED022", Generic + Host("m.AddModule<AppModule>();") + "public class Publisher { public ValueTask Go(IPublisher p, CancellationToken c) => p.Publish(new Made<Order>(), c); }" },
+        { "VMED010", Generic[Module.Length..] + "public sealed class Bill : IEntity; internal sealed class All<T> : INotificationHandler<Made<T>> where T : IEntity" + HandleMade },
+        { "VMED014", Generic + "public sealed class Bill : IEntity; public class Db; [HandlerLifetime(Lifetime.Singleton)] internal sealed class All<T>(Db db) : INotificationHandler<Made<T>> where T : IEntity" + HandleMade.Replace("=> default", "=> db is null ? default : default", StringComparison.Ordinal) + "static class Setup { static void Add(IServiceCollection s) => s.AddScoped<Db>(); }" },
+        { "VMED025", Generic.Replace("public sealed record Get<T>", "[RequirePermission(\"x\")] public sealed record Get<T>", StringComparison.Ordinal) + "public sealed class Bill : IEntity; internal sealed class A<T> : IRequestHandler<Get<T>, int> where T : IEntity" + HandleGet + Host("m.AddModule<AppModule>();") },
     };
+
+    private const string Generic = Module + "public interface IEntity; public sealed class Order : IEntity; public sealed record Made<T> : INotification; public sealed record Get<T> : IQuery<int>; ";
+    private const string HandleGet = " { public ValueTask<int> Handle(Get<T> q, CancellationToken c) => default; }";
+    private const string HandleMade = " { public ValueTask Handle(Made<T> q, CancellationToken c) => default; }";
 
     private const string OutboxMessage = "[MessageName(\"placed.v1\")] public sealed record Placed : IOutboxMessage; ";
 
@@ -166,6 +183,12 @@ public sealed class AnalyzerTests
         OutboxMessage + "public abstract record Base : IOutboxMessage; public class Publisher { public ValueTask Go(IPublisher p, CancellationToken c) => p.Publish(new Other(), c); } public sealed record Other : IDomainEvent;",
         Valid + Pay("ICommand") + Once + Host("m.AddModule<AppModule>().AddBehavior(typeof(Once<,>));"),
         Valid + Pay("ICommand"),
+        Generic + "internal sealed class All<T> : INotificationHandler<Made<T>> where T : IEntity" + HandleMade + "internal sealed class A<T> : IRequestHandler<Get<T>, int> where T : IEntity" + HandleGet
+            + "internal sealed class Own : IRequestHandler<Get<Order>, int> { public ValueTask<int> Handle(Get<Order> q, CancellationToken c) => default; }"
+            + Host("m.AddModule<AppModule>();") + Caller("s.Send(new Get<Order>(), c)") + "public class Any<T> { public ValueTask<int> Go(ISender s) => s.Send(new Get<T>()); }",
+        Generic.Replace("]", ", ModuleHandler(typeof(All<string>)), ModuleHandler(typeof(Two<int, Order[]>))]", StringComparison.Ordinal) + "internal sealed class All<T> : INotificationHandler<Made<T>>" + HandleMade
+            + "internal sealed class Two<A, B> : INotificationHandler<Made<A>>" + HandleMade.Replace("<T>", "<A>", StringComparison.Ordinal),
+        Module + "public interface IShopEvent : INotification; public sealed record Opened : IShopEvent; internal sealed class All<T> : INotificationHandler<T> where T : IShopEvent { public ValueTask Handle(T n, CancellationToken c) => default; }",
         "public class Unrelated { public void AddBehavior(int x) { } void M(Unrelated u) => u.AddBehavior(1); }",
     ];
 

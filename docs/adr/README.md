@@ -25,3 +25,6 @@ Each record says what was decided, why, and what was measured or left unverified
 | [0019](0019-migration-tool.md) | The MediatR migration tool reads syntax only and shows before it writes |
 | [0020](0020-outbox-operations.md) | Delayed messages, numbers and delivery on demand without new tables or dependencies |
 | [0021](0021-http-user.md) | The user and the permissions of a web request |
+| [0022](0022-cache-and-commit.md) | Cached responses end after the commit and on all servers |
+| [0023](0023-outbox-user-and-order.md) | The user and the order of outbox messages |
+| [0024](0024-generic-handlers.md) | Generic handlers are closed at compile time |

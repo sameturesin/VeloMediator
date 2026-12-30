@@ -13,6 +13,7 @@ builder.Services.AddMediator(m => m
     .AddBehavior(typeof(AuditBehavior<,>))          // yalnız komutlar
     .AddBehavior(typeof(ValidationBehavior<,>))
     .AddBehavior(typeof(AuthorizationBehavior<,>))  // önbellekten önce; yoksa saklanan yanıt izni atlar
+    .AddBehavior(typeof(FeatureBehavior<,>))        // önbellekten önce; yoksa kapalı özellik saklanan yanıtı döner
     .AddBehavior(typeof(CachingBehavior<,>))        // sorgular; komutlar saklananı geçersiz kılar
     .AddBehavior(typeof(ResilienceBehavior<,>)));   // handler'a en yakın olan
 ```
@@ -81,6 +82,28 @@ Denetleyici isteği de aldığı için "bu sipariş bu kullanıcının mı" soru
 
 Her komutun kimin kullanabileceğini söylemesini istiyorsanız [VMED030](../diagnostics/VMED030.md) uyarısını açın. `[RequirePermission]` veya `[AllowEveryone]` taşımayan komut bildirilir.
 
+## Özellik açma ve kapama
+
+Bir isteği uygulama çalışırken kapatır (1.0.0-preview.3 sonrası): henüz herkese açılmayan yeni bir özellik veya sorun çıkaran bir özellik için.
+
+```csharp
+[RequireFeature("invoices.export")]
+public sealed record ExportInvoices(int Year) : IQuery<Result<Report>>;
+
+// Anahtarların nerede durduğu size kalmış: yapılandırma, bir tablo veya bir özellik yönetimi kütüphanesi.
+internal sealed class FeaturesFromConfiguration(IConfiguration configuration) : IFeatureSwitches
+{
+    public ValueTask<bool> IsOn(string feature, CancellationToken cancellationToken) => new(configuration.GetValue($"Features:{feature}", defaultValue: false));
+}
+
+builder.Services.AddSingleton<IFeatureSwitches, FeaturesFromConfiguration>();
+```
+
+- Özellik kapalıyken istek `Unavailable` türünde ve `feature.off` koduyla başarısız olur. ASP.NET Core'da bu 503 demektir.
+- Birden çok öznitelik varsa hepsi açık olmalıdır. Servisinizin tanımadığı ad için kararı siz verirsiniz; güvenli yanıt "kapalı"dır.
+- Sorguyu tekrarlayacak olan `ResilienceBehavior`'dan ve `CachingBehavior`'dan önce ekleyin. Stream sorguları için `StreamFeatureBehavior<,>` vardır.
+- Bu bir izin değildir. Çağıranın bir işi yapıp yapamayacağı `[RequirePermission]` konusudur.
+
 ## Denetim kaydı
 
 Hangi komut çalıştı, kim gönderdi, ne zaman, ne kadar sürdü ve nasıl bitti. İçerik kayda asla girmez. Sorgular kaydedilmez.
@@ -124,13 +147,15 @@ builder.Services.AddHybridCache();
 - Başarısız yanıtlar saklanmaz.
 - Aynı anda aynı şeyi soranlar handler'ın tek çalışmasını paylaşır.
 - Komut, saklananı yalnız başarılı olursa geçersiz kılar. `order:7` gibi mesaja bağlı etiketler için iki tarafta da `ICacheTags` uygulayın.
-- Komutla yapılmayan değişiklikte, örneğin bir bildirim handler'ında, `HybridCache.RemoveByTagAsync` çağırın.
+- Komutla yapılmayan değişiklikte, örneğin bir bildirim handler'ında, `HybridCache` için eklenen `cache.InvalidateTagsAsync(["orders"], cancellationToken)` metodunu çağırın (1.0.0-preview.3 sonrası). HybridCache'in kendi `RemoveByTagAsync` metodu diğer sunuculara ulaşmayabilir.
+- **`TransactionBehavior` ile önbellek commit'i bekler**; handler başka bir komut gönderdiğinde de böyledir. O zamana kadar transaction içindeki sorgular önbelleğe uğramaz, böylece geri alınabilecek veri saklanmaz. Başka bir kütüphanenin transaction'ı `ICurrentTransaction` ile katılabilir. Komutun çevresinde transaction'ı kendiniz başlatırsanız önbellek erken temizlenir; commit'inizden sonra `InvalidateTagsAsync` metodunu yeniden çağırın.
 
 Kullanmadan önce bilin:
 
 - **Aldığınız yanıtı değiştirmeyin.** Herkes aynı nesneyi alır. Salt okunur listeli record'lar iyi bir seçimdir.
 - **Yanıtlar JSON'a çevrilebilmelidir**; dağıtık önbellek olmasa da böyledir, çünkü HybridCache boyuta bakar. Dağıtık önbellekte JSON'dan geri de okunabilmelidir. Yapıcısı `private` olan sonuç tipine `JsonConverter` gerekir.
-- **Birden çok sunucuda**, bir komut yanıtı geçersiz kıldıktan sonra diğer sunucular `LocalExpirationSeconds` dolana kadar kendi belleklerindekini kullanır. Bunun önemli olduğu yerde kısa süre seçin.
+- **Birden çok sunucu ve ortak bir dağıtık önbellek varsa** diğer sunucular geçersiz yanıtı en geç 5 saniye içinde bırakır (1.0.0-preview.3 sonrası). 1.0.0-preview.3 ve öncesinde bir sunucu, `LocalExpirationSeconds` ne olursa olsun yanıtı süresi dolana kadar kullanabiliyordu.
+- **Birden çok sunucu var, dağıtık önbellek yoksa** sunucuların birbirinden haberi olmaz. Eski yanıtı ne kadar kullanabileceklerini `LocalExpirationSeconds`, o yoksa `ExpirationSeconds` belirler.
 - **Native AOT** için saklanan tipin JSON bağlamı gerekir:
 
 ```csharp

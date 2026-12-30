@@ -75,6 +75,99 @@ internal static class Discovery
     public static bool IsUsableHandler(INamedTypeSymbol type)
         => type is { TypeKind: TypeKind.Class, IsAbstract: false } && !IsGeneric(type) && IsVisibleInAssembly(type);
 
+    /// <summary>A handler class with type parameters of its own. It is registered once for each type that <see cref="Close"/> finds.</summary>
+    public static bool IsGenericHandler(INamedTypeSymbol type)
+        => type is { TypeKind: TypeKind.Class, IsAbstract: false, Arity: > 0 } && (type.ContainingType is null || !IsGeneric(type.ContainingType))
+            && IsVisibleInAssembly(type) && HandledBy(type).Any();
+
+    /// <summary>
+    /// The handler for every type that it can be meant for: with one type parameter that follows from each message, and with a constraint
+    /// that the application has made itself. A constraint such as <c>IEquatable</c> would mean half of the framework.
+    /// </summary>
+    public static IEnumerable<INamedTypeSymbol> Close(Compilation compilation, INamedTypeSymbol handler, CancellationToken cancellationToken)
+    {
+        if (handler.Arity != 1 || !HandledBy(handler).All(h => Mentions(h.Message, handler.TypeParameters[0])))
+        {
+            yield break;
+        }
+
+        var constraints = handler.TypeParameters[0].ConstraintTypes.OfType<INamedTypeSymbol>().Where(static c => !IsFramework(c)).ToArray();
+        if (constraints.Length == 0)
+        {
+            yield break;
+        }
+
+        var homes = new HashSet<string>(constraints.Select(static c => c.ContainingAssembly.Name));
+        foreach (var assembly in compilation.SourceModule.ReferencedAssemblySymbols.Concat([compilation.Assembly]))
+        {
+            // A type can only fulfill the constraint when its assembly knows it. This leaves out the framework without reading it.
+            if (!homes.Contains(assembly.Name) && !SymbolEqualityComparer.Default.Equals(assembly, compilation.Assembly)
+                && !assembly.Modules.Any(m => m.ReferencedAssemblies.Any(r => homes.Contains(r.Name))))
+            {
+                continue;
+            }
+
+            foreach (var type in AllTypes(assembly.GlobalNamespace, cancellationToken))
+            {
+                if (IsConcrete(type) && !type.IsStatic && !type.IsRefLikeType && !IsGeneric(type) && IsAccessible(compilation, type) && SatisfiesConstraints(compilation, handler, [type]))
+                {
+                    yield return handler.Construct(type);
+                }
+            }
+        }
+
+        static bool IsFramework(ITypeSymbol type)
+        {
+            var space = type.ContainingNamespace;
+            while (space is { IsGlobalNamespace: false, ContainingNamespace.IsGlobalNamespace: false })
+            {
+                space = space.ContainingNamespace;
+            }
+
+            return space is null or { Name: "System" or "Microsoft" };
+        }
+    }
+
+    /// <summary>The handlers that a module declares with [ModuleHandler]. Null for one that cannot be registered.</summary>
+    public static IEnumerable<(INamedTypeSymbol? Handler, AttributeData Attribute)> ModuleHandlers(Compilation compilation, INamedTypeSymbol module)
+        => module.GetAttributes()
+            .Where(static a => a.AttributeClass is { } c && Is(c, "ModuleHandlerAttribute") && a.ConstructorArguments.Length == 1)
+            .Select(a => (a.ConstructorArguments[0].Value is INamedTypeSymbol { IsUnboundGenericType: false, IsAbstract: false, Arity: > 0 } type && IsAccessibleWithArguments(compilation, type)
+                && HandledBy(type).Any() && HandledBy(type).All(IsRegistered) ? type : null, a));
+
+    private static bool IsAccessibleWithArguments(Compilation compilation, ITypeSymbol type)
+        => type is IArrayTypeSymbol array ? IsAccessibleWithArguments(compilation, array.ElementType)
+        : type is INamedTypeSymbol named && IsAccessible(compilation, named) && named.TypeArguments.All(a => IsAccessibleWithArguments(compilation, a));
+
+    /// <summary>All handlers that the modules of this project declare with [ModuleHandler].</summary>
+    public static IEnumerable<INamedTypeSymbol> OwnModuleHandlers(Compilation compilation, CancellationToken cancellationToken)
+        => compilation.GetTypeByMetadataName(ModuleAttribute) is not { } marker ? []
+            : AllTypes(compilation.Assembly.GlobalNamespace, cancellationToken)
+                .Where(t => t.GetAttributes().Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, marker)))
+                .SelectMany(m => ModuleHandlers(compilation, m)).Select(static h => h.Handler).OfType<INamedTypeSymbol>();
+
+    /// <summary>
+    /// Each handler once, and no generic handler for a request that has one of its own: that is the exception from the general case. A
+    /// notification reaches both.
+    /// </summary>
+    public static IEnumerable<HandledMessage> WithoutReplaced(IReadOnlyCollection<HandledMessage> all)
+    {
+        var own = new HashSet<ISymbol>(all.Where(static h => h.Kind != MessageKind.Notification && !h.Handler.IsGenericType).Select(static h => h.Message), SymbolEqualityComparer.Default);
+        return all.Where(h => h.Kind == MessageKind.Notification || !h.Handler.IsGenericType || !own.Contains(h.Message))
+            .GroupBy(static h => (h.Handler, h.Message), PairComparer.Instance).Select(static g => g.First());
+    }
+
+    private sealed class PairComparer : IEqualityComparer<(INamedTypeSymbol, ITypeSymbol)>
+    {
+        public static readonly PairComparer Instance = new();
+
+        public bool Equals((INamedTypeSymbol, ITypeSymbol) x, (INamedTypeSymbol, ITypeSymbol) y)
+            => SymbolEqualityComparer.Default.Equals(x.Item1, y.Item1) && SymbolEqualityComparer.Default.Equals(x.Item2, y.Item2);
+
+        public int GetHashCode((INamedTypeSymbol, ITypeSymbol) x)
+            => unchecked((SymbolEqualityComparer.Default.GetHashCode(x.Item1) * 31) + SymbolEqualityComparer.Default.GetHashCode(x.Item2));
+    }
+
     public static bool IsGeneric(INamedTypeSymbol type)
     {
         for (var t = type; t is not null; t = t.ContainingType)
@@ -358,7 +451,14 @@ internal static class Discovery
 
     /// <summary>The messages that this project handles.</summary>
     public static IEnumerable<HandledMessage> OwnMessages(Compilation compilation, CancellationToken cancellationToken)
-        => AllTypes(compilation.Assembly.GlobalNamespace, cancellationToken).Where(IsUsableHandler).SelectMany(HandledBy).Where(IsRegistered);
+    {
+        var own = AllTypes(compilation.Assembly.GlobalNamespace, cancellationToken).Where(static t => IsUsableHandler(t) || IsGenericHandler(t)).ToArray();
+        return WithoutReplaced(
+        [
+            .. own.SelectMany(t => t.IsGenericType ? Close(compilation, t, cancellationToken) : [t]).Concat(OwnModuleHandlers(compilation, cancellationToken))
+                .SelectMany(HandledBy).Where(IsRegistered),
+        ]);
+    }
 
     /// <summary>Does the generator register this handler? Not when other files cannot name the types, or when no such notification can exist.</summary>
     public static bool IsRegistered(HandledMessage handled)

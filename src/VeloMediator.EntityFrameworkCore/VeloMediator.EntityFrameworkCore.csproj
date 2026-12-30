@@ -14,4 +14,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="VeloMediator.EntityFrameworkCore.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/TypeNames.cs" LinkBase="Internal" />
+  </ItemGroup>
 </Project>

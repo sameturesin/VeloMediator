@@ -37,3 +37,5 @@ VMED032 | VeloMediator | Error | Domain event leaves its transaction
 VMED033 | VeloMediator | Error | Stored message has no permanent name
 VMED034 | VeloMediator | Warning | Outbox message is published directly
 VMED035 | VeloMediator | Error | Repeated commands are not recognized
+VMED036 | VeloMediator | Error | Module names a handler that cannot be registered
+VMED037 | VeloMediator | Info | Generic handler has no types here

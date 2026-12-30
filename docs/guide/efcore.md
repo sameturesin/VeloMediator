@@ -14,7 +14,7 @@ builder.Services.AddMediator(m => m
     .AddBehavior(typeof(IdempotencyBehavior<,>)));
 ```
 
-For the outbox and idempotency, the context needs three tables. Add this line and a migration:
+For the outbox and idempotency, the context needs three tables and a sequence. Add this line and a migration:
 
 ```csharp
 protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddMediatorTables(); // or AddMediatorTables("messaging")
@@ -97,7 +97,47 @@ Raise it in an entity, or store it directly with `db.AddToOutbox(new Cancellatio
 
 What it cannot prevent: the mail server accepted the mail, and then the process crashed before the note was saved. If a second mail would be a problem, pass an identifier that the other system recognizes.
 
-There is no guaranteed order between messages.
+There is no guaranteed order between messages, unless you ask for it.
+
+### In order
+
+Some messages must not overtake each other: "address changed" twice, or "stock is 5" and "stock is 3". Give them a key (after 1.0.0-preview.3):
+
+```csharp
+[MessageName("stock.changed.v1")]
+public sealed record StockChanged(int ProductId, int Count) : IOrderedMessage
+{
+    string IOrderedMessage.OrderingKey => $"product:{ProductId}"; // explicit, so it is not part of the stored JSON
+}
+```
+
+- Messages with the same key are delivered one after the other, in the order in which they were saved, over all servers and all message types. The next one starts when **all handlers** of the one before have finished. Other keys do not wait.
+- **A message that fails stops its key**, during the pauses between attempts and also after it was given up. Delivering the later ones would break the order for good. Repair the reason and call `RetryOutboxMessageAsync`, or drop the message with `CancelOutboxMessageAsync`. So watch `GivenUp`.
+- Two commands that run at the same time have no order. If theirs matters, let them change the same row with a concurrency token.
+- Choose a narrow key, such as one order or one product. Everything under one key goes through one at a time.
+- A message for later cannot have a key, because all others would wait for it.
+
+### Who caused it?
+
+The table also holds the `UserId` and `GroupId` of the [`IRequestUser`](ready-made-behaviors.md) at the time when the message was stored (after 1.0.0-preview.3). The handlers get them back: before a handler or its `DbContext` is created, the worker calls `Restore` on your `IRequestUser`, if it implements `IRestorableRequestUser`.
+
+```csharp
+internal sealed class CurrentUser(IHttpContextAccessor http) : IRestorableRequestUser
+{
+    private (string? User, string? Group)? _restored;
+
+    public string? UserId => _restored is { } r ? r.User : http.HttpContext?.User.FindFirst("sub")?.Value;
+
+    public string? GroupId => _restored is { } r ? r.Group : http.HttpContext?.User.FindFirst("tenant")?.Value;
+
+    public void Restore(string? userId, string? groupId) => _restored = (userId, groupId);
+}
+```
+
+- The one from [`AddHttpRequestUser`](aspnetcore.md#who-sends-the-request) does it already. So audit entries and tenant filters are right in the handlers too, and in the messages that these store.
+- **Only identifiers are stored, no permissions.** Permissions may change until the delivery, so an `IPermissionChecker` over `HttpContext` answers "not signed in" in a handler. Check the permission in the command that stores the message.
+- A context from `AddDbContextPool` belongs to no scope, so outside of a command its messages have no user.
+- The identifiers stay in the table as long as the message.
 
 ### Several servers, errors, crashes
 
@@ -216,6 +256,10 @@ builder.Services.AddMediatorDatabase<BillingDb>(o => o.ForProjectOf<BillingModul
 ```
 
 A command uses the context of its project. An outbox handler uses the context of the project that contains the handler, and its inbox entry is stored there. So a message can go from one database to another, and the work of the handler still happens once. A single transaction over two databases is not possible.
+
+## Moving from 1.0.0-preview.3
+
+The outbox table gets the columns `UserId`, `GroupId`, `OrderingKey` and `Position`, an index, and the sequence `OutboxPositions`. Add a migration and apply it **before** the new version starts. All new columns are optional, so servers with the old version keep working during a rolling update. Use `IOrderedMessage` only when no old server is left, because an old worker does not know about the order.
 
 ## Limits
 

@@ -42,7 +42,7 @@ public sealed partial class LoggingBehavior<TRequest, TResponse>(ILogger<Request
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            LogCanceled(logger, typeof(TRequest).Name, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+            LogCanceled(logger, RequestName<TRequest>.Short, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
             throw;
         }
         catch (RequestFailedException e)
@@ -53,7 +53,7 @@ public sealed partial class LoggingBehavior<TRequest, TResponse>(ILogger<Request
         }
         catch (Exception e)
         {
-            LogThrown(logger, typeof(TRequest).Name, e.GetType().FullName, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+            LogThrown(logger, RequestName<TRequest>.Short, e.GetType().FullName, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
             throw;
         }
     }
@@ -64,15 +64,15 @@ public sealed partial class LoggingBehavior<TRequest, TResponse>(ILogger<Request
         {
             // Wrong input is part of a normal day; a missing database is not.
             var level = failure.Kind is FailureKind.Unexpected or FailureKind.Unavailable ? LogLevel.Warning : LogLevel.Information;
-            LogFailed(logger, level, typeof(TRequest).Name, failure.Kind, failure.Code, elapsed.TotalMilliseconds);
+            LogFailed(logger, level, RequestName<TRequest>.Short, failure.Kind, failure.Code, elapsed.TotalMilliseconds);
         }
         else if (elapsed >= options.Value.SlowThreshold)
         {
-            LogSlow(logger, typeof(TRequest).Name, elapsed.TotalMilliseconds);
+            LogSlow(logger, RequestName<TRequest>.Short, elapsed.TotalMilliseconds);
         }
         else
         {
-            LogSucceeded(logger, typeof(TRequest).Name, elapsed.TotalMilliseconds);
+            LogSucceeded(logger, RequestName<TRequest>.Short, elapsed.TotalMilliseconds);
         }
     }
 

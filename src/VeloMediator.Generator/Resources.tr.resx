@@ -13,7 +13,7 @@
   <data name="VMED004_Title" xml:space="preserve"><value>İstek birden çok yanıt tipi bildiriyor</value></data>
   <data name="VMED004_Message" xml:space="preserve"><value>'{0}' isteği IRequest&lt;TResponse&gt; arayüzünü birden çok kez uyguluyor. Bir isteğin tek yanıt tipi olur.</value></data>
   <data name="VMED005_Title" xml:space="preserve"><value>Handler kaydedilemiyor</value></data>
-  <data name="VMED005_Message" xml:space="preserve"><value>'{0}' handler'ı kaydedilemiyor. Handler ve kullandığı tipler generic olmamalı ve en az internal olmalıdır.</value></data>
+  <data name="VMED005_Message" xml:space="preserve"><value>'{0}' handler'ı kaydedilemiyor. Handler ve kullandığı tipler en az internal olmalıdır. Generic bir handler için, bir tipin karşıladığı kendi kısıtınıza sahip tek bir tip parametresi ya da [ModuleHandler] gerekir.</value></data>
   <data name="VMED006_Title" xml:space="preserve"><value>Modül sınıfı geçerli değil</value></data>
   <data name="VMED006_Message" xml:space="preserve"><value>'{0}' modülü partial olmalı; static, generic veya iç içe olmamalıdır</value></data>
   <data name="VMED007_Title" xml:space="preserve"><value>Projede birden çok modül var</value></data>
@@ -74,4 +74,8 @@
   <data name="VMED034_Message" xml:space="preserve"><value>'{0}' bir IOutboxMessage, ama Publish handler'larını hemen çağırır ve hiçbir şey saklamaz. AddToOutbox kullanın veya onu bir entity içinde oluşturun.</value></data>
   <data name="VMED035_Title" xml:space="preserve"><value>Tekrarlanan komutlar tanınmıyor</value></data>
   <data name="VMED035_Message" xml:space="preserve"><value>'{0}' IIdempotent, ama ona uygulanan hiçbir behavior tekrarlanan komutları tanımıyor</value></data>
+  <data name="VMED036_Title" xml:space="preserve"><value>Modül, kaydedilemeyen bir handler belirtiyor</value></data>
+  <data name="VMED036_Message" xml:space="preserve"><value>'{0}' bütün tip argümanlarıyla yazılmış, örneğin typeof(Audit&lt;Order&gt;), ve buradan erişilebilen bir handler olmalı. Diğer handler'lar kendiliğinden kaydedilir.</value></data>
+  <data name="VMED037_Title" xml:space="preserve"><value>Generic handler için burada tip yok</value></data>
+  <data name="VMED037_Message" xml:space="preserve"><value>Bu projede generic handler '{0}' için uygun tip yok. Böyle bir tipi bilen modül onu [ModuleHandler(typeof({0}&lt;...&gt;))] ile kaydeder.</value></data>
 </root>

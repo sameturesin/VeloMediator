@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using VeloMediator.Behaviors;
+using VeloMediator.Internal;
 
 namespace VeloMediator.EntityFrameworkCore.Internal;
 
@@ -330,8 +331,8 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
     private async Task Handle(NotificationListener listener, OutboxEntry entry, object message, ActivityContext origin, CancellationToken cancellationToken)
     {
         // Around the whole transaction, not only the handler: messages that are collected while it is saved belong to the trace too.
-        using var activity = s_source.StartActivity($"Deliver {message.GetType().Name}", ActivityKind.Internal, origin);
-        activity?.SetTag("velomediator.message.type", message.GetType().FullName);
+        using var activity = s_source.StartActivity($"Deliver {TypeNames.Short(message.GetType())}", ActivityKind.Internal, origin);
+        activity?.SetTag("velomediator.message.type", TypeNames.Full(message.GetType()));
         try
         {
             await HandleOnce(listener, entry, message, activity?.Context ?? origin, cancellationToken).ConfigureAwait(false);

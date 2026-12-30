@@ -119,7 +119,7 @@ public sealed partial class ResilienceBehavior<TRequest, TResponse>(IOptions<Req
                     : Outcome.FailureOf(arguments.Outcome.Result) is { Kind: FailureKind.Unavailable }),
                 OnRetry = arguments =>
                 {
-                    LogRetry(logger, typeof(TRequest).Name, arguments.AttemptNumber + 1, arguments.Outcome.Exception?.GetType().FullName ?? Outcome.FailureOf(arguments.Outcome.Result)?.Code);
+                    LogRetry(logger, RequestName<TRequest>.Short, arguments.AttemptNumber + 1, arguments.Outcome.Exception?.GetType().FullName ?? Outcome.FailureOf(arguments.Outcome.Result)?.Code);
                     return default;
                 },
             });

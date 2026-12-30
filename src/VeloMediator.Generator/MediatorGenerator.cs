@@ -37,17 +37,6 @@ public sealed class MediatorGenerator : IIncrementalGenerator
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var handlers = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax or RecordDeclarationSyntax { RawKind: (int)SyntaxKind.RecordDeclaration }
-                    && ((TypeDeclarationSyntax)node).BaseList is not null,
-                static (c, ct) => c.SemanticModel.GetDeclaredSymbol(c.Node, ct) is INamedTypeSymbol type ? ReadHandlers(type) : [])
-            .SelectMany(static (models, _) => models)
-            .Collect()
-            .Select(static (models, _) => new EquatableArray<HandlerModel>(
-                models.Distinct().OrderBy(static h => h.Request, System.StringComparer.Ordinal).ThenBy(static h => h.Handler, System.StringComparer.Ordinal)))
-            .WithTrackingName("Handlers");
-
         var modules = context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 Discovery.ModuleAttribute,
@@ -56,12 +45,25 @@ public sealed class MediatorGenerator : IIncrementalGenerator
                     ? new ModuleModel(
                         type.ContainingNamespace.IsGlobalNamespace ? "" : type.ContainingNamespace.ToDisplayString(NamespaceFormat),
                         type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
-                        new(Discovery.ModuleBehaviors(type).Select(b => ReadBehavior(c.SemanticModel.Compilation, b.Behavior, ct)).OfType<BehaviorModel>()))
+                        new(Discovery.ModuleBehaviors(type).Select(b => ReadBehavior(c.SemanticModel.Compilation, b.Behavior, ct)).OfType<BehaviorModel>()),
+                        new(Discovery.ModuleHandlers(c.SemanticModel.Compilation, type).SelectMany(static h => h.Handler is null ? [] : ReadClosed(h.Handler))))
                     : null)
             .Collect()
             // More than one module is reported by the analyzer. Generating the first keeps other errors readable.
             .Select(static (models, _) => models.OfType<ModuleModel>().OrderBy(static m => m.Namespace + "." + m.Name, System.StringComparer.Ordinal).FirstOrDefault())
             .WithTrackingName("Module");
+
+        var handlers = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                static (node, _) => node is ClassDeclarationSyntax or RecordDeclarationSyntax { RawKind: (int)SyntaxKind.RecordDeclaration }
+                    && ((TypeDeclarationSyntax)node).BaseList is not null,
+                static (c, ct) => c.SemanticModel.GetDeclaredSymbol(c.Node, ct) is INamedTypeSymbol type ? ReadHandlers(c.SemanticModel.Compilation, type, ct) : [])
+            .SelectMany(static (models, _) => models)
+            .Collect()
+            .Combine(modules.Select(static (m, _) => m?.Handlers ?? default))
+            .Select(static (models, _) => new EquatableArray<HandlerModel>(
+                WithoutReplaced([.. models.Left, .. models.Right.Items]).OrderBy(static h => h.Request, System.StringComparer.Ordinal).ThenBy(static h => h.Handler, System.StringComparer.Ordinal)))
+            .WithTrackingName("Handlers");
 
         var behaviors = context.SyntaxProvider
             .CreateSyntaxProvider(
@@ -83,7 +85,7 @@ public sealed class MediatorGenerator : IIncrementalGenerator
             .WithTrackingName("Calls");
         context.RegisterSourceOutput(calls, static (c, model) => EmitInterceptors(c, model));
 
-        context.RegisterSourceOutput(modules.Select(static (m, _) => m is null ? null : m with { Behaviors = default }).Combine(handlers), static (c, model) => EmitModule(c, model.Left, model.Right));
+        context.RegisterSourceOutput(modules.Select(static (m, _) => m is null ? null : m with { Behaviors = default, Handlers = default }).Combine(handlers), static (c, model) => EmitModule(c, model.Left, model.Right));
         context.RegisterSourceOutput(handlers, static (c, model) => EmitLinks(c, model));
 
         // Implementation only: an editor does not need the map while somebody types.
@@ -101,13 +103,20 @@ public sealed class MediatorGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(behaviors, static (c, model) => EmitBehaviors(c, model));
     }
 
-    private static ImmutableArray<HandlerModel> ReadHandlers(INamedTypeSymbol type)
-    {
-        if (!Discovery.IsUsableHandler(type))
-        {
-            return [];
-        }
+    private static ImmutableArray<HandlerModel> ReadHandlers(Compilation compilation, INamedTypeSymbol type, CancellationToken cancellationToken)
+        => Discovery.IsUsableHandler(type) ? ReadClosed(type)
+            : Discovery.IsGenericHandler(type) ? [.. Discovery.Close(compilation, type, cancellationToken).SelectMany(static c => ReadClosed(c))]
+            : [];
 
+    /// <summary>The same rule as <see cref="Discovery.WithoutReplaced"/>, for models.</summary>
+    private static IEnumerable<HandlerModel> WithoutReplaced(HandlerModel[] all)
+    {
+        var own = new HashSet<string>(all.Where(static h => h.Strategy is null && !h.IsGeneric).Select(static h => h.Request));
+        return all.Where(h => h.Strategy is not null || !h.IsGeneric || !own.Contains(h.Request)).Distinct();
+    }
+
+    private static ImmutableArray<HandlerModel> ReadClosed(INamedTypeSymbol type)
+    {
         var lifetime = type.GetAttributes().FirstOrDefault(static a => a.AttributeClass is { } c && Discovery.Is(c, Discovery.LifetimeAttribute)) is { ConstructorArguments.Length: 1 } attribute
             ? attribute.ConstructorArguments[0].Value switch { 1 => "Singleton", 2 => "Transient", _ => "Scoped" }
             : "Scoped";
@@ -123,7 +132,8 @@ public sealed class MediatorGenerator : IIncrementalGenerator
                     lifetime,
                     h.Kind == MessageKind.Request && h.Response.AllInterfaces.Any(f => Discovery.Is(f, "IFailureResult`1") && SymbolEqualityComparer.Default.Equals(f.TypeArguments[0], h.Response)),
                     h.Kind == MessageKind.Notification ? Discovery.StrategyOf(h.Message) : null,
-                    PartialDeclaration(h.Message))),
+                    type.IsGenericType ? null : PartialDeclaration(h.Message), // a cref cannot name a constructed type
+                    type.IsGenericType)),
         ];
     }
 

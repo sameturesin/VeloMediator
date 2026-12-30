@@ -37,5 +37,7 @@
 | [VMED033](VMED033.md) | Error | Stored message has no permanent name |
 | [VMED034](VMED034.md) | Warning | Outbox message is published directly |
 | [VMED035](VMED035.md) | Error | Repeated commands are not recognized |
+| [VMED036](VMED036.md) | Error | Module names a handler that cannot be registered |
+| [VMED037](VMED037.md) | Info | Generic handler has no types here |
 
 Messages appear in Turkish when the build tools run in Turkish.

@@ -144,6 +144,11 @@ internal abstract class DispatchEntry(Type message, string kind)
     /// <summary>What telemetry calls this kind of message.</summary>
     public readonly string Kind = kind;
 
+    /// <summary>The names of the message for telemetry, made when somebody listens.</summary>
+    public string ShortName => field ??= TypeNames.Short(Message);
+
+    public string FullName => field ??= TypeNames.Full(Message);
+
     public virtual bool IsNotification => false;
 
     /// <summary>The handlers of a notification, each on its own.</summary>

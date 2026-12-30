@@ -37,6 +37,10 @@ public sealed class OutboxUserTests(Databases databases)
         await shop.Services.DeliverOutboxAsync(cancellationToken: Token);
         Assert.Equal(["1 grace math", "2 grace math"], seen);
         Assert.All(await shop.Outbox(), static e => Assert.Equal(("grace", "math"), (e.UserId, e.GroupId)));
+
+        // No version of an assembly, or the next release would not recognize what this one has handled.
+        const string Handler = "VeloMediator.EntityFrameworkCore.TestApp.StockHandler`1[VeloMediator.EntityFrameworkCore.TestApp.StockChanged]";
+        Assert.All(await shop.Read(static db => db.Set<InboxEntry>().ToArrayAsync(Token)), static e => Assert.Equal(Handler, e.Handler));
     }
 
     [Fact]

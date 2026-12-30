@@ -54,7 +54,7 @@ internal static class CallAnalysis
         var scoped = new HashSet<ITypeSymbol>(state.ScopedServices, SymbolEqualityComparer.Default);
         var singletons = state.Handlers.Select(static h => h.Handler).Where(IsSingletonHandler)
             .Concat(state.Behaviors.Where(static b => b.IsSingleton).Select(static b => b.Behavior));
-        foreach (var type in singletons.Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default))
+        foreach (var type in singletons.GroupBy(static t => t.OriginalDefinition, SymbolEqualityComparer.Default).Select(static g => g.First()))
         {
             var dependency = type.InstanceConstructors.Where(static c => c.DeclaredAccessibility == Accessibility.Public)
                 .SelectMany(static c => c.Parameters)
@@ -134,6 +134,11 @@ internal static class CallAnalysis
             if (type.AllInterfaces.Concat([type]).Any(static i => Discovery.Is(i, "IOutboxMessage")))
             {
                 context.ReportDiagnostic(Diagnostic.Create(Diagnostics.OutboxIsSkipped, NameLocation(call), type.Name));
+            }
+
+            if (enclosing is null && type.IsGenericType)
+            {
+                state.Sends.Add((type, null, value.Syntax.GetLocation())); // to report that nobody listens
             }
 
             // Only to find circles.

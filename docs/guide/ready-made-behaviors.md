@@ -13,6 +13,7 @@ builder.Services.AddMediator(m => m
     .AddBehavior(typeof(AuditBehavior<,>))          // commands only
     .AddBehavior(typeof(ValidationBehavior<,>))
     .AddBehavior(typeof(AuthorizationBehavior<,>))  // before the cache, or a stored response would skip it
+    .AddBehavior(typeof(FeatureBehavior<,>))        // before the cache, which would answer although the feature is off
     .AddBehavior(typeof(CachingBehavior<,>))        // queries; commands make stored responses invalid
     .AddBehavior(typeof(ResilienceBehavior<,>)));   // closest to the handler
 ```
@@ -81,6 +82,28 @@ The checker gets the request too, so it can ask whether this order belongs to th
 
 To make every command state who may use it, turn on [VMED030](../diagnostics/VMED030.md). A command without `[RequirePermission]` or `[AllowEveryone]` is then reported.
 
+## Feature switches
+
+Switches a request off while the application runs (after 1.0.0-preview.3): for a new feature that not everybody gets yet, or for one that causes trouble.
+
+```csharp
+[RequireFeature("invoices.export")]
+public sealed record ExportInvoices(int Year) : IQuery<Result<Report>>;
+
+// Where the switches are is up to you: configuration, a table, or a feature management library.
+internal sealed class FeaturesFromConfiguration(IConfiguration configuration) : IFeatureSwitches
+{
+    public ValueTask<bool> IsOn(string feature, CancellationToken cancellationToken) => new(configuration.GetValue($"Features:{feature}", defaultValue: false));
+}
+
+builder.Services.AddSingleton<IFeatureSwitches, FeaturesFromConfiguration>();
+```
+
+- While the feature is off, the request fails with the kind `Unavailable` and the code `feature.off`. In ASP.NET Core that is status 503.
+- With several attributes, all features must be on. A name that your service does not know is your decision; "off" is the safe answer.
+- Add it before `ResilienceBehavior`, which would repeat the query, and before `CachingBehavior`. For stream queries there is `StreamFeatureBehavior<,>`.
+- It is not a permission. Whether a caller may do something belongs in `[RequirePermission]`.
+
 ## Audit
 
 Records which command ran, who sent it, when, how long it took and how it ended. The content is never in the entry. Queries are not recorded.
@@ -124,13 +147,15 @@ builder.Services.AddHybridCache();
 - Failures are not stored.
 - Several callers that ask the same at the same time share one run of the handler.
 - A command makes responses invalid only if it succeeds. For tags that depend on the message, such as `order:7`, implement `ICacheTags` on both.
-- A change that is not made by a command, for example in a notification handler, needs a call of `HybridCache.RemoveByTagAsync`.
+- A change that is not made by a command, for example in a notification handler, needs a call of `cache.InvalidateTagsAsync(["orders"], cancellationToken)` (after 1.0.0-preview.3), an extension of `HybridCache`. Its own `RemoveByTagAsync` may not reach the other servers.
+- **With `TransactionBehavior`, the cache waits for the commit**, also when a handler sends another command. Until then, queries inside the transaction go past the cache, so nobody stores data that may be taken back. A transaction of another library can take part with `ICurrentTransaction`. In a transaction that you begin yourself around a command, the cache is cleared too early; call `InvalidateTagsAsync` again after your commit.
 
 What to know before you use it:
 
 - **Do not change a response after you got it.** All callers get the same object. Records with read-only lists are a good choice.
 - **Responses must be serializable as JSON**, also without a distributed cache, because HybridCache checks their size. With a distributed cache, JSON must be able to read them again. A result type with a private constructor needs a `JsonConverter`.
-- **With several servers**, the others keep a response in their own memory after a command made it invalid, until `LocalExpirationSeconds` is over. Choose a short time where that matters.
+- **With several servers and a shared distributed cache**, the others stop using an invalid response within 5 seconds (after 1.0.0-preview.3). In 1.0.0-preview.3 and before, a server could keep it until it expired, whatever `LocalExpirationSeconds` said.
+- **With several servers and no distributed cache**, no server hears of the others. `LocalExpirationSeconds`, or else `ExpirationSeconds`, is how long they may answer with the old response.
 - **Native AOT** needs a JSON context for the stored type:
 
 ```csharp

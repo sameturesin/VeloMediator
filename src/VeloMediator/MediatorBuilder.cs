@@ -12,6 +12,7 @@ public sealed class MediatorBuilder
     private readonly IServiceCollection _services;
     private readonly HashSet<Type> _modules = [];
     private readonly List<Action<IReadOnlyList<BehaviorRegistration>>> _checks = [];
+    private HashSet<(Type Notification, Type Handler)>? _genericListeners;
 
     internal MediatorBuilder(IServiceCollection services) => _services = services;
 
@@ -174,6 +175,12 @@ public sealed class MediatorBuilder
         if (entry is not NotificationEntry<TNotification> notifications)
         {
             throw new MediatorConfigurationException($"'{typeof(TNotification)}' is both a request and a notification. Use two types.");
+        }
+
+        // Two modules may register the same generic handler for the same type, each without knowing about the other.
+        if (typeof(THandler).IsGenericType && !(_genericListeners ??= []).Add((typeof(TNotification), typeof(THandler))))
+        {
+            return;
         }
 
         notifications.Factories.Add(CreateListener);

@@ -436,7 +436,7 @@ To read the generated code, set `EmitCompilerGeneratedFiles` to `true` in your p
 | Commands, queries, requests, `Send(object)` | Works |
 | Behaviors, including constraints | Works |
 | Notifications with four strategies, streams, behaviors for both | Works |
-| Build errors and warnings VMED001 to VMED035 | Works |
+| Build errors and warnings VMED001 to VMED037 | Works |
 | Native AOT and trimming | Works |
 | Several projects with internal messages in one application | Works |
 | Failures without exceptions for your own `Result` type | Works |
@@ -444,9 +444,10 @@ To read the generated code, set `EmitCompilerGeneratedFiles` to `true` in your p
 | Traces, metrics, message map | Works |
 | Interceptors for the shortest path, on in release builds | Works |
 | Test helpers and `dotnet new` templates | Works |
-| Ready-made logging, validation, authorization, audit, caching, timeouts and retries | Works |
+| Ready-made logging, validation, authorization, feature switches, audit, caching, timeouts and retries | Works |
+| Generic handlers for every type that fits their constraint | Works |
 | ProblemDetails for ASP.NET Core | Works |
-| EF Core transactions and domain events; outbox, inbox and idempotency on SQL Server and PostgreSQL | Works |
+| EF Core transactions and domain events; outbox with delayed and ordered messages, inbox and idempotency on SQL Server and PostgreSQL | Works |
 | A tool that rewrites a MediatR 12 solution | Works |
 
 Details are in the [plan](docs/PLAN.md) and the [overview of the public API](docs/api/PUBLIC-API.md).

@@ -62,6 +62,21 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
             }
         }
 
+        if (state.ModuleAttribute is { } marker && type.GetAttributes().Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, marker)))
+        {
+            foreach (var (handler, attribute) in Discovery.ModuleHandlers(context.Compilation, type))
+            {
+                if (handler is not null)
+                {
+                    AddAll(Discovery.HandledBy(handler));
+                    continue;
+                }
+
+                var location = attribute.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation();
+                context.ReportDiagnostic(Diagnostic.Create(Diagnostics.NotAModuleHandler, location, (attribute.ConstructorArguments[0].Value as INamedTypeSymbol)?.Name ?? "null"));
+            }
+        }
+
         var responses = Discovery.Responses(type).ToArray();
         if (responses.Length > 1)
         {
@@ -84,6 +99,16 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
             return;
         }
 
+        if (Discovery.IsGenericHandler(type))
+        {
+            var closed = Discovery.Close(context.Compilation, type, context.CancellationToken).ToArray();
+            AddAll(closed.SelectMany(Discovery.HandledBy).Where(Discovery.IsRegistered));
+            if (closed.Length == 0 && !Discovery.OwnModuleHandlers(context.Compilation, context.CancellationToken).Any(h => SymbolEqualityComparer.Default.Equals(h.OriginalDefinition, type)))
+            {
+                Report(IsPublic(type) ? Diagnostics.GenericHandlerUnused : Diagnostics.UnusableHandler, type.Name);
+            }
+        }
+
         foreach (var handled in Discovery.HandledBy(type))
         {
             var declared = Discovery.Responses(handled.Message).ToArray();
@@ -98,11 +123,19 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
             }
             else if (Discovery.IsUsableHandler(type) && Discovery.IsRegistered(handled))
             {
-                state.Handlers.Add(handled);
+                state.Found.Add(handled);
             }
-            else
+            else if (!Discovery.IsGenericHandler(type))
             {
                 Report(Diagnostics.UnusableHandler, type.Name);
+            }
+        }
+
+        void AddAll(IEnumerable<HandledMessage> messages)
+        {
+            foreach (var message in messages)
+            {
+                state.Found.Add(message);
             }
         }
 
@@ -188,7 +221,7 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
 
         if (modules.Length == 0)
         {
-            foreach (var handler in state.Handlers.Select(static h => h.Handler).Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default))
+            foreach (var handler in state.Handlers.Select(static h => h.Handler.OriginalDefinition).Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default))
             {
                 Report(Diagnostics.HandlersWithoutModule, handler.Locations[0], handler.Name);
             }
@@ -215,6 +248,14 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
         if (setup is not null)
         {
             AnalyzeApplication();
+        }
+
+        // A closed generic message has no declaration of its own, so only its use can show that a handler is missing. In a library that
+        // is certain only for its internal messages.
+        foreach (var sent in state.Sends.Where(s => s.Request is INamedTypeSymbol { IsGenericType: true } r && Discovery.IsConcrete(r) && !HasTypeParameter(r) && !handled.Contains(r)
+            && (setup is not null || (modules.Length > 0 && !IsPublic(r)))))
+        {
+            ReportNoHandler((INamedTypeSymbol)sent.Request, sent.Location);
         }
 
         CallAnalysis.AnalyzeCompilation(context, state);
@@ -268,7 +309,7 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
 
         // Nobody has to listen to a notification, so that is only a hint.
         void ReportNoHandler(INamedTypeSymbol message, Location location)
-            => Report(Discovery.KindsOf(message).Contains(MessageKind.Notification) ? Diagnostics.NoListener : Diagnostics.NoHandler, location, message.Name);
+            => Report(Discovery.KindsOf(message).Contains(MessageKind.Notification) ? Diagnostics.NoListener : Diagnostics.NoHandler, location, message.IsGenericType ? message.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat) : message.Name);
 
         void Report(DiagnosticDescriptor descriptor, Location location, params object[] arguments) => context.ReportDiagnostic(Diagnostic.Create(descriptor, location, arguments));
 
@@ -276,6 +317,14 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
     }
 
     private static bool IsConcreteMessage(INamedTypeSymbol type) => Discovery.IsConcrete(type) && !Discovery.IsGeneric(type) && Discovery.KindsOf(type).Any();
+
+    private static bool HasTypeParameter(ITypeSymbol type) => type switch
+    {
+        ITypeParameterSymbol => true,
+        IArrayTypeSymbol array => HasTypeParameter(array.ElementType),
+        INamedTypeSymbol named => named.TypeArguments.Any(HasTypeParameter) || (named.ContainingType is { } outer && HasTypeParameter(outer)),
+        _ => false,
+    };
 
     internal static bool IsPublic(INamedTypeSymbol type)
     {
@@ -295,6 +344,7 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
 internal sealed class State(Compilation compilation, INamedTypeSymbol moduleAttribute)
 {
     private readonly System.Lazy<ReferencedModule[]> _referenced = new(() => [.. Discovery.ReferencedModules(compilation, default)]);
+    private HandledMessage[]? _handlers;
     private readonly System.Lazy<HashSet<string>> _added = new(() => Discovery.AddedModules(compilation));
 
     public INamedTypeSymbol ModuleAttribute { get; } = moduleAttribute;
@@ -304,7 +354,12 @@ internal sealed class State(Compilation compilation, INamedTypeSymbol moduleAttr
     /// <summary>Requests and stream queries.</summary>
     public ConcurrentBag<INamedTypeSymbol> Requests { get; } = [];
     public ConcurrentBag<INamedTypeSymbol> Notifications { get; } = [];
-    public ConcurrentBag<HandledMessage> Handlers { get; } = [];
+
+    /// <summary>All handlers, while they are being collected.</summary>
+    public ConcurrentBag<HandledMessage> Found { get; } = [];
+
+    /// <summary>The handlers that are registered. Only at the end of the compilation.</summary>
+    public HandledMessage[] Handlers => _handlers ??= [.. Discovery.WithoutReplaced(Found)];
     public ConcurrentBag<Location> Setups { get; } = [];
     public ConcurrentBag<(INamedTypeSymbol Behavior, Location Location, bool IsSingleton)> Behaviors { get; } = [];
 

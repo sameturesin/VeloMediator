@@ -57,7 +57,7 @@ public sealed partial class CachingBehavior<TRequest, TResponse>(HybridCache cac
         var content = request is ICacheKey k ? k.CacheKey : throw new InvalidOperationException($"'{typeof(TRequest)}' has [Cached] but does not implement ICacheKey.");
 
         // The length keeps "a" + "b|c" and "a|b" + "c" apart.
-        var key = $"{typeof(TRequest).FullName}|{cached.Scope}|{owner.Length}|{owner}|{content}";
+        var key = $"{RequestName<TRequest>.Full}|{cached.Scope}|{owner.Length}|{owner}|{content}";
         string[] tags = request is ICacheTags t ? [.. cached.Tags, .. t.CacheTags] : cached.Tags;
         if (tags.Length > 0 && TagStamps.AreNeeded(distributed))
         {
@@ -132,7 +132,7 @@ public sealed partial class CachingBehavior<TRequest, TResponse>(HybridCache cac
         catch (Exception e)
 #pragma warning restore CA1031
         {
-            LogStale(logger, e, typeof(TRequest).Name);
+            LogStale(logger, e, RequestName<TRequest>.Short);
         }
     }
 

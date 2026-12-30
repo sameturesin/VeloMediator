@@ -54,9 +54,11 @@ public sealed record OrderPlaced(string Product) : IDomainEvent;
 [MessageName("shop.order-confirmed.v1")]
 public sealed record OrderConfirmed(string Product) : IOutboxMessage;
 
+public interface ICounted;
+
 /// <summary>In the order of one product.</summary>
 [MessageName("shop.stock-changed.v1")]
-public sealed record StockChanged(string Product, int Number) : IOrderedMessage
+public sealed record StockChanged(string Product, int Number) : IOrderedMessage, ICounted
 {
     string IOrderedMessage.OrderingKey => Product;
 }
@@ -154,9 +156,11 @@ internal sealed class MailHandler(Script script, ShopContext db) : INotification
     public async ValueTask Handle(OrderConfirmed notification, CancellationToken cancellationToken) => await script.Mail(notification, db, cancellationToken);
 }
 
-internal sealed class StockHandler(Script script, IServiceProvider services) : INotificationHandler<StockChanged>
+/// <summary>Generic, so that the tests see how such a handler is stored.</summary>
+internal sealed class StockHandler<T>(Script script, IServiceProvider services) : INotificationHandler<T>
+    where T : class, ICounted, INotification
 {
-    public async ValueTask Handle(StockChanged notification, CancellationToken cancellationToken) => await script.Stock(notification, services, cancellationToken);
+    public async ValueTask Handle(T notification, CancellationToken cancellationToken) => await script.Stock((notification as StockChanged)!, services, cancellationToken);
 }
 
 internal sealed class PrintHandler(Script script, ShopContext db) : INotificationHandler<OrderConfirmed>

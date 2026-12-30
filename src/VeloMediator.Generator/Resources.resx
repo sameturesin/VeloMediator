@@ -13,7 +13,7 @@
   <data name="VMED004_Title" xml:space="preserve"><value>Request declares several responses</value></data>
   <data name="VMED004_Message" xml:space="preserve"><value>Request '{0}' implements IRequest&lt;TResponse&gt; more than once. A request has exactly one response type.</value></data>
   <data name="VMED005_Title" xml:space="preserve"><value>Handler cannot be registered</value></data>
-  <data name="VMED005_Message" xml:space="preserve"><value>Handler '{0}' cannot be registered. A handler and the types it uses must be non-generic and at least internal.</value></data>
+  <data name="VMED005_Message" xml:space="preserve"><value>Handler '{0}' cannot be registered. A handler and the types it uses must be at least internal. A generic handler needs one type parameter with a constraint of your own that some type fulfills, or [ModuleHandler].</value></data>
   <data name="VMED006_Title" xml:space="preserve"><value>Module class is not valid</value></data>
   <data name="VMED006_Message" xml:space="preserve"><value>Module '{0}' must be a partial, non-static, non-generic class that is not nested</value></data>
   <data name="VMED007_Title" xml:space="preserve"><value>Project has several modules</value></data>
@@ -74,4 +74,8 @@
   <data name="VMED034_Message" xml:space="preserve"><value>'{0}' is an IOutboxMessage, but Publish calls its handlers at once and stores nothing. Use AddToOutbox, or raise it in an entity.</value></data>
   <data name="VMED035_Title" xml:space="preserve"><value>Repeated commands are not recognized</value></data>
   <data name="VMED035_Message" xml:space="preserve"><value>'{0}' is IIdempotent, but no added behavior that applies to it recognizes repeated commands</value></data>
+  <data name="VMED036_Title" xml:space="preserve"><value>Module names a handler that cannot be registered</value></data>
+  <data name="VMED036_Message" xml:space="preserve"><value>'{0}' must be a handler with all its type arguments, for example typeof(Audit&lt;Order&gt;), and accessible here. Other handlers are registered by themselves.</value></data>
+  <data name="VMED037_Title" xml:space="preserve"><value>Generic handler has no types here</value></data>
+  <data name="VMED037_Message" xml:space="preserve"><value>No type of this project fits the generic handler '{0}'. A module that knows such a type registers it with [ModuleHandler(typeof({0}&lt;...&gt;))].</value></data>
 </root>

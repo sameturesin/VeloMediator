@@ -15,6 +15,19 @@ public sealed class ModuleBehaviorAttribute(Type behaviorType) : Attribute
     public Type BehaviorType { get; } = behaviorType;
 }
 
+/// <summary>
+/// Registers a generic handler for one more type. Usually nobody needs this: a handler such as <c>Audit&lt;T&gt; where T : IEntity</c> is
+/// registered for every <c>IEntity</c> that its own project can see. Use it for types that only this project knows, and for handlers with
+/// several type parameters or without a constraint.
+/// </summary>
+/// <param name="handlerType">The handler with its type arguments, for example <c>typeof(Audit&lt;Invoice&gt;)</c>.</param>
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
+public sealed class ModuleHandlerAttribute(Type handlerType) : Attribute
+{
+    /// <summary>The handler.</summary>
+    public Type HandlerType { get; } = handlerType;
+}
+
 /// <summary>Written by the generator: the module of this assembly. Read by the generator of a referencing project, never at run time.</summary>
 /// <param name="module">The module.</param>
 [EditorBrowsable(EditorBrowsableState.Never)]

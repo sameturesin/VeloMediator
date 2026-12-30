@@ -16,3 +16,7 @@ Status: accepted, implemented in Stage 4
 
 - Policies in the registration, such as `m.For<GetOrder>().Cache(...)`: far from the message, and invisible for the analyzer.
 - Turning VMED030, which demands a statement from every command, on by default: applications without permissions would only see noise.
+
+## Added after 1.0.0-preview.3: feature switches
+
+`[RequireFeature]` follows the same rules. `IFeatureSwitches` is an interface of our own with one asynchronous method, so the package needs no feature management library, and one can be put behind it. A missing behavior is a warning and not an error, because a feature switch is not a protection. The failure is `Unavailable` with the code `feature.off`: the same request may work later.

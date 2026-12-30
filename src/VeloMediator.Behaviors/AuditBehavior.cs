@@ -62,7 +62,7 @@ public sealed class AuditLog
 public sealed partial class AuditBehavior<TRequest, TResponse>(IAuditWriter writer, IRequestUser user, ILogger<AuditLog> logger, TimeProvider? time = null) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : ICommand<TResponse>
 {
-    private static readonly string Name = typeof(TRequest).FullName ?? typeof(TRequest).Name;
+    private static readonly string Name = RequestName<TRequest>.Full;
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
     /// <inheritdoc />

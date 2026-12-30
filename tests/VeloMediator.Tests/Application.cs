@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace VeloMediator.Tests;
 
 // A small application that all runtime tests share.
-[MediatorModule]
+[MediatorModule, ModuleHandler(typeof(TurnHandler<Cat, Dog>))]
 public sealed partial class TestModule;
 
 public sealed class Trace

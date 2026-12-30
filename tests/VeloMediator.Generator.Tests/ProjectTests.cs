@@ -132,6 +132,31 @@ public sealed class ProjectTests
             Host("m.AddModule<Orders.OrdersModule>().AddBehavior(typeof(Note<>));") + " public class Note<N> : INotificationBehavior<N> where N : class, INotification { public ValueTask Handle(N n, NotificationPipeline<N> next, CancellationToken c) => next.Invoke(n, c); }",
             Orders(more: "internal sealed record Placed : INotification; internal sealed class PlacedHandler : INotificationHandler<Placed> { public ValueTask Handle(Placed n, CancellationToken c) => default; }")));
 
+    /// <summary>A handler for all entities in a shared project, and entities in two others.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_generic_handler_reaches_the_types_of_other_projects(bool asReference)
+    {
+        const string Made = "public interface IEntity; public sealed record Made<T> : INotification; public sealed record Get<T> : IQuery<int>, IAuditable;";
+        const string All = "public sealed class All<T> : INotificationHandler<Made<T>> where T : IEntity { public ValueTask Handle(Made<T> n, CancellationToken c) => default; }";
+        var kernel = Compiler.Project("Kernel", asReference, [], Kernel + Made + All);
+        var domain = Compiler.Project("Domain", asReference, [kernel], "namespace Domain; public sealed class Order : Kernel.IEntity; internal sealed class Secluded : Kernel.IEntity;");
+        var orders = Compiler.Project("Orders", asReference, [kernel, domain], Orders(
+            ", ModuleHandler(typeof(Kernel.All<Domain.Order>)), ModuleBehavior(typeof(Kernel.Audit<,>))",
+            more: "internal sealed class Line : Kernel.IEntity; internal sealed class GetAll<T> : IRequestHandler<Kernel.Get<T>, int> where T : Kernel.IEntity " + Handle.Replace("Q q", "Kernel.Get<T> q", StringComparison.Ordinal)));
+        const string Send = " public class Caller { public ValueTask<int> Call(ISender s) => s.Send(new Kernel.Get<Domain.Order>()); }";
+        MetadataReference[] projects = [kernel, domain, orders];
+        var host = Compiler.Create("Host", projects, [Host("m.AddModule<Orders.OrdersModule>().AddBehavior(typeof(Kernel.Audit<,>));") + Send]);
+        Assert.Empty(await Compiler.Analyze(host));
+
+        var map = Compiler.Generate(host, map: true);
+        Assert.Contains("| `Get<Order>` | `int` | `GetAll<Order>` | Audit |", map, StringComparison.Ordinal);
+        Assert.Contains("| `Get<Line>` | `int` | `GetAll<Line>` | Audit |", map, StringComparison.Ordinal);
+        Assert.Contains("| `Made<Order>` | `All<Order>` |", map, StringComparison.Ordinal);
+        Assert.DoesNotContain("Secluded", map, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_message_map_covers_all_modules()
     {

@@ -69,6 +69,7 @@ public class RequestFailedException : Exception { public Failure Failure { get; 
 ```csharp
 [MediatorModule] public sealed partial class OrdersModule;    // one per project that has handlers
 [ModuleBehavior(typeof(AuditBehavior<,>))]                    // only for constrained behaviors on internal messages
+[ModuleHandler(typeof(WriteHistory<Invoice>))]                // only for a generic handler and a type that its own project does not know
 
 services.AddMediator(m =>
 {
@@ -101,6 +102,7 @@ await provider.SendInScope(new PlaceOrder("keyboard"));        // PublishInScope
 
 ```csharp
 [RequirePermission("orders.read")]                             // several: all are needed. [AllowEveryone] says that none is
+[RequireFeature("orders.export")]                              // several: all must be on
 [Cached(CacheScope.User, ExpirationSeconds = 60, LocalExpirationSeconds = 10, Tags = ["orders"])]
 [InvalidatesCache("orders")]                                   // on a command
 [Resilience(TimeoutSeconds = 5, Retries = 1)]                  // or Pipeline = "name"
@@ -113,13 +115,19 @@ public interface IHasFailure { Failure? Failure { get; } }     // on your result
 
 ## VeloMediator.Behaviors
 
-`LoggingBehavior`, `AuditBehavior`, `ValidationBehavior`, `AuthorizationBehavior`, `StreamAuthorizationBehavior`, `CachingBehavior`, `ResilienceBehavior`, and the options `RequestLoggingOptions` and `RequestResilienceOptions`. You implement:
+`LoggingBehavior`, `AuditBehavior`, `ValidationBehavior`, `AuthorizationBehavior`, `StreamAuthorizationBehavior`, `FeatureBehavior`, `StreamFeatureBehavior`, `CachingBehavior`, `ResilienceBehavior`, and the options `RequestLoggingOptions` and `RequestResilienceOptions`. You implement:
 
 ```csharp
 public interface IRequestUser       { string? UserId { get; } string? GroupId { get; } }
 public interface IPermissionChecker { ValueTask<PermissionResult> Check(string permission, object request, CancellationToken cancellationToken); }
+public interface IFeatureSwitches   { ValueTask<bool> IsOn(string feature, CancellationToken cancellationToken); }
 public interface IAuditWriter       { ValueTask Write(AuditEntry entry, CancellationToken cancellationToken); }
+
+// Optional: an IRequestUser that the outbox can fill
+public interface IRestorableRequestUser : IRequestUser { void Restore(string? userId, string? groupId); }
 ```
+
+`cache.InvalidateTagsAsync(tags)` extends `HybridCache`: for a change that no command makes.
 
 ## VeloMediator.AspNetCore
 
@@ -136,7 +144,7 @@ services.AddClaimPermissions();                                // IPermissionChe
 
 ```csharp
 services.AddMediatorDatabase<ShopDb>(o => o.MaxAttempts = 20); // in addition to AddDbContext
-modelBuilder.AddMediatorTables();                              // outbox, inbox, idempotent commands
+modelBuilder.AddMediatorTables();                              // outbox, inbox, idempotent commands, a sequence
 m.AddBehavior(typeof(TransactionBehavior<,>)).AddBehavior(typeof(IdempotencyBehavior<,>));
 db.AddToOutbox(message);
 Guid id = db.AddToOutbox(message, deliverAt);                  // not before this time
@@ -148,6 +156,8 @@ await services.DeliverOutboxAsync(until, cancellationToken);   // without a work
 // In VeloMediator.Abstractions, so that a domain project needs nothing else:
 public interface IDomainEvent : INotification;                 // handled inside the transaction
 public interface IOutboxMessage : INotification;               // stored, then handled after the commit; needs [MessageName]
+public interface IOrderedMessage : IOutboxMessage { string OrderingKey { get; } } // one after the other
+public interface ICurrentTransaction { bool IsOpen { get; } void AfterCommit(Func<Task> action); }
 public interface IHasDomainEvents { IReadOnlyCollection<INotification> DomainEvents { get; } void ClearDomainEvents(); }
 public interface IIdempotent { string IdempotencyKey { get; } }
 ```

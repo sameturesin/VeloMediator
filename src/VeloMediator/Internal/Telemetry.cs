@@ -113,8 +113,8 @@ internal static class Telemetry
             _entry = entry;
             if (s_source.HasListeners())
             {
-                _activity = s_source.StartActivity($"{operation} {entry.Message.Name}", ActivityKind.Internal, parent);
-                _activity?.SetTag("velomediator.message.type", entry.Message.FullName).SetTag("velomediator.message.kind", entry.Kind);
+                _activity = s_source.StartActivity($"{operation} {entry.ShortName}", ActivityKind.Internal, parent);
+                _activity?.SetTag("velomediator.message.type", entry.FullName).SetTag("velomediator.message.kind", entry.Kind);
             }
         }
 
@@ -168,7 +168,7 @@ internal static class Telemetry
             _activity?.Dispose();
             if (s_duration.Enabled)
             {
-                var tags = new TagList { { "velomediator.message.type", _entry.Message.FullName }, { "velomediator.message.kind", _entry.Kind } };
+                var tags = new TagList { { "velomediator.message.type", _entry.FullName }, { "velomediator.message.kind", _entry.Kind } };
                 if (_error is not null)
                 {
                     tags.Add("error.type", _error);

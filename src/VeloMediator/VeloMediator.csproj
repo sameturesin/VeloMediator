@@ -27,4 +27,7 @@
       <TfmSpecificPackageFile Include="$(GeneratorOutput)tr/VeloMediator.Generator.resources.dll" PackagePath="analyzers/dotnet/cs/tr" />
     </ItemGroup>
   </Target>
+  <ItemGroup>
+    <Compile Include="../Shared/TypeNames.cs" LinkBase="Internal" />
+  </ItemGroup>
 </Project>

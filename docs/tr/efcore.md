@@ -14,7 +14,7 @@ builder.Services.AddMediator(m => m
     .AddBehavior(typeof(IdempotencyBehavior<,>)));
 ```
 
-Outbox ve idempotency için context'te üç tablo gerekir. Şu satırı ve bir migration ekleyin:
+Outbox ve idempotency için context'te üç tablo ve bir sequence gerekir. Şu satırı ve bir migration ekleyin:
 
 ```csharp
 protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddMediatorTables(); // veya AddMediatorTables("messaging")
@@ -97,7 +97,47 @@ Mesajı entity içinde oluşturun veya kaydetmeden önce `db.AddToOutbox(new Can
 
 Önleyemediği durum: e-posta sunucusu mesajı kabul etti, ama not kaydedilmeden süreç çöktü. İkinci e-posta sorun olacaksa karşı sistemin tanıdığı bir kimlik gönderin.
 
-Mesajlar arasında garanti edilen bir sıra yoktur.
+Siz istemedikçe mesajlar arasında garanti edilen bir sıra yoktur.
+
+### Sırayla
+
+Bazı mesajlar birbirinin önüne geçmemelidir: iki kez "adres değişti" veya "stok 5" ve "stok 3". Bunlara bir anahtar verin (1.0.0-preview.3 sonrası):
+
+```csharp
+[MessageName("stock.changed.v1")]
+public sealed record StockChanged(int ProductId, int Count) : IOrderedMessage
+{
+    string IOrderedMessage.OrderingKey => $"product:{ProductId}"; // açık (explicit) uygulama, saklanan JSON'a girmesin diye
+}
+```
+
+- Anahtarı aynı olan mesajlar, kaydedildikleri sırayla birer birer teslim edilir; bütün sunucularda ve bütün mesaj tiplerinde. Sıradaki, öncekinin **bütün handler'ları** bitince başlar. Diğer anahtarlar beklemez.
+- **Hata veren mesaj, anahtarını durdurur**: denemeler arasındaki beklemede ve ondan vazgeçildikten sonra da. Sonrakileri teslim etmek sırayı kalıcı olarak bozardı. Nedeni giderip `RetryOutboxMessageAsync` çağırın veya mesajı `CancelOutboxMessageAsync` ile silin. Bu yüzden `GivenUp` sayısını izleyin.
+- Aynı anda çalışan iki komutun sırası yoktur. Önemliyse ikisi de concurrency token'lı aynı satırı değiştirsin.
+- Dar bir anahtar seçin, örneğin bir sipariş veya bir ürün. Bir anahtarın altındaki her şey tek tek işlenir.
+- İleri bir zamana bırakılan mesajın anahtarı olamaz, çünkü diğerlerinin hepsi onu beklerdi.
+
+### Kim neden oldu?
+
+Tablo, mesaj saklandığı andaki [`IRequestUser`](hazir-behaviorlar.md) değerlerini de tutar: `UserId` ve `GroupId` (1.0.0-preview.3 sonrası). Handler'lar bunları geri alır: handler veya onun `DbContext`'i oluşturulmadan önce worker, `IRequestUser` servisiniz `IRestorableRequestUser` uyguluyorsa `Restore` metodunu çağırır.
+
+```csharp
+internal sealed class CurrentUser(IHttpContextAccessor http) : IRestorableRequestUser
+{
+    private (string? User, string? Group)? _restored;
+
+    public string? UserId => _restored is { } r ? r.User : http.HttpContext?.User.FindFirst("sub")?.Value;
+
+    public string? GroupId => _restored is { } r ? r.Group : http.HttpContext?.User.FindFirst("tenant")?.Value;
+
+    public void Restore(string? userId, string? groupId) => _restored = (userId, groupId);
+}
+```
+
+- [`AddHttpRequestUser`](aspnetcore.md#isteği-kim-gönderiyor) ile gelen servis bunu zaten yapar. Böylece denetim kaydı ve kiracı filtresi handler'larda ve onların sakladığı mesajlarda da doğru çalışır.
+- **Yalnız kimlikler saklanır, izinler saklanmaz.** İzinler teslime kadar değişebilir; bu yüzden `HttpContext` kullanan bir `IPermissionChecker` handler içinde "oturum açılmamış" der. İzni, mesajı saklayan komutta denetleyin.
+- `AddDbContextPool` ile gelen context hiçbir scope'a ait değildir; komut dışında eklenen mesajlarının kullanıcısı olmaz.
+- Kimlikler, mesaj durduğu sürece tabloda kalır.
 
 ### Birden çok sunucu, hata, çökme
 
@@ -216,6 +256,10 @@ builder.Services.AddMediatorDatabase<BillingDb>(o => o.ForProjectOf<BillingModul
 ```
 
 Komut, kendi projesinin context'ini kullanır. Outbox handler'ı, handler'ın bulunduğu projenin context'ini kullanır ve inbox kaydı orada saklanır. Böylece mesaj bir veritabanından diğerine geçebilir ve handler'ın işi yine bir kez olur. İki veritabanını kapsayan tek transaction mümkün değildir.
+
+## 1.0.0-preview.3'ten geçiş
+
+Outbox tablosuna `UserId`, `GroupId`, `OrderingKey` ve `Position` sütunları, bir index ve `OutboxPositions` sequence'i eklenir. Bir migration ekleyin ve yeni sürüm başlamadan **önce** uygulayın. Yeni sütunların hepsi boş kalabilir, bu yüzden kademeli güncellemede eski sürümlü sunucular çalışmaya devam eder. `IOrderedMessage`'ı eski sunucu kalmadığında kullanın, çünkü eski worker sırayı bilmez.
 
 ## Sınırlar
 
