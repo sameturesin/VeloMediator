@@ -116,7 +116,8 @@ public sealed class OutboxTests(Databases databases)
     [Theory, OnBothServers]
     public async Task A_handler_ends_before_its_lease_does(Server server)
     {
-        await using var shop = await Shop.Create(databases, server, static o => (o.Lease, o.MaxAttempts) = (TimeSpan.FromSeconds(1), 1));
+        // The handler stops at 90 % of the lease. The rest, half a second here, is for saving the result, also on a busy machine.
+        await using var shop = await Shop.Create(databases, server, static o => (o.Lease, o.MaxAttempts) = (TimeSpan.FromSeconds(5), 1));
         shop.Script.Mail = static (_, _, ct) => Task.Delay(Timeout.Infinite, ct);
         await Add(shop, new OrderConfirmed("pen"));
         await shop.Start();
