@@ -101,7 +101,7 @@ Siz istemedikçe mesajlar arasında garanti edilen bir sıra yoktur.
 
 ### Sırayla
 
-Bazı mesajlar birbirinin önüne geçmemelidir: iki kez "adres değişti" veya "stok 5" ve "stok 3". Bunlara bir anahtar verin (1.0.0-preview.3 sonrası):
+Bazı mesajlar birbirinin önüne geçmemelidir: iki kez "adres değişti" veya "stok 5" ve "stok 3". Bunlara bir anahtar verin (1.0.0-preview.4 ve sonrası):
 
 ```csharp
 [MessageName("stock.changed.v1")]
@@ -119,7 +119,7 @@ public sealed record StockChanged(int ProductId, int Count) : IOrderedMessage
 
 ### Kim neden oldu?
 
-Tablo, mesaj saklandığı andaki [`IRequestUser`](hazir-behaviorlar.md) değerlerini de tutar: `UserId` ve `GroupId` (1.0.0-preview.3 sonrası). Handler'lar bunları geri alır: handler veya onun `DbContext`'i oluşturulmadan önce worker, `IRequestUser` servisiniz `IRestorableRequestUser` uyguluyorsa `Restore` metodunu çağırır.
+Tablo, mesaj saklandığı andaki [`IRequestUser`](hazir-behaviorlar.md) değerlerini de tutar: `UserId` ve `GroupId` (1.0.0-preview.4 ve sonrası). Handler'lar bunları geri alır: handler veya onun `DbContext`'i oluşturulmadan önce worker, `IRequestUser` servisiniz `IRestorableRequestUser` uyguluyorsa `Restore` metodunu çağırır.
 
 ```csharp
 internal sealed class CurrentUser(IHttpContextAccessor http) : IRestorableRequestUser
@@ -163,7 +163,7 @@ Aynı süreçten gelen mesaj commit'ten hemen sonra teslim edilir, worker sırad
 
 ### Şimdi değil, sonra
 
-Bir mesaj zamanını bekleyebilir (1.0.0-preview.3 sonrası): yarınki hatırlatma veya 15 dakika sonra biten rezervasyon.
+Bir mesaj zamanını bekleyebilir (1.0.0-preview.4 ve sonrası): yarınki hatırlatma veya 15 dakika sonra biten rezervasyon.
 
 ```csharp
 var reminder = db.AddToOutbox(new PaymentReminderDue(order.Id), clock.GetUtcNow().AddDays(1)); // mesajın kimliğini döner
@@ -177,7 +177,7 @@ await db.CancelOutboxMessageAsync(reminder, cancellationToken);                 
 
 ### İzleme
 
-Vazgeçilen mesaj bir insanı bekler, yani birinin haberi olmalıdır (1.0.0-preview.3 sonrası):
+Vazgeçilen mesaj bir insanı bekler, yani birinin haberi olmalıdır (1.0.0-preview.4 ve sonrası):
 
 ```csharp
 var status = await db.GetOutboxStatusAsync(cancellationToken);
@@ -212,7 +212,7 @@ Worker aynı sayıları 15 saniyede bir ve yalnız dinleyen varken [metrik](izle
 
 ### Worker olmadan ve testlerde
 
-`DeliverOutboxAsync`, zamanı gelmiş her şeyi hemen teslim eder ve hiçbir şey kalmayınca döner (1.0.0-preview.3 sonrası). Bkz. [test](test.md#outbox). `RunWorker = false` ile arada bir başlatılan programlara da uygundur.
+`DeliverOutboxAsync`, zamanı gelmiş her şeyi hemen teslim eder ve hiçbir şey kalmayınca döner (1.0.0-preview.4 ve sonrası). Bkz. [test](test.md#outbox). `RunWorker = false` ile arada bir başlatılan programlara da uygundur.
 
 ### Ad ve sürüm
 
@@ -220,7 +220,7 @@ Tabloda sınıfın adı değil, `[MessageName]` içindeki ad durur. Sınıfın a
 
 Eski mesajlar onlarsız da anlamlıysa yeni özellik ekleyebilirsiniz. Başka her değişiklikte sonraki sürümle (`...v2`) yeni bir sınıf ekleyin ve eski mesajlar bitene kadar eskisini tutun. Kademeli güncelleme sırasında eski bir sunucu yeni bir adla karşılaşabilir. Daha sonra yeniden dener, böylece mesajı yeni bir sunucu alır.
 
-**Bunu derleme sizin için izleyebilir** (1.0.0-preview.3 sonrası). Şu komutu bir kez çalıştırın ve outbox mesajı olan her projenin yanına yazdığı `stored-messages.txt` dosyasını depoya ekleyin:
+**Bunu derleme sizin için izleyebilir** (1.0.0-preview.4 ve sonrası). Şu komutu bir kez çalıştırın ve outbox mesajı olan her projenin yanına yazdığı `stored-messages.txt` dosyasını depoya ekleyin:
 
 ```shell
 dotnet build -p:VeloMediatorUpdateStoredMessages=true
@@ -232,7 +232,7 @@ Mesajlar temizlenene kadar okunabilir JSON olarak saklanır. Kişisel veri yerin
 
 ## Yinelenen komutlar
 
-Kaç sunucu olursa olsun zamanı gelince çalışan komut (1.0.0-preview.3 sonrası):
+Kaç sunucu olursa olsun zamanı gelince çalışan komut (1.0.0-preview.4 ve sonrası):
 
 ```csharp
 builder.Services.AddRecurringCommand("shop.delete-old-baskets", "0 2 * * *", at => new DeleteOldBaskets(at.AddDays(-30)), o =>

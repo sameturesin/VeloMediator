@@ -52,7 +52,7 @@ Both give the same answer:
 
 ## Who sends the request?
 
-Audit, caching and idempotency need an `IRequestUser`, and `[RequirePermission]` needs an `IPermissionChecker`. Both can come from the sign-in of ASP.NET Core (after 1.0.0-preview.3):
+Audit, caching and idempotency need an `IRequestUser`, and `[RequirePermission]` needs an `IPermissionChecker`. Both can come from the sign-in of ASP.NET Core (since 1.0.0-preview.4):
 
 ```csharp
 builder.Services.AddHttpRequestUser(o => o.GroupIdClaim = "tenant");

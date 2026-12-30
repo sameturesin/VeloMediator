@@ -18,7 +18,7 @@ builder.Services.AddOpenTelemetry()
 | `Handle OrderPlaced` | arka plandaki her handler, yayımlayanın izi içinde |
 | `Deliver OrderConfirmed` | bir [outbox](efcore.md) mesajının her handler'ı ve transaction'ı, komutun izi içinde |
 
-`velomediator.message.duration` histogramı aynı süreyi saniye olarak ölçer. Etiketler: mesajın tip adı, türü, istisna varsa onun tipi (`error.type`) ve başarısız sonucun türü (`velomediator.failure.kind`, örneğin `validation` veya `not_found`; 1.0.0-preview.3 sonrası).
+`velomediator.message.duration` histogramı aynı süreyi saniye olarak ölçer. Etiketler: mesajın tip adı, türü, istisna varsa onun tipi (`error.type`) ve başarısız sonucun türü (`velomediator.failure.kind`, örneğin `validation` veya `not_found`; 1.0.0-preview.4 ve sonrası).
 
 - Dinleyen yoksa hiçbir nesne oluşturulmaz, bellek ayrılmaz.
 - **Mesajın içeriği ve istisnanın metni hiçbir zaman yazılmaz.** İkisinde de kişisel veri olabilir.

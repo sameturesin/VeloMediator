@@ -134,7 +134,7 @@ Instead of a publisher for the whole application, each notification chooses its 
 | `IRequestPreProcessor`, `IRequestPostProcessor` | A behavior with code before or after `next.Invoke`. The tool writes it |
 | `IRequestExceptionHandler`, `IRequestExceptionAction` | A behavior with `try` and `catch` |
 | Handlers for a base type of a notification | A [notification behavior](notifications.md#good-to-know), or one handler interface for each type |
-| Generic handlers, `class H<T> : IRequestHandler<Get<T>, T>` | The same class, with a constraint of your own such as `where T : IEntity` (after 1.0.0-preview.3). See [one handler for many types](messages.md#one-handler-for-many-types) |
+| Generic handlers, `class H<T> : IRequestHandler<Get<T>, T>` | The same class, with a constraint of your own such as `where T : IEntity` (since 1.0.0-preview.4). See [one handler for many types](messages.md#one-handler-for-many-types) |
 
 ## What behaves differently
 

@@ -115,7 +115,7 @@ Handler `Task` yerine `ValueTask` döner. Bütün uygulama için tek bir yayıml
 | `IRequestPreProcessor`, `IRequestPostProcessor` | `next.Invoke` öncesinde veya sonrasında kod çalıştıran behavior. Araç bunu yazar |
 | `IRequestExceptionHandler`, `IRequestExceptionAction` | `try` ve `catch` içeren behavior |
 | Bildirimin üst tipi için handler | [Bildirim behavior'ı](bildirimler.md#bilmekte-fayda-var) veya her tip için ayrı handler arayüzü |
-| Generic handler, `class H<T> : IRequestHandler<Get<T>, T>` | Aynı sınıf, `where T : IEntity` gibi size ait bir kısıtla (1.0.0-preview.3 sonrası). Bkz. [birçok tip için tek handler](mesajlar.md#birçok-tip-için-tek-handler) |
+| Generic handler, `class H<T> : IRequestHandler<Get<T>, T>` | Aynı sınıf, `where T : IEntity` gibi size ait bir kısıtla (1.0.0-preview.4 ve sonrası). Bkz. [birçok tip için tek handler](mesajlar.md#birçok-tip-için-tek-handler) |
 
 ## Davranış farkları
 

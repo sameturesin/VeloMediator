@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+## 1.0.0-preview.4 - 2026-12-30
+
+Applications with an outbox need a migration: see [moving from 1.0.0-preview.3](docs/guide/efcore.md#moving-from-100-preview3).
+
 ### Added
 - `VeloMediator.AspNetCore`: `AddHttpRequestUser` takes the user from the claims, `AddClaimPermissions` and `AddPolicyPermissions` answer `[RequirePermission]`
 - Messages of the outbox for later: `AddToOutbox(message, deliverAt)`, and `CancelOutboxMessageAsync`

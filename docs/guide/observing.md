@@ -24,7 +24,7 @@ The histogram `velomediator.message.duration` measures the same in seconds.
 |---|---|
 | `velomediator.message.type` | `Shop.PlaceOrder` |
 | `velomediator.message.kind` | `command`, `query`, `request`, `stream`, `notification` |
-| `velomediator.failure.kind` | `validation`, `not_found`: a [failure](behaviors.md) that was returned without an exception, or a `RequestFailedException` (after 1.0.0-preview.3) |
+| `velomediator.failure.kind` | `validation`, `not_found`: a [failure](behaviors.md) that was returned without an exception, or a `RequestFailedException` (since 1.0.0-preview.4) |
 | `error.type` | the type of the exception, or `canceled` in the metric when the caller canceled |
 
 - Without a listener nothing is created and nothing is allocated.

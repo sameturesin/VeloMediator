@@ -51,7 +51,7 @@ Handlers are created on demand, so the dependencies of other handlers do not hav
 
 ## The outbox
 
-With EF Core, do not wait for the worker. Deliver the messages when the test wants it (`VeloMediator.EntityFrameworkCore`, after 1.0.0-preview.3):
+With EF Core, do not wait for the worker. Deliver the messages when the test wants it (`VeloMediator.EntityFrameworkCore`, since 1.0.0-preview.4):
 
 ```csharp
 await provider.SendInScope(new PlaceOrder("keyboard"), ct);

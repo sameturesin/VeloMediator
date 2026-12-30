@@ -30,7 +30,7 @@ await foreach (var row in sender.Stream(new ExportOrders(2026), cancellationToke
 
 ## Logging and time limits
 
-`VeloMediator.Behaviors` has versions of its behaviors for streams (logging and time limits after 1.0.0-preview.3):
+`VeloMediator.Behaviors` has versions of its behaviors for streams (logging and time limits since 1.0.0-preview.4):
 
 ```csharp
 builder.Services.AddMediator(m => m

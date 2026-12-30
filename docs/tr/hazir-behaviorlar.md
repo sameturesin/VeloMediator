@@ -64,7 +64,7 @@ Oluşan hatanın türü `Validation`, kodu `validation` olur; her sorun için bi
 public sealed record CancelOrder(int Id) : ICommand<Result<Unit>>;
 ```
 
-`VeloMediator.AspNetCore` paketinde iki hazır denetleyici var: [biri claim, biri policy için](aspnetcore.md#isteği-kim-gönderiyor) (1.0.0-preview.3 sonrası). İzinler başka bir yerden geliyorsa kendiniz yazın:
+`VeloMediator.AspNetCore` paketinde iki hazır denetleyici var: [biri claim, biri policy için](aspnetcore.md#isteği-kim-gönderiyor) (1.0.0-preview.4 ve sonrası). İzinler başka bir yerden geliyorsa kendiniz yazın:
 
 ```csharp
 internal sealed class StoredPermissions(IRequestUser user, PermissionStore store) : IPermissionChecker
@@ -84,7 +84,7 @@ Her komutun kimin kullanabileceğini söylemesini istiyorsanız [VMED030](../dia
 
 ## Özellik açma ve kapama
 
-Bir isteği uygulama çalışırken kapatır (1.0.0-preview.3 sonrası): henüz herkese açılmayan yeni bir özellik veya sorun çıkaran bir özellik için.
+Bir isteği uygulama çalışırken kapatır (1.0.0-preview.4 ve sonrası): henüz herkese açılmayan yeni bir özellik veya sorun çıkaran bir özellik için.
 
 ```csharp
 [RequireFeature("invoices.export")]
@@ -108,7 +108,7 @@ builder.Services.AddSingleton<IFeatureSwitches, FeaturesFromConfiguration>();
 
 Hangi komut çalıştı, kim gönderdi, ne zaman, ne kadar sürdü ve nasıl bitti. İçerik kayda asla girmez. Sorgular kaydedilmez.
 
-EF Core kullanıyorsanız tablo hazırdır (1.0.0-preview.3 sonrası, `VeloMediator.EntityFrameworkCore` içinde, bütün ilişkisel sağlayıcılarla):
+EF Core kullanıyorsanız tablo hazırdır (1.0.0-preview.4 ve sonrası, `VeloMediator.EntityFrameworkCore` içinde, bütün ilişkisel sağlayıcılarla):
 
 ```csharp
 builder.Services.AddAuditWriter<ShopDb>();                                                  // ve AddBehavior(typeof(AuditBehavior<,>))
@@ -165,14 +165,14 @@ builder.Services.AddHybridCache();
 - Başarısız yanıtlar saklanmaz.
 - Aynı anda aynı şeyi soranlar handler'ın tek çalışmasını paylaşır.
 - Komut, saklananı yalnız başarılı olursa geçersiz kılar. `order:7` gibi mesaja bağlı etiketler için iki tarafta da `ICacheTags` uygulayın.
-- Komutla yapılmayan değişiklikte, örneğin bir bildirim handler'ında, `HybridCache` için eklenen `cache.InvalidateTagsAsync(["orders"], cancellationToken)` metodunu çağırın (1.0.0-preview.3 sonrası). HybridCache'in kendi `RemoveByTagAsync` metodu diğer sunuculara ulaşmayabilir.
+- Komutla yapılmayan değişiklikte, örneğin bir bildirim handler'ında, `HybridCache` için eklenen `cache.InvalidateTagsAsync(["orders"], cancellationToken)` metodunu çağırın (1.0.0-preview.4 ve sonrası). HybridCache'in kendi `RemoveByTagAsync` metodu diğer sunuculara ulaşmayabilir.
 - **`TransactionBehavior` ile önbellek commit'i bekler**; handler başka bir komut gönderdiğinde de böyledir. O zamana kadar transaction içindeki sorgular önbelleğe uğramaz, böylece geri alınabilecek veri saklanmaz. Başka bir kütüphanenin transaction'ı `ICurrentTransaction` ile katılabilir. Komutun çevresinde transaction'ı kendiniz başlatırsanız önbellek erken temizlenir; commit'inizden sonra `InvalidateTagsAsync` metodunu yeniden çağırın.
 
 Kullanmadan önce bilin:
 
 - **Aldığınız yanıtı değiştirmeyin.** Herkes aynı nesneyi alır. Salt okunur listeli record'lar iyi bir seçimdir.
 - **Yanıtlar JSON'a çevrilebilmelidir**; dağıtık önbellek olmasa da böyledir, çünkü HybridCache boyuta bakar. Dağıtık önbellekte JSON'dan geri de okunabilmelidir. Yapıcısı `private` olan sonuç tipine `JsonConverter` gerekir.
-- **Birden çok sunucu ve ortak bir dağıtık önbellek varsa** diğer sunucular geçersiz yanıtı en geç 5 saniye içinde bırakır (1.0.0-preview.3 sonrası). 1.0.0-preview.3 ve öncesinde bir sunucu, `LocalExpirationSeconds` ne olursa olsun yanıtı süresi dolana kadar kullanabiliyordu.
+- **Birden çok sunucu ve ortak bir dağıtık önbellek varsa** diğer sunucular geçersiz yanıtı en geç 5 saniye içinde bırakır (1.0.0-preview.4 ve sonrası). 1.0.0-preview.3 ve öncesinde bir sunucu, `LocalExpirationSeconds` ne olursa olsun yanıtı süresi dolana kadar kullanabiliyordu.
 - **Birden çok sunucu var, dağıtık önbellek yoksa** sunucuların birbirinden haberi olmaz. Eski yanıtı ne kadar kullanabileceklerini `LocalExpirationSeconds`, o yoksa `ExpirationSeconds` belirler.
 - **Native AOT** için saklanan tipin JSON bağlamı gerekir:
 

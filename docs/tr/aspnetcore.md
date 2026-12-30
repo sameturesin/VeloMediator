@@ -52,7 +52,7 @@ public async Task<ActionResult<OrderDto>> Get(int id, CancellationToken ct)
 
 ## İsteği kim gönderiyor?
 
-Denetim kaydı, önbellek ve idempotency bir `IRequestUser`, `[RequirePermission]` ise bir `IPermissionChecker` ister. İkisi de ASP.NET Core oturumundan gelebilir (1.0.0-preview.3 sonrası):
+Denetim kaydı, önbellek ve idempotency bir `IRequestUser`, `[RequirePermission]` ise bir `IPermissionChecker` ister. İkisi de ASP.NET Core oturumundan gelebilir (1.0.0-preview.4 ve sonrası):
 
 ```csharp
 builder.Services.AddHttpRequestUser(o => o.GroupIdClaim = "tenant");

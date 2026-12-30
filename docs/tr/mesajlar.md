@@ -29,7 +29,7 @@ Generator kalıtımı izler; `record CancelOrder(int Id) : ICommand` için yazı
 
 ## Birçok tip için tek handler
 
-Her entity için aynı iş yapılıyorsa tek sınıf yeter (1.0.0-preview.3 sonrası):
+Her entity için aynı iş yapılıyorsa tek sınıf yeter (1.0.0-preview.4 ve sonrası):
 
 ```csharp
 public sealed record EntityCreated<T>(T Entity) : INotification;

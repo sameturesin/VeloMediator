@@ -29,7 +29,7 @@ The generator follows inheritance, so a handler for `record CancelOrder(int Id) 
 
 ## One handler for many types
 
-The same work for every entity needs one class only (after 1.0.0-preview.3):
+The same work for every entity needs one class only (since 1.0.0-preview.4):
 
 ```csharp
 public sealed record EntityCreated<T>(T Entity) : INotification;

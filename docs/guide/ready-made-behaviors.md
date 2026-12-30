@@ -64,7 +64,7 @@ The message states the permission, an `IPermissionChecker` decides:
 public sealed record CancelOrder(int Id) : ICommand<Result<Unit>>;
 ```
 
-`VeloMediator.AspNetCore` has two checkers, [one for claims and one for policies](aspnetcore.md#who-sends-the-request) (after 1.0.0-preview.3). For permissions from somewhere else, write one:
+`VeloMediator.AspNetCore` has two checkers, [one for claims and one for policies](aspnetcore.md#who-sends-the-request) (since 1.0.0-preview.4). For permissions from somewhere else, write one:
 
 ```csharp
 internal sealed class StoredPermissions(IRequestUser user, PermissionStore store) : IPermissionChecker
@@ -84,7 +84,7 @@ To make every command state who may use it, turn on [VMED030](../diagnostics/VME
 
 ## Feature switches
 
-Switches a request off while the application runs (after 1.0.0-preview.3): for a new feature that not everybody gets yet, or for one that causes trouble.
+Switches a request off while the application runs (since 1.0.0-preview.4): for a new feature that not everybody gets yet, or for one that causes trouble.
 
 ```csharp
 [RequireFeature("invoices.export")]
@@ -108,7 +108,7 @@ builder.Services.AddSingleton<IFeatureSwitches, FeaturesFromConfiguration>();
 
 Records which command ran, who sent it, when, how long it took and how it ended. The content is never in the entry. Queries are not recorded.
 
-With EF Core, the table is ready (after 1.0.0-preview.3, in `VeloMediator.EntityFrameworkCore`, for every relational provider):
+With EF Core, the table is ready (since 1.0.0-preview.4, in `VeloMediator.EntityFrameworkCore`, for every relational provider):
 
 ```csharp
 builder.Services.AddAuditWriter<ShopDb>();                                                  // and AddBehavior(typeof(AuditBehavior<,>))
@@ -165,14 +165,14 @@ builder.Services.AddHybridCache();
 - Failures are not stored.
 - Several callers that ask the same at the same time share one run of the handler.
 - A command makes responses invalid only if it succeeds. For tags that depend on the message, such as `order:7`, implement `ICacheTags` on both.
-- A change that is not made by a command, for example in a notification handler, needs a call of `cache.InvalidateTagsAsync(["orders"], cancellationToken)` (after 1.0.0-preview.3), an extension of `HybridCache`. Its own `RemoveByTagAsync` may not reach the other servers.
+- A change that is not made by a command, for example in a notification handler, needs a call of `cache.InvalidateTagsAsync(["orders"], cancellationToken)` (since 1.0.0-preview.4), an extension of `HybridCache`. Its own `RemoveByTagAsync` may not reach the other servers.
 - **With `TransactionBehavior`, the cache waits for the commit**, also when a handler sends another command. Until then, queries inside the transaction go past the cache, so nobody stores data that may be taken back. A transaction of another library can take part with `ICurrentTransaction`. In a transaction that you begin yourself around a command, the cache is cleared too early; call `InvalidateTagsAsync` again after your commit.
 
 What to know before you use it:
 
 - **Do not change a response after you got it.** All callers get the same object. Records with read-only lists are a good choice.
 - **Responses must be serializable as JSON**, also without a distributed cache, because HybridCache checks their size. With a distributed cache, JSON must be able to read them again. A result type with a private constructor needs a `JsonConverter`.
-- **With several servers and a shared distributed cache**, the others stop using an invalid response within 5 seconds (after 1.0.0-preview.3). In 1.0.0-preview.3 and before, a server could keep it until it expired, whatever `LocalExpirationSeconds` said.
+- **With several servers and a shared distributed cache**, the others stop using an invalid response within 5 seconds (since 1.0.0-preview.4). In 1.0.0-preview.3 and before, a server could keep it until it expired, whatever `LocalExpirationSeconds` said.
 - **With several servers and no distributed cache**, no server hears of the others. `LocalExpirationSeconds`, or else `ExpirationSeconds`, is how long they may answer with the old response.
 - **Native AOT** needs a JSON context for the stored type:
 

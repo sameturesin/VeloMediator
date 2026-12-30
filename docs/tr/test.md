@@ -51,7 +51,7 @@ Handler'lar gerektiğinde oluşturulur; test etmediğiniz handler'ların bağım
 
 ## Outbox
 
-EF Core ile worker'ı beklemeyin. Mesajları test istediği anda teslim ettirin (`VeloMediator.EntityFrameworkCore`, 1.0.0-preview.3 sonrası):
+EF Core ile worker'ı beklemeyin. Mesajları test istediği anda teslim ettirin (`VeloMediator.EntityFrameworkCore`, 1.0.0-preview.4 ve sonrası):
 
 ```csharp
 await provider.SendInScope(new PlaceOrder("klavye"), ct);

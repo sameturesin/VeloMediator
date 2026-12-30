@@ -30,7 +30,7 @@ await foreach (var row in sender.Stream(new ExportOrders(2026), cancellationToke
 
 ## Log ve süre sınırı
 
-`VeloMediator.Behaviors` paketinde stream için de behavior'lar var (log ve süre sınırı 1.0.0-preview.3 sonrası):
+`VeloMediator.Behaviors` paketinde stream için de behavior'lar var (log ve süre sınırı 1.0.0-preview.4 ve sonrası):
 
 ```csharp
 builder.Services.AddMediator(m => m

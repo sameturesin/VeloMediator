@@ -101,7 +101,7 @@ There is no guaranteed order between messages, unless you ask for it.
 
 ### In order
 
-Some messages must not overtake each other: "address changed" twice, or "stock is 5" and "stock is 3". Give them a key (after 1.0.0-preview.3):
+Some messages must not overtake each other: "address changed" twice, or "stock is 5" and "stock is 3". Give them a key (since 1.0.0-preview.4):
 
 ```csharp
 [MessageName("stock.changed.v1")]
@@ -119,7 +119,7 @@ public sealed record StockChanged(int ProductId, int Count) : IOrderedMessage
 
 ### Who caused it?
 
-The table also holds the `UserId` and `GroupId` of the [`IRequestUser`](ready-made-behaviors.md) at the time when the message was stored (after 1.0.0-preview.3). The handlers get them back: before a handler or its `DbContext` is created, the worker calls `Restore` on your `IRequestUser`, if it implements `IRestorableRequestUser`.
+The table also holds the `UserId` and `GroupId` of the [`IRequestUser`](ready-made-behaviors.md) at the time when the message was stored (since 1.0.0-preview.4). The handlers get them back: before a handler or its `DbContext` is created, the worker calls `Restore` on your `IRequestUser`, if it implements `IRestorableRequestUser`.
 
 ```csharp
 internal sealed class CurrentUser(IHttpContextAccessor http) : IRestorableRequestUser
@@ -163,7 +163,7 @@ A message from the same process is delivered right after its commit; the worker 
 
 ### Later, not now
 
-A message can wait for its time (after 1.0.0-preview.3): a reminder tomorrow, or the end of a reservation in 15 minutes.
+A message can wait for its time (since 1.0.0-preview.4): a reminder tomorrow, or the end of a reservation in 15 minutes.
 
 ```csharp
 var reminder = db.AddToOutbox(new PaymentReminderDue(order.Id), clock.GetUtcNow().AddDays(1)); // returns the identifier
@@ -177,7 +177,7 @@ await db.CancelOutboxMessageAsync(reminder, cancellationToken);                 
 
 ### Watching it
 
-A message that was given up waits for a person, and somebody must hear about it (after 1.0.0-preview.3):
+A message that was given up waits for a person, and somebody must hear about it (since 1.0.0-preview.4):
 
 ```csharp
 var status = await db.GetOutboxStatusAsync(cancellationToken);
@@ -212,7 +212,7 @@ The worker reports the same as [metrics](observing.md), every 15 seconds and onl
 
 ### Without a worker, and in tests
 
-`DeliverOutboxAsync` delivers everything that is due now and returns when nothing is left (after 1.0.0-preview.3). See [testing](testing.md#the-outbox). It also suits a program that is started from time to time, with `RunWorker = false`.
+`DeliverOutboxAsync` delivers everything that is due now and returns when nothing is left (since 1.0.0-preview.4). See [testing](testing.md#the-outbox). It also suits a program that is started from time to time, with `RunWorker = false`.
 
 ### Names and versions
 
@@ -220,7 +220,7 @@ The table holds the name from `[MessageName]`, never the name of a class. You ca
 
 Properties may be added if old messages without them still make sense. For any other change, add a class with the next version (`...v2`) and keep the old one until the old messages are gone. During a rolling update an old server may meet a new name. It tries again later, so a new server gets the message.
 
-**The build can watch over this** (after 1.0.0-preview.3). Run this once and commit the file `stored-messages.txt` that it writes beside each project with outbox messages:
+**The build can watch over this** (since 1.0.0-preview.4). Run this once and commit the file `stored-messages.txt` that it writes beside each project with outbox messages:
 
 ```shell
 dotnet build -p:VeloMediatorUpdateStoredMessages=true
@@ -232,7 +232,7 @@ Messages are stored as readable JSON until they are cleaned up. Store identifier
 
 ## Recurring commands
 
-A command that runs by a schedule, however many servers there are (after 1.0.0-preview.3):
+A command that runs by a schedule, however many servers there are (since 1.0.0-preview.4):
 
 ```csharp
 builder.Services.AddRecurringCommand("shop.delete-old-baskets", "0 2 * * *", at => new DeleteOldBaskets(at.AddDays(-30)), o =>
