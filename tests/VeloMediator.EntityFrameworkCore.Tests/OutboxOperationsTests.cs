@@ -34,15 +34,19 @@ public sealed class OutboxOperationsTests(Databases databases)
     {
         await using var shop = await Shop.Create(databases, server);
         await shop.Start();
-        var due = DateTimeOffset.UtcNow.AddSeconds(3).ToOffset(TimeSpan.FromHours(3)); // another offset is the same moment
-        var id = await AddFor(shop, new OrderConfirmed("later"), due);
+        await AddFor(shop, new OrderConfirmed("much later"), DateTimeOffset.UtcNow.AddHours(1));
         await AddFor(shop, new OrderConfirmed("past"), DateTimeOffset.MinValue);
         await Shop.Until(async () => (await shop.Notes()).Length == 2);
         Assert.Equal(["mail past", "print past"], await shop.Notes());
+
+        // Nothing is said about how long the machine may take, only that the message never comes too early.
+        var due = DateTimeOffset.UtcNow.AddSeconds(2).ToOffset(TimeSpan.FromHours(3)); // another offset is the same moment
+        var id = await AddFor(shop, new OrderConfirmed("later"), due);
+        await Shop.Until(async () => (await shop.Outbox()).Single(e => e.Id == id).DeliveredAt is not null);
+        var delivered = (await shop.Outbox()).Single(e => e.Id == id).DeliveredAt;
+        Assert.True(delivered >= due.AddSeconds(-1), $"{delivered} is before {due}"); // the clocks may differ a little
+        Assert.Equal(["mail later", "mail past", "print later", "print past"], await shop.Notes());
         Assert.Equal((0, 0, 0, 1, 0), await Count(shop));
-        await Shop.Until(async () => (await shop.Notes()).Length == 4);
-        var entry = Assert.Single(await shop.Outbox(), e => e.Id == id);
-        Assert.True(entry.DeliveredAt is null || entry.DeliveredAt >= due.AddSeconds(-1), $"{entry.DeliveredAt} is before {due}"); // the clocks may differ a little
     }
 
     [Theory, OnBothServers]
