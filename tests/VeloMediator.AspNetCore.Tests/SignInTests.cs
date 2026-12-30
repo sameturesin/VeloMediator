@@ -56,6 +56,16 @@ public sealed class SignInTests
     }
 
     [Fact]
+    public void The_user_of_a_stored_message_takes_the_place_of_the_claims()
+    {
+        var user = Assert.IsAssignableFrom<IRestorableRequestUser>(With<IRequestUser>(static s => s.AddHttpRequestUser(static o => o.GroupIdClaim = "tenant"), null));
+        user.Restore("7", "north");
+        Assert.Equal(("7", "north"), (user.UserId, user.GroupId));
+        user.Restore(null, "north");
+        Assert.Equal((null, "north"), (user.UserId, user.GroupId));
+    }
+
+    [Fact]
     public void A_claim_that_nobody_proved_is_not_mixed_with_a_sign_in()
         => Assert.Equal("7", With<IRequestUser>(static s => s.AddHttpRequestUser(), Nobody((ClaimTypes.NameIdentifier, "admin")), SignedIn(("sub", "7"))).UserId);
 

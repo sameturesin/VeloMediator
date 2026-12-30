@@ -75,7 +75,10 @@ public sealed record QuickQuery(string Name) : IQuery<Result<int>>;
 [Resilience(Pipeline = "mine")]
 public sealed record NamedPipeline(string Name) : ICommand<Result<int>>;
 
-[RequirePermission("orders.export")]
+[RequireFeature("beta"), RequireFeature("search")]
+public sealed record Search(string Name) : IQuery<Result<int>>;
+
+[RequirePermission("orders.export"), RequireFeature("export")]
 public sealed record Export(int Count) : IStreamQuery<int>;
 
 /// <summary>What the handlers of a test do. It counts the calls.</summary>
@@ -91,7 +94,7 @@ public sealed class Script
 }
 
 internal sealed class Handler(Script script)
-    : IRequestHandler<Pay, Result<int>>, IRequestHandler<GetPrice, Result<int>>, IRequestHandler<GetMine, Result<int>>, IRequestHandler<Uncached, Result<int>>,
+    : IRequestHandler<Pay, Result<int>>, IRequestHandler<GetPrice, Result<int>>, IRequestHandler<GetMine, Result<int>>, IRequestHandler<Uncached, Result<int>>, IRequestHandler<Search, Result<int>>,
         IRequestHandler<RepeatableCommand, Result<int>>, IRequestHandler<QuickQuery, Result<int>>, IRequestHandler<NamedPipeline, Result<int>>,
         IRequestHandler<Plain, int>, IRequestHandler<GetOurs, int>, IRequestHandler<GetTagged, int>, IStreamQueryHandler<Export, int>
 {
@@ -102,6 +105,8 @@ internal sealed class Handler(Script script)
     public ValueTask<Result<int>> Handle(GetMine request, CancellationToken cancellationToken) => script.Handle(cancellationToken);
 
     public ValueTask<Result<int>> Handle(Uncached request, CancellationToken cancellationToken) => script.Handle(cancellationToken);
+
+    public ValueTask<Result<int>> Handle(Search request, CancellationToken cancellationToken) => script.Handle(cancellationToken);
 
     public ValueTask<Result<int>> Handle(RepeatableCommand request, CancellationToken cancellationToken) => script.Handle(cancellationToken);
 
@@ -142,6 +147,20 @@ internal sealed class Permissions : IPermissionChecker
     {
         Asked.Add((permission, request));
         return new(Granted.GetValueOrDefault(permission));
+    }
+}
+
+internal sealed class Switches : IFeatureSwitches
+{
+    public HashSet<string> On { get; } = [];
+
+    public List<string> Asked { get; } = [];
+
+    public ValueTask<bool> IsOn(string feature, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Asked.Add(feature);
+        return new(On.Contains(feature));
     }
 }
 

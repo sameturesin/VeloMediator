@@ -6,8 +6,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace VeloMediator.EntityFrameworkCore.Internal;
 
 /// <summary>One registered context type with its settings.</summary>
-internal abstract class Database(MediatorDatabaseOptions options)
+internal abstract class Database(MediatorDatabaseOptions options, IServiceProvider root)
 {
+    /// <summary>The provider of the application. Never resolve a scoped service from it.</summary>
+    public IServiceProvider Root => root;
+
     public MediatorDatabaseOptions Options => options;
 
     /// <summary>Wakes the worker of this process.</summary>
@@ -23,8 +26,8 @@ internal abstract class Database(MediatorDatabaseOptions options)
 internal sealed class Database<TContext> : Database
     where TContext : DbContext
 {
-    public Database(MediatorDatabaseOptions options)
-        : base(options) => Interceptor = new SaveInterceptor(this);
+    public Database(MediatorDatabaseOptions options, IServiceProvider root)
+        : base(options, root) => Interceptor = new SaveInterceptor(this);
 
     public override SaveInterceptor Interceptor { get; }
 

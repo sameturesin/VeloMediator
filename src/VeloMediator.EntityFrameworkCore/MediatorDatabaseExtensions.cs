@@ -29,7 +29,7 @@ public static class MediatorDatabaseExtensions
         var options = new MediatorDatabaseOptions();
         configure?.Invoke(options);
         options.Validate();
-        services.AddSingleton(_ => new Database<TContext>(options));
+        services.AddSingleton(p => new Database<TContext>(options, p));
         services.AddSingleton<Database>(static p => p.GetRequiredService<Database<TContext>>());
         services.TryAddSingleton<DatabaseCatalog>();
         services.TryAddSingleton<MessageTypes>();
@@ -62,8 +62,11 @@ public static class MediatorDatabaseExtensions
             e.Property(static x => x.LastError).HasMaxLength(400);
             e.HasIndex(static x => x.DueAt);
             e.HasIndex(static x => x.DeliveredAt);
+            e.Property(static x => x.OrderingKey).HasMaxLength(OutboxEntry.MaxKeyLength);
+            e.HasIndex(static x => new { x.OrderingKey, x.DeliveredAt, x.Position }); // finds what was not delivered before a message
             e.Ignore(static x => x.Message);
         });
+        model.HasSequence<long>(Dialect.PositionSequence, schema);
         model.Entity<InboxEntry>(e =>
         {
             e.ToTable("InboxMessages", schema);
@@ -107,10 +110,16 @@ public static class MediatorDatabaseExtensions
     /// means as soon as possible.
     /// </param>
     /// <returns>The identifier, for <see cref="CancelOutboxMessageAsync"/>.</returns>
+    /// <exception cref="ArgumentException">The message is an <see cref="IOrderedMessage"/>. All later ones would have to wait for it.</exception>
     public static Guid AddToOutbox(this DbContext context, IOutboxMessage message, DateTimeOffset deliverAt)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(message);
+        if (message is IOrderedMessage)
+        {
+            throw new ArgumentException($"'{message.GetType()}' is an IOrderedMessage, so it cannot be scheduled: all later messages with its key would have to wait for it.", nameof(message));
+        }
+
         return SaveInterceptor.Of(context).Store(context, message, deliverAt);
     }
 

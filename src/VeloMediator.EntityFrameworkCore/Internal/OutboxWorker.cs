@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using VeloMediator.Behaviors;
 
 namespace VeloMediator.EntityFrameworkCore.Internal;
 
@@ -20,6 +21,7 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
 
     private readonly ILogger _logger = loggers.CreateLogger("VeloMediator.Outbox");
     private readonly CancellationTokenSource _abort = new();
+    private bool _hasToldAboutUser;
 
     private MediatorDatabaseOptions Options => database.Options;
 
@@ -247,6 +249,11 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
             if (errors.Count == 0)
             {
                 await Finish(entry, static s => s.SetProperty(static e => e.DeliveredAt, static e => DateTimeOffset.UtcNow).SetProperty(static e => e.DueAt, (DateTimeOffset?)null)).ConfigureAwait(false);
+                if (entry.OrderingKey is not null)
+                {
+                    database.WakeUp.Set(); // the next message with this key was not due before
+                }
+
                 return true;
             }
 
@@ -301,7 +308,7 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                await Handle(listener, entry.Id, message, origin, cancellationToken).ConfigureAwait(false);
+                await Handle(listener, entry, message, origin, cancellationToken).ConfigureAwait(false);
             }
 #pragma warning disable CA1031 // Any exception of a handler leads to another attempt.
             catch (Exception e)
@@ -320,14 +327,14 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
     }
 
     /// <summary>One handler in a scope and a transaction of its own. The entry in the inbox is part of that transaction.</summary>
-    private async Task Handle(NotificationListener listener, Guid id, object message, ActivityContext origin, CancellationToken cancellationToken)
+    private async Task Handle(NotificationListener listener, OutboxEntry entry, object message, ActivityContext origin, CancellationToken cancellationToken)
     {
         // Around the whole transaction, not only the handler: messages that are collected while it is saved belong to the trace too.
         using var activity = s_source.StartActivity($"Deliver {message.GetType().Name}", ActivityKind.Internal, origin);
         activity?.SetTag("velomediator.message.type", message.GetType().FullName);
         try
         {
-            await HandleOnce(listener, id, message, activity?.Context ?? origin, cancellationToken).ConfigureAwait(false);
+            await HandleOnce(listener, entry, message, activity?.Context ?? origin, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (_abort.IsCancellationRequested)
         {
@@ -342,9 +349,14 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
         }
     }
 
-    private async Task HandleOnce(NotificationListener listener, Guid id, object message, ActivityContext origin, CancellationToken cancellationToken)
+    private async Task HandleOnce(NotificationListener listener, OutboxEntry entry, object message, ActivityContext origin, CancellationToken cancellationToken)
     {
         await using var scope = services.CreateAsyncScope();
+        if (entry.UserId is not null || entry.GroupId is not null)
+        {
+            Restore(scope.ServiceProvider.GetService<IRequestUser>(), entry); // first, because a context may ask for the group when it is created
+        }
+
         var target = catalog.Find(listener.Handler.Assembly) ?? database;
         var context = target.Resolve(scope.ServiceProvider);
         await UnitOfWork.Run(
@@ -353,7 +365,7 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
             scope.ServiceProvider,
             async ct =>
             {
-                if (await Dialect.Of(context).TryAddInbox(context, id, InboxHandler.NameOf(listener.Handler), ct).ConfigureAwait(false))
+                if (await Dialect.Of(context).TryAddInbox(context, entry.Id, InboxHandler.NameOf(listener.Handler), ct).ConfigureAwait(false))
                 {
                     await listener.Invoke(scope.ServiceProvider, message, origin, ct).ConfigureAwait(false);
                 }
@@ -362,6 +374,18 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
             },
             static _ => true,
             cancellationToken).ConfigureAwait(false);
+    }
+
+    private void Restore(IRequestUser? user, OutboxEntry entry)
+    {
+        if (user is IRestorableRequestUser restorable)
+        {
+            restorable.Restore(entry.UserId, entry.GroupId);
+        }
+        else if (!Interlocked.Exchange(ref _hasToldAboutUser, true))
+        {
+            LogUserNotRestored(_logger, user?.GetType());
+        }
     }
 
     private async Task Fail(OutboxEntry entry, string error)
@@ -442,6 +466,9 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
 
     [LoggerMessage(6, LogLevel.Warning, "The delivery of message {Id} ({Name}) took longer than its lease. Another worker may have delivered it too.")]
     private static partial void LogLeaseLost(ILogger logger, Guid id, string name);
+
+    [LoggerMessage(8, LogLevel.Information, "Messages contain the user who caused them, but their handlers cannot see it, because {Type} does not implement IRestorableRequestUser")]
+    private static partial void LogUserNotRestored(ILogger logger, Type? type);
 
     [LoggerMessage(7, LogLevel.Error, "The result of message {Id} ({Name}) could not be saved. It is delivered again after its lease.")]
     private static partial void LogNotRecorded(ILogger logger, Exception exception, Guid id, string name);

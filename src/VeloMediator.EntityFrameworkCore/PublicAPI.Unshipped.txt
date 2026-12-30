@@ -47,12 +47,16 @@ VeloMediator.EntityFrameworkCore.OutboxEntry.CreatedAt.get -> System.DateTimeOff
 VeloMediator.EntityFrameworkCore.OutboxEntry.DeliveredAt.get -> System.DateTimeOffset?
 VeloMediator.EntityFrameworkCore.OutboxEntry.DueAt.get -> System.DateTimeOffset?
 VeloMediator.EntityFrameworkCore.OutboxEntry.GivenUpAt.get -> System.DateTimeOffset?
+VeloMediator.EntityFrameworkCore.OutboxEntry.GroupId.get -> string?
 VeloMediator.EntityFrameworkCore.OutboxEntry.Id.get -> System.Guid
 VeloMediator.EntityFrameworkCore.OutboxEntry.LastError.get -> string?
 VeloMediator.EntityFrameworkCore.OutboxEntry.LeaseId.get -> System.Guid?
 VeloMediator.EntityFrameworkCore.OutboxEntry.Name.get -> string!
+VeloMediator.EntityFrameworkCore.OutboxEntry.OrderingKey.get -> string?
 VeloMediator.EntityFrameworkCore.OutboxEntry.Payload.get -> string!
+VeloMediator.EntityFrameworkCore.OutboxEntry.Position.get -> long?
 VeloMediator.EntityFrameworkCore.OutboxEntry.TraceParent.get -> string?
+VeloMediator.EntityFrameworkCore.OutboxEntry.UserId.get -> string?
 VeloMediator.EntityFrameworkCore.OutboxStatus
 VeloMediator.EntityFrameworkCore.OutboxStatus.GivenUp.get -> int
 VeloMediator.EntityFrameworkCore.OutboxStatus.OldestWaiting.get -> System.TimeSpan

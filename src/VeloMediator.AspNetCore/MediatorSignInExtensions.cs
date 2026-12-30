@@ -13,7 +13,7 @@ public static class MediatorSignInExtensions
 {
     /// <summary>
     /// Registers an <see cref="IRequestUser"/> that reads the claims of <see cref="HttpContext.User"/>. Outside of a web request, and when
-    /// nobody is signed in, there is no user. An <see cref="IRequestUser"/> that is already registered stays.
+    /// nobody is signed in, there is no user. The handlers of an outbox message see the user who caused it. An <see cref="IRequestUser"/> that is already registered stays.
     /// </summary>
     /// <remarks>
     /// A user who is signed in but has none of the claims is an <see cref="InvalidOperationException"/>. Without an identifier, two users
@@ -66,12 +66,19 @@ public static class MediatorSignInExtensions
     /// <summary>Only what somebody has proved. The claims of an identity that is not signed in may come from anywhere.</summary>
     private static IEnumerable<ClaimsIdentity> SignedIn(HttpContext? context) => context?.User.Identities.Where(static i => i.IsAuthenticated) ?? [];
 
-    private sealed class HttpRequestUser(IHttpContextAccessor accessor, IOptions<HttpRequestUserOptions> options) : IRequestUser
+    private sealed class HttpRequestUser(IHttpContextAccessor accessor, IOptions<HttpRequestUserOptions> options) : IRestorableRequestUser
     {
+        private (string? User, string? Group)? _restored;
+
         public string? UserId
         {
             get
             {
+                if (_restored is { } restored)
+                {
+                    return restored.User;
+                }
+
                 var identities = SignedIn(accessor.HttpContext).ToArray();
                 if (identities.Length == 0)
                 {
@@ -91,7 +98,9 @@ public static class MediatorSignInExtensions
             }
         }
 
-        public string? GroupId => options.Value.GroupIdClaim is { } type ? Find(SignedIn(accessor.HttpContext), type) : null;
+        public string? GroupId => _restored is { } restored ? restored.Group : options.Value.GroupIdClaim is { } type ? Find(SignedIn(accessor.HttpContext), type) : null;
+
+        public void Restore(string? userId, string? groupId) => _restored = (userId, groupId);
 
         private static string? Find(IEnumerable<ClaimsIdentity> identities, string type)
             => identities.Select(i => i.FindFirst(type)?.Value).FirstOrDefault(static v => !string.IsNullOrWhiteSpace(v));

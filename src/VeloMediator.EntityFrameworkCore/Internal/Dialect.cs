@@ -11,6 +11,11 @@ namespace VeloMediator.EntityFrameworkCore.Internal;
 /// </summary>
 internal abstract class Dialect
 {
+    public const string PositionSequence = "OutboxPositions";
+
+    /// <summary>How many messages of one save share a number of the sequence.</summary>
+    public const int PositionsPerNumber = 1 << 16;
+
     private static readonly Dialect s_sqlServer = new SqlServerDialect();
     private static readonly Dialect s_postgreSql = new PostgreSqlDialect();
 
@@ -39,7 +44,27 @@ internal abstract class Dialect
     public Task<List<OutboxEntry>> LockDue(DbContext context, int count, CancellationToken cancellationToken)
         => context.Set<OutboxEntry>().FromSqlRaw(SelectDue(new Table(context, typeof(OutboxEntry))), count).AsNoTracking().ToListAsync(cancellationToken);
 
+    /// <summary>
+    /// A number that is higher than that of every save before, whichever server it was on. A clock cannot promise this, and an identity
+    /// column does not promise in which order the rows of one statement get their values.
+    /// </summary>
+    public string SelectNumber(DbContext context)
+    {
+        var sequence = context.Model.GetSequences().FirstOrDefault(static s => s.Name == PositionSequence) ?? throw new InvalidOperationException(
+            $"'{context.GetType().Name}' has no sequence '{PositionSequence}'. Call modelBuilder.AddMediatorTables() in OnModelCreating and add a migration.");
+        return Next(context.GetService<ISqlGenerationHelper>().DelimitIdentifier(sequence.Name, sequence.Schema));
+    }
+
     protected abstract string Now { get; }
+
+    protected abstract string Next(string sequence);
+
+    /// <summary>
+    /// Nothing with the same key and a lower position is left to do. A message that was given up is still left: delivering the later ones
+    /// would break the order for good.
+    /// </summary>
+    private protected static string IsNext(Table t, string hint) =>
+        $"(o.{t[nameof(OutboxEntry.OrderingKey)]} IS NULL OR NOT EXISTS (SELECT 1 FROM {t.Name} p {hint} WHERE p.{t[nameof(OutboxEntry.OrderingKey)]} = o.{t[nameof(OutboxEntry.OrderingKey)]} AND p.{t[nameof(OutboxEntry.DeliveredAt)]} IS NULL AND p.{t[nameof(OutboxEntry.Position)]} < o.{t[nameof(OutboxEntry.Position)]}))";
 
     protected abstract string SelectDue(Table outbox);
 
@@ -72,7 +97,9 @@ internal abstract class Dialect
         protected override string Now => "now()";
 
         protected override string SelectDue(Table outbox)
-            => $"SELECT * FROM {outbox.Name} WHERE {outbox[nameof(OutboxEntry.DueAt)]} <= now() ORDER BY {outbox[nameof(OutboxEntry.DueAt)]}, {outbox[nameof(OutboxEntry.Id)]} LIMIT {{0}} FOR UPDATE SKIP LOCKED";
+            => $"SELECT o.* FROM {outbox.Name} o WHERE o.{outbox[nameof(OutboxEntry.DueAt)]} <= now() AND {IsNext(outbox, "")} ORDER BY o.{outbox[nameof(OutboxEntry.DueAt)]}, o.{outbox[nameof(OutboxEntry.Id)]} LIMIT {{0}} FOR UPDATE OF o SKIP LOCKED";
+
+        protected override string Next(string sequence) => $"SELECT nextval('{sequence.Replace("'", "''", StringComparison.Ordinal)}') AS \"Value\"";
 
         // A violated key would make the whole transaction unusable, so it must not happen.
         protected override string InsertUnlessExists(string into, string values) => $"INSERT INTO {into} VALUES ({values}) ON CONFLICT DO NOTHING";
@@ -82,8 +109,13 @@ internal abstract class Dialect
     {
         protected override string Now => "SYSDATETIMEOFFSET()";
 
+        // The messages before are read without waiting, also when a command has not committed them yet: READPAST would overlook a message
+        // that another worker is just taking, and a shared lock would stop the worker until that command ends. Seeing too much is
+        // harmless here. A message looks delivered only when its handlers have finished.
         protected override string SelectDue(Table outbox)
-            => $"SELECT TOP ({{0}}) * FROM {outbox.Name} WITH (UPDLOCK, READPAST, ROWLOCK) WHERE {outbox[nameof(OutboxEntry.DueAt)]} <= SYSDATETIMEOFFSET() ORDER BY {outbox[nameof(OutboxEntry.DueAt)]}, {outbox[nameof(OutboxEntry.Id)]}";
+            => $"SELECT TOP ({{0}}) o.* FROM {outbox.Name} o WITH (UPDLOCK, READPAST, ROWLOCK) WHERE o.{outbox[nameof(OutboxEntry.DueAt)]} <= SYSDATETIMEOFFSET() AND {IsNext(outbox, "WITH (READUNCOMMITTED)")} ORDER BY o.{outbox[nameof(OutboxEntry.DueAt)]}, o.{outbox[nameof(OutboxEntry.Id)]}";
+
+        protected override string Next(string sequence) => $"SELECT NEXT VALUE FOR {sequence} AS Value";
 
         // "WHERE NOT EXISTS" would need a range lock, which also stops commands with other keys. A violated key locks only itself, and the
         // transaction stays usable. 2601 and 2627 are the two numbers of that error.

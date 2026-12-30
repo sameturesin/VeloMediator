@@ -3,12 +3,19 @@ namespace VeloMediator.EntityFrameworkCore;
 /// <summary>A stored message that waits for its delivery, was delivered, or was given up.</summary>
 public sealed class OutboxEntry
 {
+    internal const int MaxKeyLength = 200;
+
     private OutboxEntry()
     {
     }
 
     internal OutboxEntry(IOutboxMessage message, string name, string payload, string? traceParent, DateTimeOffset? deliverAt)
     {
+        if (message is IOrderedMessage ordered)
+        {
+            OrderingKey = ordered.OrderingKey is { Length: > 0 and <= MaxKeyLength } key ? key : throw new ArgumentException($"The ordering key of '{message.GetType()}' must have 1 to {MaxKeyLength} characters.", nameof(message));
+        }
+
         (Message, Name, Payload, TraceParent) = (message, name, payload, traceParent);
         if (deliverAt > DateTimeOffset.UnixEpoch)
         {
@@ -16,7 +23,7 @@ public sealed class OutboxEntry
         }
     }
 
-    /// <summary>The permanent identifier of the message. Later messages have higher ones.</summary>
+    /// <summary>The permanent identifier of the message.</summary>
     public Guid Id { get; private set; } = Guid.CreateVersion7();
 
     /// <summary>The name from <see cref="MessageNameAttribute"/>.</summary>
@@ -30,6 +37,18 @@ public sealed class OutboxEntry
 
     /// <summary>The trace in which the message was created, or null.</summary>
     public string? TraceParent { get; private set; }
+
+    /// <summary>Who caused the message, by <see cref="VeloMediator.Behaviors.IRequestUser"/>, or null.</summary>
+    public string? UserId { get; internal set; }
+
+    /// <summary>The group of the user, or null.</summary>
+    public string? GroupId { get; internal set; }
+
+    /// <summary>The key of an <see cref="IOrderedMessage"/>, or null.</summary>
+    public string? OrderingKey { get; private set; }
+
+    /// <summary>The place among the messages with the same key, or null without a key. Later messages have higher ones.</summary>
+    public long? Position { get; internal set; }
 
     /// <summary>How often a delivery was started.</summary>
     public int Attempts { get; private set; }

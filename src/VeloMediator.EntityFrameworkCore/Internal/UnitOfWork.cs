@@ -67,6 +67,7 @@ internal static class UnitOfWork
                 // The database has forgotten the changes, so the context must too. Otherwise the next attempt, or the next command in
                 // this scope, would save them.
                 context.ChangeTracker.Clear();
+                state.Unplaced.Clear();
                 if (!outcomeUnknown)
                 {
                     current.Forget();

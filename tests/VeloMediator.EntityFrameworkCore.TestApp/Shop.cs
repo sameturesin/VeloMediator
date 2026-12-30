@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using VeloMediator.Behaviors;
 
 namespace VeloMediator.EntityFrameworkCore.TestApp;
@@ -52,6 +53,13 @@ public sealed record OrderPlaced(string Product) : IDomainEvent;
 /// <summary>After the commit.</summary>
 [MessageName("shop.order-confirmed.v1")]
 public sealed record OrderConfirmed(string Product) : IOutboxMessage;
+
+/// <summary>In the order of one product.</summary>
+[MessageName("shop.stock-changed.v1")]
+public sealed record StockChanged(string Product, int Number) : IOrderedMessage
+{
+    string IOrderedMessage.OrderingKey => Product;
+}
 
 [MessageName("shop.unheard.v1")]
 public sealed record Unheard(string Text) : IOutboxMessage;
@@ -111,6 +119,12 @@ public sealed class Script
         return Task.CompletedTask;
     };
 
+    public Func<StockChanged, IServiceProvider, CancellationToken, Task> Stock { get; set; } = static (e, services, _) =>
+    {
+        services.GetRequiredService<ShopContext>().Notes.Add(new Note { Text = $"{e.Product} {e.Number}" });
+        return Task.CompletedTask;
+    };
+
     public int Count() => Interlocked.Increment(ref _calls);
 }
 
@@ -140,16 +154,23 @@ internal sealed class MailHandler(Script script, ShopContext db) : INotification
     public async ValueTask Handle(OrderConfirmed notification, CancellationToken cancellationToken) => await script.Mail(notification, db, cancellationToken);
 }
 
+internal sealed class StockHandler(Script script, IServiceProvider services) : INotificationHandler<StockChanged>
+{
+    public async ValueTask Handle(StockChanged notification, CancellationToken cancellationToken) => await script.Stock(notification, services, cancellationToken);
+}
+
 internal sealed class PrintHandler(Script script, ShopContext db) : INotificationHandler<OrderConfirmed>
 {
     public async ValueTask Handle(OrderConfirmed notification, CancellationToken cancellationToken) => await script.Print(notification, db, cancellationToken);
 }
 
-public sealed class CurrentUser : IRequestUser
+public sealed class CurrentUser : IRestorableRequestUser
 {
     public string? UserId { get; set; } = "ada";
 
-    public string? GroupId => null;
+    public string? GroupId { get; set; }
+
+    public void Restore(string? userId, string? groupId) => (UserId, GroupId) = (userId, groupId);
 }
 
 public sealed class ShopContext(DbContextOptions<ShopContext> options) : DbContext(options)

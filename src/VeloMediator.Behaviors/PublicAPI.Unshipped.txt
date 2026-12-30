@@ -42,6 +42,9 @@ VeloMediator.Behaviors.CachedResponse<TResponse>.Response.init -> void
 VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>
 VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>.CachingBehavior(Microsoft.Extensions.Caching.Hybrid.HybridCache! cache, Microsoft.Extensions.Logging.ILogger<VeloMediator.Behaviors.CacheLog!>! logger, VeloMediator.Behaviors.IRequestUser? user = null, VeloMediator.ICurrentTransaction? transaction = null, Microsoft.Extensions.Caching.Distributed.IDistributedCache? distributed = null) -> void
 VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.Behaviors.FeatureBehavior<TRequest, TResponse>
+VeloMediator.Behaviors.FeatureBehavior<TRequest, TResponse>.FeatureBehavior(VeloMediator.Behaviors.IFeatureSwitches! switches) -> void
+VeloMediator.Behaviors.FeatureBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 VeloMediator.Behaviors.HybridCacheTagExtensions
 VeloMediator.Behaviors.IAuditWriter
 VeloMediator.Behaviors.IAuditWriter.Write(VeloMediator.Behaviors.AuditEntry! entry, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
@@ -79,6 +82,9 @@ VeloMediator.Behaviors.ResilienceLog
 VeloMediator.Behaviors.StreamAuthorizationBehavior<TQuery, T>
 VeloMediator.Behaviors.StreamAuthorizationBehavior<TQuery, T>.Handle(TQuery query, VeloMediator.StreamPipeline<TQuery, T> next, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<T>!
 VeloMediator.Behaviors.StreamAuthorizationBehavior<TQuery, T>.StreamAuthorizationBehavior(VeloMediator.Behaviors.IPermissionChecker! checker) -> void
+VeloMediator.Behaviors.StreamFeatureBehavior<TQuery, T>
+VeloMediator.Behaviors.StreamFeatureBehavior<TQuery, T>.Handle(TQuery query, VeloMediator.StreamPipeline<TQuery, T> next, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<T>!
+VeloMediator.Behaviors.StreamFeatureBehavior<TQuery, T>.StreamFeatureBehavior(VeloMediator.Behaviors.IFeatureSwitches! switches) -> void
 VeloMediator.Behaviors.ValidationBehavior<TRequest, TResponse>
 VeloMediator.Behaviors.ValidationBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 VeloMediator.Behaviors.ValidationBehavior<TRequest, TResponse>.ValidationBehavior(System.Collections.Generic.IEnumerable<FluentValidation.IValidator<TRequest>!>! validators) -> void

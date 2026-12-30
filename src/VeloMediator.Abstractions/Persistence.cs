@@ -13,6 +13,20 @@ public interface IDomainEvent : INotification;
 /// <remarks>Each handler runs in a scope and a transaction of its own. A handler that fails is repeated; the others are not.</remarks>
 public interface IOutboxMessage : INotification;
 
+/// <summary>
+/// An outbox message that must not overtake others: those with the same key are delivered one after the other, in the order in which they
+/// were saved. Messages with different keys do not wait for each other.
+/// </summary>
+/// <remarks>
+/// A message starts when all handlers have finished the one before it. So a message that fails holds back the later ones with its key, also
+/// after it was given up, until somebody delivers it again or deletes it.
+/// </remarks>
+public interface IOrderedMessage : IOutboxMessage
+{
+    /// <summary>What the order belongs to, for example <c>order:7</c>. At most 200 characters. Implement it explicitly to keep it out of the stored JSON.</summary>
+    string OrderingKey { get; }
+}
+
 /// <summary>An entity that remembers what happened to it. The events are published when the entity is saved.</summary>
 public interface IHasDomainEvents
 {

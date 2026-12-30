@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using VeloMediator.Behaviors;
 
 namespace VeloMediator.EntityFrameworkCore.Internal;
 
@@ -19,6 +20,9 @@ internal sealed class ContextState
     public bool InnerFailed { get; set; }
 
     public bool HasNewMessages { get; set; }
+
+    /// <summary>New ordered messages that are not saved, in the order in which they were added.</summary>
+    public List<OutboxEntry> Unplaced { get; } = [];
 }
 
 /// <summary>Publishes the events of entities when they are saved, and turns outbox messages into rows of the same save.</summary>
@@ -45,8 +49,19 @@ internal sealed class SaveInterceptor(Database database) : SaveChangesIntercepto
         }
 
         var entry = new OutboxEntry(message, MessageTypes.NameOf(message.GetType()), JsonSerializer.Serialize(message, message.GetType(), database.Options.Json), Activity.Current?.Id, deliverAt);
+        var state = StateOf(context);
+        if (UserOf(context, state) is { } user)
+        {
+            (entry.UserId, entry.GroupId) = (user.UserId, user.GroupId);
+        }
+
         context.Add(entry);
-        StateOf(context).HasNewMessages = true;
+        state.HasNewMessages = true;
+        if (entry.OrderingKey is not null)
+        {
+            state.Unplaced.Add(entry);
+        }
+
         return entry.Id;
     }
 
@@ -69,6 +84,15 @@ internal sealed class SaveInterceptor(Database database) : SaveChangesIntercepto
             }
         }
 
+        if (Unplaced(context) is { Count: > 0 } ordered)
+        {
+            var sql = Dialect.Of(context).SelectNumber(context);
+            for (var i = 0; i < ordered.Count; i += Dialect.PositionsPerNumber)
+            {
+                Place(ordered, i, (await context.Database.SqlQueryRaw<long>(sql).ToListAsync(cancellationToken).ConfigureAwait(false))[0]);
+            }
+        }
+
         return result;
     }
 
@@ -80,6 +104,15 @@ internal sealed class SaveInterceptor(Database database) : SaveChangesIntercepto
             if (!StoreIfOutbox(context, e))
             {
                 throw new InvalidOperationException($"'{e.GetType()}' has handlers that are asynchronous. Use SaveChangesAsync.");
+            }
+        }
+
+        if (Unplaced(context) is { Count: > 0 } ordered)
+        {
+            var sql = Dialect.Of(context).SelectNumber(context);
+            for (var i = 0; i < ordered.Count; i += Dialect.PositionsPerNumber)
+            {
+                Place(ordered, i, context.Database.SqlQueryRaw<long>(sql).ToList()[0]);
             }
         }
 
@@ -108,8 +141,27 @@ internal sealed class SaveInterceptor(Database database) : SaveChangesIntercepto
         }
     }
 
+    private List<OutboxEntry>? Unplaced(DbContext context) => _states.TryGetValue(context, out var state) ? state.Unplaced : null;
+
+    private static void Place(List<OutboxEntry> ordered, int first, long number)
+    {
+        for (var i = first; i < Math.Min(ordered.Count, first + Dialect.PositionsPerNumber); i++)
+        {
+            ordered[i].Position = (number * Dialect.PositionsPerNumber) + i - first;
+        }
+    }
+
+    /// <summary>The user of the scope that the context belongs to. A pooled context outside of a command belongs to none.</summary>
+    private IRequestUser? UserOf(DbContext context, ContextState state)
+    {
+        var services = state.Services ?? context.GetService<IDbContextOptions>().FindExtension<CoreOptionsExtension>()?.ApplicationServiceProvider;
+        return services is null || ReferenceEquals(services, database.Root) ? null : services.GetService<IRequestUser>();
+    }
+
     private void Saved(DbContext context)
     {
+        Unplaced(context)?.Clear();
+
         // With a transaction, nobody can see the messages yet.
         if (context.Database.CurrentTransaction is null)
         {

@@ -1,11 +1,15 @@
 #nullable enable
 VeloMediator.AllowEveryoneAttribute
 VeloMediator.AllowEveryoneAttribute.AllowEveryoneAttribute() -> void
+VeloMediator.Behaviors.IFeatureSwitches
+VeloMediator.Behaviors.IFeatureSwitches.IsOn(string! feature, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
 VeloMediator.Behaviors.IPermissionChecker
 VeloMediator.Behaviors.IPermissionChecker.Check(string! permission, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<VeloMediator.Behaviors.PermissionResult>
 VeloMediator.Behaviors.IRequestUser
 VeloMediator.Behaviors.IRequestUser.GroupId.get -> string?
 VeloMediator.Behaviors.IRequestUser.UserId.get -> string?
+VeloMediator.Behaviors.IRestorableRequestUser
+VeloMediator.Behaviors.IRestorableRequestUser.Restore(string? userId, string? groupId) -> void
 VeloMediator.Behaviors.PermissionResult
 VeloMediator.Behaviors.PermissionResult.Denied = 0 -> VeloMediator.Behaviors.PermissionResult
 VeloMediator.Behaviors.PermissionResult.Granted = 2 -> VeloMediator.Behaviors.PermissionResult
@@ -88,6 +92,8 @@ VeloMediator.INotificationCatalog.ListenersOf(System.Type! notification) -> Syst
 VeloMediator.INotificationCatalog.Notifications.get -> System.Collections.Generic.IReadOnlyCollection<System.Type!>!
 VeloMediator.INotificationHandler<TNotification>
 VeloMediator.INotificationHandler<TNotification>.Handle(TNotification notification, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+VeloMediator.IOrderedMessage
+VeloMediator.IOrderedMessage.OrderingKey.get -> string!
 VeloMediator.IOutboxMessage
 VeloMediator.IPipelineBehavior<TRequest, TResponse>
 VeloMediator.IPipelineBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
@@ -151,6 +157,9 @@ VeloMediator.RequestPipeline<TRequest, TResponse>.Fail(VeloMediator.Failure! fai
 VeloMediator.RequestPipeline<TRequest, TResponse>.Invoke(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 VeloMediator.RequestPipeline<TRequest, TResponse>.RequestPipeline() -> void
 VeloMediator.RequestPipeline<TRequest, TResponse>.RequestPipeline(VeloMediator.PipelineNode<TRequest, TResponse>! node, System.IServiceProvider! services) -> void
+VeloMediator.RequireFeatureAttribute
+VeloMediator.RequireFeatureAttribute.Feature.get -> string!
+VeloMediator.RequireFeatureAttribute.RequireFeatureAttribute(string! feature) -> void
 VeloMediator.RequirePermissionAttribute
 VeloMediator.RequirePermissionAttribute.Permission.get -> string!
 VeloMediator.RequirePermissionAttribute.RequirePermissionAttribute(string! permission) -> void

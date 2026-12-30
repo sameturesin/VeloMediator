@@ -26,6 +26,18 @@ public sealed class RequirePermissionAttribute(string permission) : Attribute
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
 public sealed class AllowEveryoneAttribute : Attribute;
 
+/// <summary>
+/// The request works only while a feature is switched on. With several attributes, all of them must be on. The attribute does nothing on
+/// its own: a behavior such as <c>FeatureBehavior</c> checks it, and the build warns when the application has added none.
+/// </summary>
+/// <param name="feature">The name of the feature. Its meaning belongs to the application.</param>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, AllowMultiple = true, Inherited = false)]
+public sealed class RequireFeatureAttribute(string feature) : Attribute
+{
+    /// <summary>The name of the feature.</summary>
+    public string Feature { get; } = feature;
+}
+
 /// <summary>Who may get a cached response.</summary>
 public enum CacheScope
 {

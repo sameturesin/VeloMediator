@@ -16,6 +16,7 @@ internal static class PolicyAnalysis
     private const string Cached = "CachedAttribute";
     private const string Invalidates = "InvalidatesCacheAttribute";
     private const string Resilience = "ResilienceAttribute";
+    private const string Feature = "RequireFeatureAttribute";
     private const string Idempotent = "IIdempotent";
 
     /// <summary>Checks what can be seen at the declaration of one type.</summary>
@@ -77,7 +78,7 @@ internal static class PolicyAnalysis
                 Report(Diagnostics.RepetitionNotRecognized);
             }
 
-            foreach (var name in new[] { Permission, Cached, Invalidates, Resilience }.Where(n => Has(message.Message, n)))
+            foreach (var name in new[] { Permission, Cached, Invalidates, Resilience, Feature }.Where(n => Has(message.Message, n)))
             {
                 if (!IsHonored(name))
                 {
