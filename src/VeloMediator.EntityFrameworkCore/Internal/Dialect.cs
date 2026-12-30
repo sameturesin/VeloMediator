@@ -23,7 +23,7 @@ internal abstract class Dialect
     {
         "Microsoft.EntityFrameworkCore.SqlServer" => s_sqlServer,
         "Npgsql.EntityFrameworkCore.PostgreSQL" => s_postgreSql,
-        var name => throw new NotSupportedException($"The outbox, the inbox and idempotent commands work with SQL Server and PostgreSQL, not with '{name}'."),
+        var name => throw new NotSupportedException($"The outbox, the inbox, idempotent and recurring commands work with SQL Server and PostgreSQL, not with '{name}'."),
     };
 
     /// <summary>False when the entry exists. Waits while another transaction is adding the same one.</summary>
@@ -38,6 +38,13 @@ internal abstract class Dialect
     {
         var t = new Table(context, typeof(InboxEntry));
         return await Insert(context, $"{t.Name} ({t[nameof(InboxEntry.MessageId)]}, {t[nameof(InboxEntry.Handler)]}, {t[nameof(InboxEntry.HandledAt)]})", $"{{0}}, {{1}}, {Now}", [message, handler], cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>False when the recurring command is already in the table.</summary>
+    public async Task<bool> TryAddRecurring(DbContext context, string name, string schedule, DateTimeOffset first, CancellationToken cancellationToken)
+    {
+        var t = new Table(context, typeof(RecurringCommandEntry));
+        return await Insert(context, $"{t.Name} ({t[nameof(RecurringCommandEntry.Name)]}, {t[nameof(RecurringCommandEntry.Schedule)]}, {t[nameof(RecurringCommandEntry.PlannedFor)]}, {t[nameof(RecurringCommandEntry.DueAt)]}, {t[nameof(RecurringCommandEntry.Attempts)]})", "{0}, {1}, {2}, {2}, 0", [name, schedule, first], cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Locks due messages until the end of the transaction. Rows that another worker has locked are skipped, not waited for.</summary>

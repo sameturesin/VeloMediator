@@ -189,6 +189,8 @@ public sealed class ShopContext(DbContextOptions<ShopContext> options) : DbConte
     {
         // Not the default names, so that the tests notice a statement that assumes them.
         modelBuilder.AddMediatorTables("messaging");
+        modelBuilder.AddRecurringCommandTable("messaging").AddAuditTable("messaging");
+        modelBuilder.Entity<RecurringCommandEntry>().Property(static e => e.PlannedFor).HasColumnName("planned for");
         modelBuilder.Entity<OutboxEntry>().Property(static e => e.DueAt).HasColumnName("due at");
         modelBuilder.Entity<IdempotencyEntry>().Property(static e => e.ContentHash).HasColumnName("content_hash");
     }

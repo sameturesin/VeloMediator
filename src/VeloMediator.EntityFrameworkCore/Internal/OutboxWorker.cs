@@ -439,6 +439,12 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
                 deleted += await context.Set<InboxEntry>().Where(e => e.HandledAt < oldest && !context.Set<OutboxEntry>().Any(o => o.Id == e.MessageId)).ExecuteDeleteAsync(ct).ConfigureAwait(false);
             }
 
+            if (Options.KeepAudit is { } keepAudit && context.Model.FindEntityType(typeof(AuditTableEntry)) is not null)
+            {
+                var oldest = DateTimeOffset.UtcNow - keepAudit;
+                deleted += await context.Set<AuditTableEntry>().Where(e => e.StartedAt < oldest).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+            }
+
             return deleted;
         },
         cancellationToken);

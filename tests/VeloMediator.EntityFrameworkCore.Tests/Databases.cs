@@ -78,14 +78,18 @@ internal sealed class Shop(IHost host, Server server, string connection, Logs lo
 
     public Logs Logs => logs;
 
-    public static async Task<Shop> Create(Databases databases, Server server, Action<MediatorDatabaseOptions>? database = null, Action<DbContextOptionsBuilder>? context = null, bool withTransactions = true)
-        => Open(server, await databases.Create(server), database, context, withTransactions);
+    public static async Task<Shop> Create(Databases databases, Server server, Action<MediatorDatabaseOptions>? database = null, Action<DbContextOptionsBuilder>? context = null, bool withTransactions = true, Action<IServiceCollection>? services = null)
+        => Open(server, await databases.Create(server), database, context, withTransactions, services);
 
     /// <summary>Another process on the same database, as far as the package can tell.</summary>
-    public static Shop Open(Server server, string connection, Action<MediatorDatabaseOptions>? database = null, Action<DbContextOptionsBuilder>? context = null, bool withTransactions = true)
+    public static Shop Open(Server server, string connection, Action<MediatorDatabaseOptions>? database = null, Action<DbContextOptionsBuilder>? context = null, bool withTransactions = true, Action<IServiceCollection>? services = null)
     {
         var logs = new Logs();
-        return new(ShopApp.Create(server.ToString(), connection, database, context, s => s.AddSingleton<ILoggerProvider>(logs), withTransactions), server, connection, logs);
+        return new(ShopApp.Create(server.ToString(), connection, database, context, s =>
+        {
+            s.AddSingleton<ILoggerProvider>(logs);
+            services?.Invoke(s);
+        }, withTransactions), server, connection, logs);
     }
 
     public Task Start() => host.StartAsync(Token);
@@ -144,11 +148,11 @@ internal sealed class Logs : ILoggerProvider
 {
     private readonly System.Collections.Concurrent.ConcurrentQueue<string> _entries = [];
 
-    /// <summary>What the outbox has logged.</summary>
+    /// <summary>What the workers have logged.</summary>
     public string[] Entries => [.. _entries];
 
     public ILogger CreateLogger(string categoryName)
-        => categoryName == "VeloMediator.Outbox" ? new Logger(_entries) : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        => categoryName is "VeloMediator.Outbox" or "VeloMediator.Recurring" ? new Logger(_entries) : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
 
     public void Dispose()
     {

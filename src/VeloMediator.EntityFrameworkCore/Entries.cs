@@ -1,3 +1,5 @@
+using VeloMediator.Behaviors;
+
 namespace VeloMediator.EntityFrameworkCore;
 
 /// <summary>A stored message that waits for its delivery, was delivered, or was given up.</summary>
@@ -112,4 +114,92 @@ public sealed class IdempotencyEntry
 
     /// <summary>When the command ran, in UTC.</summary>
     public DateTimeOffset CreatedAt { get; private set; }
+}
+
+/// <summary>The state of one recurring command.</summary>
+public sealed class RecurringCommandEntry
+{
+    internal const int MaxNameLength = 200;
+    internal const int MaxScheduleLength = 400;
+
+    private RecurringCommandEntry()
+    {
+    }
+
+    /// <summary>The name of the recurring command.</summary>
+    public string Name { get; private set; } = "";
+
+    /// <summary>The schedule and its time zone. When an application starts with another one, it takes effect.</summary>
+    public string Schedule { get; private set; } = "";
+
+    /// <summary>The time of the next run by the schedule. While the command runs or is repeated, the time of this run.</summary>
+    public DateTimeOffset PlannedFor { get; private set; }
+
+    /// <summary>When the next attempt may start. While the command runs, this is the end of its lease, which is extended all the time.</summary>
+    public DateTimeOffset DueAt { get; private set; }
+
+    /// <summary>The attempt that is running, or null.</summary>
+    public Guid? LeaseId { get; private set; }
+
+    /// <summary>How often this run was started.</summary>
+    public int Attempts { get; private set; }
+
+    /// <summary>When the last attempt started, or null.</summary>
+    public DateTimeOffset? StartedAt { get; private set; }
+
+    /// <summary>When the command last succeeded, or null.</summary>
+    public DateTimeOffset? SucceededAt { get; private set; }
+
+    /// <summary>When the command last failed, or null.</summary>
+    public DateTimeOffset? FailedAt { get; private set; }
+
+    /// <summary>The code of the failure or the type name of the exception of the last attempt, never its text. Null after a success.</summary>
+    public string? LastError { get; private set; }
+}
+
+/// <summary>One command in the audit table: who, when, and how it ended. Never its content.</summary>
+public sealed class AuditTableEntry
+{
+    internal const int MaxTextLength = 400;
+    internal const int MaxUserLength = 450; // the longest key that an index of SQL Server allows together with a time
+
+    private AuditTableEntry()
+    {
+    }
+
+    internal AuditTableEntry(AuditEntry entry)
+    {
+        (Command, UserId, GroupId) = (Limited(entry.Command)!, entry.UserId, entry.GroupId);
+        (StartedAt, DurationMilliseconds) = (entry.StartedAt.ToUniversalTime(), entry.Duration.TotalMilliseconds); // PostgreSQL stores no other offset
+        (Outcome, Reason, TraceId) = (entry.Outcome, Limited(entry.Reason), entry.TraceId);
+
+        static string? Limited(string? text) => text is { Length: > MaxTextLength } ? text[..MaxTextLength] : text;
+    }
+
+    /// <summary>The identifier of the entry.</summary>
+    public Guid Id { get; private set; } = Guid.CreateVersion7();
+
+    /// <summary>The full name of the command type.</summary>
+    public string Command { get; private set; } = "";
+
+    /// <summary>The user, or null when nobody was signed in.</summary>
+    public string? UserId { get; private set; }
+
+    /// <summary>The group of the user, or null.</summary>
+    public string? GroupId { get; private set; }
+
+    /// <summary>When the command started, in UTC.</summary>
+    public DateTimeOffset StartedAt { get; private set; }
+
+    /// <summary>How long it took.</summary>
+    public double DurationMilliseconds { get; private set; }
+
+    /// <summary>How it ended. The column contains the name.</summary>
+    public AuditOutcome Outcome { get; private set; }
+
+    /// <summary>The code of the failure or the type name of the exception, or null.</summary>
+    public string? Reason { get; private set; }
+
+    /// <summary>The trace that the command belongs to, or null.</summary>
+    public string? TraceId { get; private set; }
 }

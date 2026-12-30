@@ -24,7 +24,7 @@ public sealed class MediatorDatabaseOptions
     public JsonSerializerOptions Json { get; set; } = new();
 
     /// <summary>
-    /// Does this process deliver messages and delete old entries? The default is true. Several servers may do it at the same time. Turn it
+    /// Does this process deliver messages, run recurring commands and delete old entries? The default is true. Several servers may do it at the same time. Turn it
     /// off in programs that only write, such as a migration tool.
     /// </summary>
     public bool RunWorker { get; set; } = true;
@@ -59,6 +59,12 @@ public sealed class MediatorDatabaseOptions
     /// <summary>How long a repeated command gets the stored response. The default is 1 day. Afterwards it runs again.</summary>
     public TimeSpan KeepResponses { get; set; } = TimeSpan.FromDays(1);
 
+    /// <summary>
+    /// How long the entries of <see cref="AuditTableExtensions.AddAuditTable"/> are kept. The default is null: nothing is deleted, because
+    /// how long they are needed is a decision of the application.
+    /// </summary>
+    public TimeSpan? KeepAudit { get; set; }
+
     /// <summary>5 s, 10 s, 20 s and so on, plus up to a quarter, so that messages that failed together do not return together.</summary>
     internal TimeSpan PauseAfter(int attempts)
     {
@@ -76,5 +82,9 @@ public sealed class MediatorDatabaseOptions
         ArgumentOutOfRangeException.ThrowIfLessThan(Lease, TimeSpan.FromSeconds(1), nameof(Lease));
         ArgumentOutOfRangeException.ThrowIfLessThan(RetryDelay, TimeSpan.Zero, nameof(RetryDelay));
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxRetryDelay, RetryDelay, nameof(MaxRetryDelay));
+        if (KeepAudit is { } keep)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(keep, TimeSpan.Zero, nameof(KeepAudit));
+        }
     }
 }
