@@ -58,6 +58,7 @@ public abstract class HttpTests(bool controllersFirst) : IAsyncLifetime
         _app.MapGet("/minimal/{kind}", static (FailureKind kind) => new Outcome(null, Create(kind)).ToHttpResult(static o => TypedResults.Ok(o.Value)));
         _app.MapGet("/minimal", static () => new Outcome("fine", null).ToHttpResult(static o => TypedResults.Ok(o.Value)));
         _app.MapGet("/thrown/{kind}", static string (FailureKind kind) => throw new RequestFailedException(Create(kind)));
+        _app.MapGet("/events/{good:int}", static (int good) => TypedResults.ServerSentEvents(FailAfter(good)));
         _app.MapGet("/bug", static string () => throw new InvalidOperationException("secret"));
         await _app.StartAsync(Token);
         _client.BaseAddress = new Uri(_app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First());
@@ -107,6 +108,28 @@ public abstract class HttpTests(bool controllersFirst) : IAsyncLifetime
         var errors = (await response.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("errors");
         Assert.Equal(["Too short.", "Too simple."], errors.GetProperty("Name").EnumerateArray().Select(static e => e.GetString()));
         Assert.Equal("Not today.", errors.GetProperty("")[0].GetString());
+    }
+
+    // The guide about server-sent events says so.
+    [Fact]
+    public async Task A_stream_that_is_refused_before_its_first_event_is_a_normal_answer()
+    {
+        var refused = await _client.GetAsync(new Uri("/events/0", UriKind.Relative), Token);
+        Assert.Equal((HttpStatusCode.Forbidden, "application/problem+json"), (refused.StatusCode, refused.Content.Headers.ContentType!.MediaType));
+        using var broken = await _client.GetAsync(new Uri("/events/1", UriKind.Relative), HttpCompletionOption.ResponseHeadersRead, Token);
+        Assert.Equal((HttpStatusCode.OK, "text/event-stream"), (broken.StatusCode, broken.Content.Headers.ContentType!.MediaType));
+        await Assert.ThrowsAnyAsync<Exception>(() => broken.Content.ReadAsStringAsync(Token));
+    }
+
+    private static async IAsyncEnumerable<int> FailAfter(int good)
+    {
+        for (var i = 0; i < good; i++)
+        {
+            yield return i;
+        }
+
+        await Task.Yield();
+        throw new RequestFailedException(Create(FailureKind.Forbidden));
     }
 
     [Fact]

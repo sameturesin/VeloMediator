@@ -226,6 +226,7 @@ builder.Services.AddMediator(m => m
     .AddBehavior(typeof(ValidationBehavior<,>))      // FluentValidation
     .AddBehavior(typeof(AuthorizationBehavior<,>))
     .AddBehavior(typeof(CachingBehavior<,>))         // HybridCache
+    .AddBehavior(typeof(CircuitBreakerBehavior<,>))  // leaves a broken service alone
     .AddBehavior(typeof(ResilienceBehavior<,>)));    // timeouts; retries for queries
 ```
 
@@ -303,7 +304,7 @@ public sealed record ExportOrders(int Year) : IStreamQuery<OrderRow>;
 await foreach (var row in sender.Stream(new ExportOrders(2026), cancellationToken)) { ... }
 ```
 
-The handler implements `IStreamQueryHandler<ExportOrders, OrderRow>` and returns an `IAsyncEnumerable<OrderRow>`. Notifications and streams have behaviors of their own, `INotificationBehavior<T>` and `IStreamBehavior<TQuery, T>`, registered with the same `AddBehavior`. [More about streams](docs/guide/streams.md)
+The handler implements `IStreamQueryHandler<ExportOrders, OrderRow>` and returns an `IAsyncEnumerable<OrderRow>`. Notifications and streams have behaviors of their own, `INotificationBehavior<T>` and `IStreamBehavior<TQuery, T>`, registered with the same `AddBehavior`. [More about streams](docs/guide/streams.md), also [live in the browser](docs/guide/streams.md#live-in-the-browser-server-sent-events) with server-sent events
 
 ## Several projects
 
@@ -468,7 +469,7 @@ To read the generated code, set `EmitCompilerGeneratedFiles` to `true` in your p
 | Traces, metrics, message map | Works |
 | Interceptors for the shortest path, on in release builds | Works |
 | Test helpers and `dotnet new` templates | Works |
-| Ready-made logging, validation, authorization, feature switches, audit, caching, timeouts and retries | Works |
+| Ready-made logging, validation, authorization, feature switches, audit, caching, timeouts, retries and circuit breaker | Works |
 | Generic handlers for every type that fits their constraint | Works |
 | Logging and time limits for stream queries | Works |
 | ProblemDetails for ASP.NET Core | Works |

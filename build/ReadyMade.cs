@@ -25,6 +25,7 @@ builder.Services.AddMediator(m => m
     .AddBehavior(typeof(ValidationBehavior<,>))
     .AddBehavior(typeof(AuthorizationBehavior<,>))
     .AddBehavior(typeof(CachingBehavior<,>))
+    .AddBehavior(typeof(CircuitBreakerBehavior<,>))
     .AddBehavior(typeof(ResilienceBehavior<,>)));
 
 var app = builder.Build();
@@ -54,7 +55,7 @@ public sealed record CountOrders(int Page) : IQuery<Result<int>>, ICacheKey
     public string CacheKey => $"{Page}";
 }
 
-[AllowEveryone, InvalidatesCache("orders"), Resilience(TimeoutSeconds = 5)]
+[AllowEveryone, InvalidatesCache("orders"), Resilience(TimeoutSeconds = 5), CircuitBreaker("orders")]
 public sealed record PlaceOrder(string Product) : ICommand<Result<int>>;
 
 [RequirePermission("orders.cancel")]

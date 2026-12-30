@@ -51,7 +51,7 @@ velomediator-migrate --write    # changes the files
 |---|---|
 | `VeloMediator` | The application, and every project with handlers |
 | `VeloMediator.Abstractions` | Projects that only contain messages |
-| `VeloMediator.Behaviors` | Logging, validation, authorization, audit, feature switches, caching, timeouts and retries |
+| `VeloMediator.Behaviors` | Logging, validation, authorization, audit, feature switches, caching, timeouts, retries and circuit breaker |
 | `VeloMediator.AspNetCore` | Failures as ProblemDetails responses |
 | `VeloMediator.EntityFrameworkCore` | Transactions, domain events, outbox, idempotent commands, recurring commands |
 | `VeloMediator.AI` | Queries as tools for AI models |

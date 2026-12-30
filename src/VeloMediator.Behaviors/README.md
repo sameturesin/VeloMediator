@@ -24,6 +24,7 @@ builder.Services.AddMediator(m => m
     .AddBehavior(typeof(AuthorizationBehavior<,>))
     .AddBehavior(typeof(FeatureBehavior<,>))
     .AddBehavior(typeof(CachingBehavior<,>))         // HybridCache
+    .AddBehavior(typeof(CircuitBreakerBehavior<,>))  // leaves a broken service alone
     .AddBehavior(typeof(ResilienceBehavior<,>)));    // timeouts; retries for queries
 ```
 

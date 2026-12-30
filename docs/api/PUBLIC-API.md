@@ -106,6 +106,7 @@ await provider.SendInScope(new PlaceOrder("keyboard"));        // PublishInScope
 [Cached(CacheScope.User, ExpirationSeconds = 60, LocalExpirationSeconds = 10, Tags = ["orders"])]
 [InvalidatesCache("orders")]                                   // on a command
 [Resilience(TimeoutSeconds = 5, Retries = 1)]                  // or Pipeline = "name"
+[CircuitBreaker("payments")]                                   // requests with the same name share a circuit
 [AITool("Finds one order.", Name = "find_order")]              // on a query, for VeloMediator.AI
 [Honors(typeof(CachedAttribute))]                              // on a behavior: this attribute works here
 
@@ -116,7 +117,7 @@ public interface IHasFailure { Failure? Failure { get; } }     // on your result
 
 ## VeloMediator.Behaviors
 
-`LoggingBehavior`, `AuditBehavior`, `ValidationBehavior`, `AuthorizationBehavior`, `StreamLoggingBehavior`, `StreamTimeoutBehavior`, `StreamAuthorizationBehavior`, `FeatureBehavior`, `StreamFeatureBehavior`, `CachingBehavior`, `ResilienceBehavior`, and the options `RequestLoggingOptions` and `RequestResilienceOptions`. You implement:
+`LoggingBehavior`, `AuditBehavior`, `ValidationBehavior`, `AuthorizationBehavior`, `StreamLoggingBehavior`, `StreamTimeoutBehavior`, `StreamAuthorizationBehavior`, `FeatureBehavior`, `StreamFeatureBehavior`, `CachingBehavior`, `ResilienceBehavior`, `CircuitBreakerBehavior`, and the options `RequestLoggingOptions`, `RequestResilienceOptions` and `RequestCircuitBreakerOptions`. You implement:
 
 ```csharp
 public interface IRequestUser       { string? UserId { get; } string? GroupId { get; } }

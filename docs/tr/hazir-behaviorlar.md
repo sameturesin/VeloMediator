@@ -15,6 +15,7 @@ builder.Services.AddMediator(m => m
     .AddBehavior(typeof(AuthorizationBehavior<,>))  // önbellekten önce; yoksa saklanan yanıt izni atlar
     .AddBehavior(typeof(FeatureBehavior<,>))        // önbellekten önce; yoksa kapalı özellik saklanan yanıtı döner
     .AddBehavior(typeof(CachingBehavior<,>))        // sorgular; komutlar saklananı geçersiz kılar
+    .AddBehavior(typeof(CircuitBreakerBehavior<,>)) // önbellekten sonra, çünkü o yine yanıt verebilir; süre sınırından önce
     .AddBehavior(typeof(ResilienceBehavior<,>)));   // handler'a en yakın olan
 ```
 
@@ -203,6 +204,40 @@ builder.Services.Configure<RequestResilienceOptions>(o => o.QueryRetries = 1);
 ```
 
 Bütün denemeler aynı scope'u, yani aynı `DbContext`'i kullanır. Süre sınırı ancak handler `CancellationToken`'ı ilettiğinde işe yarar ([VMED017](../diagnostics/VMED017.md)). EF Core zaten `EnableRetryOnFailure` ile deniyorsa `QueryRetries` değerini 0 yapın; yoksa denemeler birbiriyle çarpılır. Stream sorguları için [`StreamTimeoutBehavior<,>`](stream.md#log-ve-süre-sınırı) vardır.
+
+## Devre kesici
+
+Bir servis çöktüğünde ona giden her istek süre sınırına kadar bekler, üst üste gelen denemeler de servisin toparlanmasını engeller. Devre kesici (1.1.0 ve sonrası) bunu fark eder ve sonraki istekleri hemen reddeder:
+
+```csharp
+[CircuitBreaker("payments")] // handler'ın bağımlı olduğu şeyin adı
+public sealed record PayOrder(int OrderId) : ICommand<Result<Unit>>;
+
+[CircuitBreaker("payments")] // aynı servis, dolayısıyla aynı devre
+public sealed record GetPaymentStatus(int OrderId) : IQuery<Result<PaymentStatus>>;
+```
+
+| Devre | Ne olur |
+|---|---|
+| Kapalı | Her şey çalışır. 30 saniye içinde en az 10 istek bitmiş ve yarısı başarısız olmuşsa devre açılır |
+| Açık | 30 saniye boyunca her istek `Unavailable` türünde ve `circuit.open` koduyla hemen başarısız olur. ASP.NET Core'da bu 503 demektir. Handler çalışmaz |
+| Yarı açık | Deneme için tek istek geçer. Başarılıysa devre kapanır, değilse yeniden açılır |
+
+```csharp
+builder.Services.Configure<RequestCircuitBreakerOptions>(o =>
+{
+    o.BreakDuration = TimeSpan.FromSeconds(15);                  // bütün devreler için
+    o.For("payments", payments => payments.FailureRatio = 0.25); // tek devre için
+});
+```
+
+- **Başarısız sayılanlar:** zaman aşımı, kopan bağlantı, 500 ve üzeri HTTP durumu, sürücünün geçici dediği veritabanı hatası ve `Unavailable` türünde başarısızlık. Geçersiz istek veya bulunamayan kayıt sayılmaz, çünkü servis yanıt vermiştir. Başka kütüphanelerin istisnaları için `ShouldCount` ayarını kullanın.
+- **Sıra önemlidir.** `ResilienceBehavior`'dan önce eklenince süresi dolan istek sayılır ve bütün denemeleriyle bir kez sayılır. `CachingBehavior`'dan sonra eklenince devre açıkken de saklanan yanıtlar döner.
+- Özniteliği olmayan istek etkilenmez.
+- Her sunucu kendi hesabını tutar; yeniden başlatma bütün devreleri kapatır.
+- Açılan devre, adı ve son hatanın türüyle birlikte hata olarak loglanır.
+- Stream sorguları için değildir.
+- İsteğin tümünü değil tek bir `HttpClient`'ı korumak için Microsoft.Extensions.Http.Resilience paketindeki `AddStandardResilienceHandler` metodunu kullanın; onda da devre kesici vardır.
 
 ## Öznitelik için kendi behavior'ınız
 

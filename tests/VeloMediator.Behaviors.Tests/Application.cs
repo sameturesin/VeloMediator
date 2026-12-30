@@ -75,6 +75,16 @@ public sealed record QuickQuery(string Name) : IQuery<Result<int>>;
 [Resilience(Pipeline = "mine")]
 public sealed record NamedPipeline(string Name) : ICommand<Result<int>>;
 
+[CircuitBreaker("bank")]
+public sealed record Charge(string Name) : ICommand<Result<int>>;
+
+[CircuitBreaker("bank"), Resilience(TimeoutSeconds = 0.05, Retries = 1)]
+public sealed record GetBalance(string Name) : IQuery<Result<int>>;
+
+// Its response type cannot hold a failure.
+[CircuitBreaker("mail")]
+public sealed record SendMail(string Name) : ICommand<int>;
+
 [RequireFeature("beta"), RequireFeature("search")]
 public sealed record Search(string Name) : IQuery<Result<int>>;
 
@@ -107,6 +117,7 @@ public sealed class Script
 internal sealed class Handler(Script script)
     : IRequestHandler<Pay, Result<int>>, IRequestHandler<GetPrice, Result<int>>, IRequestHandler<GetMine, Result<int>>, IRequestHandler<Uncached, Result<int>>, IRequestHandler<Search, Result<int>>,
         IRequestHandler<RepeatableCommand, Result<int>>, IRequestHandler<QuickQuery, Result<int>>, IRequestHandler<NamedPipeline, Result<int>>,
+        IRequestHandler<Charge, Result<int>>, IRequestHandler<GetBalance, Result<int>>, IRequestHandler<SendMail, int>,
         IRequestHandler<Plain, int>, IRequestHandler<GetOurs, int>, IRequestHandler<GetTagged, int>, IStreamQueryHandler<Export, int>
 {
     public ValueTask<Result<int>> Handle(Pay request, CancellationToken cancellationToken) => script.Handle(cancellationToken);
@@ -124,6 +135,12 @@ internal sealed class Handler(Script script)
     public ValueTask<Result<int>> Handle(QuickQuery request, CancellationToken cancellationToken) => script.Handle(cancellationToken);
 
     public ValueTask<Result<int>> Handle(NamedPipeline request, CancellationToken cancellationToken) => script.Handle(cancellationToken);
+
+    public ValueTask<Result<int>> Handle(Charge request, CancellationToken cancellationToken) => script.Handle(cancellationToken);
+
+    public ValueTask<Result<int>> Handle(GetBalance request, CancellationToken cancellationToken) => script.Handle(cancellationToken);
+
+    public async ValueTask<int> Handle(SendMail request, CancellationToken cancellationToken) => (await script.Handle(cancellationToken)).Value;
 
     public async ValueTask<int> Handle(Plain request, CancellationToken cancellationToken) => (await script.Handle(cancellationToken)).Value;
 

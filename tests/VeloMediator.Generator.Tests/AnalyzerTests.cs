@@ -73,6 +73,7 @@ public sealed class AnalyzerTests
         { "VMED026", Marked(CachedWell, Key) + Host("m.AddModule<AppModule>();") },
         { "VMED026", Marked("[InvalidatesCache(\"x\")]").Replace("IQuery", "ICommand", StringComparison.Ordinal) + Host("m.AddModule<AppModule>();") },
         { "VMED026", Marked("[RequireFeature(\"beta\")]") + Host("m.AddModule<AppModule>();") },
+        { "VMED026", Marked("[CircuitBreaker(\"bank\")]") + Host("m.AddModule<AppModule>();") },
         { "VMED026", Marked("[Resilience(Retries = 1)]") + Host("m.AddModule<AppModule>();") },
         { "VMED027", "[Cached(CacheScope.User)] public sealed record Get : IQuery<int>;" },
         { "VMED027", "[Cached(CacheScope.User)] public sealed record Get : ICommand<int>, ICacheKey { public string CacheKey => \"\"; }" },

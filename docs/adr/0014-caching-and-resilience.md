@@ -20,3 +20,13 @@ Observed with version 10.0.0: `HybridCache` serializes each response even withou
 - Polly gets no telemetry from us, because its events contain the result. A pipeline of the application, which may have telemetry, is called in the form without a result.
 - The pipelines live in the options object, one set for each service provider. Nothing is static.
 - Added on 2026-12-30 for stream queries, `StreamTimeoutBehavior`: the limit is for each wait for an item. A limit for the whole stream would punish a slow reader, such as a download. A stream is not repeated, because the caller already has items; `[Resilience]` with retries or a pipeline on a stream query is an exception and not ignored.
+
+## Circuit breaker (added on 2026-12-30)
+
+- The counting is done by the circuit breaker of Polly, which the package already has. No new dependency.
+- The attribute names what the handler depends on, and not the request, because several requests use one service. The settings are in the options and not in the attribute: two requests with the same name could otherwise contradict each other.
+- The behavior belongs outside `ResilienceBehavior`. Inside it, a time limit arrives as a cancellation, which cannot be told apart from a caller that has left, and slow services are the main reason for a circuit breaker.
+- Polly takes everything that is not a counted error for a success. A canceled test request would close the circuit, so in the half-open state a cancellation counts as failed.
+- A handler can send another request of the same circuit. As the test request it would be refused by its own circuit, which then never closes. So the inner request is not counted. An `AsyncLocal` in the options object remembers the circuits of the current request; only requests with the attribute pay for it.
+- `BrokenCircuitException` becomes a failure only if the handler has not started. One from an `HttpClient` inside the handler passes through and counts.
+- There is no version for stream queries. When a stream counts as successful is not clear: at its first item, or at its end, which for a live stream never comes.

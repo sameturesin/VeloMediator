@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+### Added
+- `[CircuitBreaker]` and `CircuitBreakerBehavior`: requests to a service that keeps failing are refused at once for a while, with the failure code `circuit.open` ([guide](docs/guide/ready-made-behaviors.md#circuit-breaker))
+- Guide and sample: a stream query [live in the browser](docs/guide/streams.md#live-in-the-browser-server-sent-events) with server-sent events
+
 ### Changed
 - Clearer descriptions and tags on nuget.org, and a page of its own for each add-on package
 

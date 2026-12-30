@@ -1,1 +1,4 @@
 #nullable enable
+VeloMediator.CircuitBreakerAttribute
+VeloMediator.CircuitBreakerAttribute.Circuit.get -> string!
+VeloMediator.CircuitBreakerAttribute.CircuitBreakerAttribute(string! circuit) -> void

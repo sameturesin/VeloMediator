@@ -20,6 +20,7 @@ public sealed class TogetherTests
             .AddBehavior(typeof(ValidationBehavior<,>))
             .AddBehavior(typeof(AuthorizationBehavior<,>))
             .AddBehavior(typeof(CachingBehavior<,>))
+            .AddBehavior(typeof(CircuitBreakerBehavior<,>))
             .AddBehavior(typeof(ResilienceBehavior<,>)),
         s =>
         {

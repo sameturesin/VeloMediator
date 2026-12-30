@@ -1,1 +1,18 @@
 #nullable enable
+VeloMediator.Behaviors.CircuitBreakerBehavior<TRequest, TResponse>
+VeloMediator.Behaviors.CircuitBreakerBehavior<TRequest, TResponse>.CircuitBreakerBehavior(Microsoft.Extensions.Options.IOptions<VeloMediator.Behaviors.RequestCircuitBreakerOptions!>! options, Microsoft.Extensions.Logging.ILogger<VeloMediator.Behaviors.CircuitBreakerLog!>! logger) -> void
+VeloMediator.Behaviors.CircuitBreakerBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.Behaviors.CircuitBreakerLog
+VeloMediator.Behaviors.RequestCircuitBreakerOptions
+VeloMediator.Behaviors.RequestCircuitBreakerOptions.BreakDuration.get -> System.TimeSpan
+VeloMediator.Behaviors.RequestCircuitBreakerOptions.BreakDuration.set -> void
+VeloMediator.Behaviors.RequestCircuitBreakerOptions.FailureRatio.get -> double
+VeloMediator.Behaviors.RequestCircuitBreakerOptions.FailureRatio.set -> void
+VeloMediator.Behaviors.RequestCircuitBreakerOptions.For(string! circuit, System.Action<VeloMediator.Behaviors.RequestCircuitBreakerOptions!>! configure) -> void
+VeloMediator.Behaviors.RequestCircuitBreakerOptions.MinimumThroughput.get -> int
+VeloMediator.Behaviors.RequestCircuitBreakerOptions.MinimumThroughput.set -> void
+VeloMediator.Behaviors.RequestCircuitBreakerOptions.RequestCircuitBreakerOptions() -> void
+VeloMediator.Behaviors.RequestCircuitBreakerOptions.SamplingDuration.get -> System.TimeSpan
+VeloMediator.Behaviors.RequestCircuitBreakerOptions.SamplingDuration.set -> void
+VeloMediator.Behaviors.RequestCircuitBreakerOptions.ShouldCount.get -> System.Func<System.Exception!, bool>!
+VeloMediator.Behaviors.RequestCircuitBreakerOptions.ShouldCount.set -> void
