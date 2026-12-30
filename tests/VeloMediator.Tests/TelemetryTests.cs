@@ -143,11 +143,14 @@ public sealed class TelemetryTests : IDisposable
     {
         await using var provider = Application.Build(m => m.AddBehavior(typeof(InnerActivity<,>)));
         await using var scope = provider.CreateAsyncScope();
-        await foreach (var _ in scope.ServiceProvider.GetRequiredService<ISender>().Stream(new Numbers(3), Token))
+        var items = new List<int>();
+        await foreach (var item in scope.ServiceProvider.GetRequiredService<ISender>().Stream(new Numbers(3), Token))
         {
+            items.Add(item);
             Assert.Null(Activity.Current);
         }
 
+        Assert.Equal([0, 1, 2], items);
         var stream = _activities.Single(static a => a.DisplayName == "Stream Numbers");
         var inner = _activities.Where(static a => a.DisplayName == "item").ToArray();
         Assert.Equal(3, inner.Length);
