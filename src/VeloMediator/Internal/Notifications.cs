@@ -135,6 +135,11 @@ internal sealed class NotificationEntry<TNotification>(PublishStrategy strategy,
         return steps.Length == 1 ? steps[0].Invoke(services, notification, cancellationToken) : InOrder(steps, services, notification, cancellationToken);
     }
 
+    // The same as the end of Publish, for the first call only.
+    [DebuggerStepThrough, StackTraceHidden]
+    private static ValueTask Run(NotificationNode<TNotification>[] steps, IServiceProvider services, TNotification notification, CancellationToken cancellationToken)
+        => steps.Length == 1 ? steps[0].Invoke(services, notification, cancellationToken) : InOrder(steps, services, notification, cancellationToken);
+
     [DebuggerStepThrough, StackTraceHidden]
     private static ValueTask InOrder(NotificationNode<TNotification>[] steps, IServiceProvider services, TNotification notification, CancellationToken cancellationToken)
     {
@@ -210,7 +215,8 @@ internal sealed class NotificationEntry<TNotification>(PublishStrategy strategy,
         var listeners = Volatile.Read(ref _listeners) ?? Build();
         return strategy switch
         {
-            PublishStrategy.Sequential => Publish(services, notification, cancellationToken), // built just now
+            // Another thread may have stored the listeners and not yet the steps, so this must not go back to Publish and look again.
+            PublishStrategy.Sequential => Run(StepsOf(listeners), services, notification, cancellationToken),
             PublishStrategy.SequentialContinueOnError => ContinueOnError(listeners, services, notification, cancellationToken),
             PublishStrategy.Parallel => Parallel(listeners, services, notification, cancellationToken),
             _ => services.GetRequiredService<BackgroundQueue>().Enqueue(new Work(this, listeners, notification, Telemetry.CurrentContext), cancellationToken),
@@ -278,11 +284,13 @@ internal sealed class NotificationEntry<TNotification>(PublishStrategy strategy,
         listeners = Interlocked.CompareExchange(ref _listeners, listeners, null) ?? listeners;
         if (strategy == PublishStrategy.Sequential)
         {
-            Volatile.Write(ref _sequential, Array.ConvertAll(listeners, static l => l.First));
+            Volatile.Write(ref _sequential, StepsOf(listeners));
         }
 
         return listeners;
     }
+
+    private static NotificationNode<TNotification>[] StepsOf(Listener<TNotification>[] listeners) => Array.ConvertAll(listeners, static l => l.First);
 
     private sealed class SingleListener(DispatchEntry entry, Listener<TNotification> listener) : NotificationListener(listener.Handler)
     {

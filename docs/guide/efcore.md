@@ -144,6 +144,7 @@ internal sealed class CurrentUser(IHttpContextAccessor http) : IRestorableReques
 - Any number of servers may run the worker. They lock rows with `FOR UPDATE SKIP LOCKED` or `UPDLOCK, READPAST, ROWLOCK`, so they share the work without waiting for each other.
 - A worker *leases* a message for a limited time, 5 minutes by default. If the server dies, another one takes over when that time has passed. Handlers are canceled shortly before the end of the lease, so they must respect their cancellation token and be faster than that.
 - After an error, the pause grows from 5 seconds to at most 1 hour. After 10 attempts the message is given up: it stays in the table with `GivenUpAt`, an error is logged, and `db.RetryOutboxMessageAsync(id)` delivers it again after you have fixed the reason.
+- **New messages go first.** While the application gets more messages than it can deliver, those that wait for another attempt or for their time come later than planned. Watch the [status](#watching-it), and raise `Parallelism` or add a server.
 - On shutdown, running handlers may finish as long as the host waits. After that they are canceled, and their messages go to the next server at once.
 - Traces continue from the command to the handler, and to the messages that the handler itself creates.
 

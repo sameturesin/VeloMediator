@@ -75,4 +75,5 @@ The trusted publishing policy on nuget.org uses these values, so the release aut
 | A singleton send without behaviors is 3 to 4 ns slower than with Mediator without interceptors, for example in debug builds | Interceptors, on in optimized builds, cover all calls (ADR 0004). Published in the README |
 | Behavior order in the brief: resilience is outside the transaction, idempotency inside it | Correct for retries, but the retried attempt must start with a clean `ChangeTracker`. Tested in Stage 5 |
 | Two hosts reference one module but hide `AddModule` in a helper assembly | The warning can be suppressed; see ADR 0001 |
+| Under a lasting overload, retried and delayed outbox messages wait behind the new ones | Nothing is lost, and the guide says it. A fairer order needs no migration and can come in 1.x |
 | "Step into" skips generated code | The attributes are in place and stack traces are short; only a real debugger session can confirm stepping. Manual check by the owner, still open |

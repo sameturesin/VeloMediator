@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -190,6 +191,31 @@ public sealed class NotificationTests
 
     private ServiceProvider Build(Action<MediatorBuilder>? configure = null)
         => Application.Build(configure, s => s.AddSingleton(_script).AddLogging(b => b.Services.AddSingleton<ILoggerProvider>(_ => new CollectingProvider(_logs))));
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task A_publish_while_another_thread_builds_the_first_one_runs_each_handler_once(int handlers)
+    {
+        await using var provider = Build();
+        await using var scope = provider.CreateAsyncScope();
+        var publisher = scope.ServiceProvider.GetRequiredService<IPublisher>();
+        object notification = handlers == 1 ? new StockChanged(1) : new OrderPlaced(1);
+        await publisher.Publish(notification, Token);
+        var script = provider.GetRequiredService<Script>();
+        var expected = script.Log.ToArray();
+        script.Log.Clear();
+
+        // The state between the two writes of that thread. It lasts too short to meet it by chance, and it once ended the process.
+        const BindingFlags Fields = BindingFlags.Instance | BindingFlags.NonPublic;
+        var table = (Array)publisher.GetType().GetField("Table", Fields)!.GetValue(publisher)!;
+        var entry = table.Cast<object?>().Single(e => e?.GetType().GetGenericArguments() is [var type] && type == notification.GetType())!;
+        entry.GetType().GetField("_sequential", Fields)!.SetValue(entry, null);
+
+        await publisher.Publish(notification, Token);
+        Assert.Equal(handlers, expected.Length);
+        Assert.Equal(expected, script.Log);
+    }
 
     [Fact]
     public async Task Sequential_handlers_share_the_scope_of_the_publisher()

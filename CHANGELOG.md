@@ -16,6 +16,7 @@ The first stable version. From here on, an update within 1.x needs no change in 
 - `AddToOutbox(message)` returns the identifier of the message, like the overload with a time. Existing calls stay as they are, but projects that use it must be compiled again. Passed as a method group to an `Action`, it must become a lambda: `m => db.AddToOutbox(m)`
 
 ### Fixed
+- **A process could end with a stack overflow** when two threads published the same notification for the first time in the same moment. This is in all previews
 - PostgreSQL: with old table statistics, ordered outbox messages (`IOrderedMessage`) were delivered more than ten times more slowly ([measurement](docs/benchmarks/features.md#ordered-delivery))
 
 ## 1.0.0-preview.4 - 2026-12-30
