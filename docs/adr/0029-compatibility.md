@@ -19,6 +19,6 @@ The version for users is in the [guide](../guide/compatibility.md).
 
 **Rejected:** separate version numbers for each package, because nobody could tell which ones fit together.
 
-## Not verified yet
+## Verified
 
-That a module built with `1.0.0` runs with a later runtime package can only be tested when there is one. `build/check-package.sh` gets that check with the first version after `1.0.0`.
+A module built with `1.0.0` runs with a later runtime package: `build/check-package.sh` builds the modules of `samples/ModularSample` with the published `1.0.0` and runs them, without building them again, in an application that uses the new packages. Added with `1.1.0`.

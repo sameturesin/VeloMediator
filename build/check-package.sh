@@ -120,6 +120,25 @@ mkdir ai && cp nuget.config global.json "$root/build/Tools.cs" ai
 sed 's#Include="VeloMediator.Testing"#Include="VeloMediator.AI"#; /Extensions.DependencyInjection/a <PackageReference Include="Microsoft.Extensions.AI" Version="10.0.0" /><PackageReference Include="VeloMediator.Behaviors" Version="'"$version"'" />' PackageCheck.csproj >ai/Tools.csproj
 (cd ai && dotnet build && [ "$(dotnet bin/Debug/net10.0/Tools.dll)" = '{"id":7,"product":"keyboard"}' ] && echo "The tools for AI models work")
 rm -r ai
+# Modules that were built with 1.0.0 and are not built again must run with these packages (ADR 0029).
+mkdir older && cp global.json older && cp -r "$root"/samples/ModularSample/{Kernel,Catalog,Orders,Billing} older
+rm -rf older/*/{bin,obj}
+cat >older/Directory.Build.props <<X
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+    <RestoreConfigFile>$work/older/nuget.config</RestoreConfigFile><RestorePackagesPath>$work/older/packages</RestorePackagesPath>
+  </PropertyGroup>
+  <ItemGroup><PackageReference Include="VeloMediator" Version="[1.0.0]" /></ItemGroup>
+</Project>
+X
+echo '<configuration><packageSources><clear /><add key="nuget.org" value="https://api.nuget.org/v3/index.json" /></packageSources></configuration>' >older/nuget.config
+(cd older && dotnet build Billing -c Release -o "$work/older/out")
+mkdir newer && cp nuget.config global.json "$root/samples/ModularSample/App/Program.cs" newer
+references=$(for m in Kernel Catalog Orders Billing; do printf '<Reference Include="%s" />' "$work/older/out/$m.dll"; done)
+sed 's#<PackageReference Include="VeloMediator.Testing"[^>]*>#'"$references"'#' PackageCheck.csproj >newer/Newer.csproj
+(cd newer && dotnet run && dotnet run -c Release && echo "Modules built with 1.0.0 run with $version")
+rm -r older newer
 # The analyzer must be in the package too.
 echo 'public sealed record Lost : VeloMediator.IQuery<int>;' >Lost.cs
 if output=$(dotnet build 2>&1); then echo "VMED001 was not reported"; exit 1; fi
