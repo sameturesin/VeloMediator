@@ -17,7 +17,7 @@ Each record says what was decided, why, and what was measured or left unverified
 | [0011](0011-message-map.md) | Message map written by the build |
 | [0012](0012-testing-and-templates.md) | Test package without dependencies, item templates |
 | [0013](0013-policies-as-attributes.md) | Policies are attributes on messages, checked against the added behaviors at build time |
-| [0014](0014-caching-and-resilience.md) | How caching and retries stay correct |
+| [0014](0014-caching-and-resilience.md) | How caching, retries and the circuit breaker stay correct |
 | [0015](0015-problem-details.md) | Failures as ProblemDetails |
 | [0016](0016-transactions-and-domain-events.md) | One transaction for each command, and event types that say when |
 | [0017](0017-outbox-and-inbox.md) | Outbox with leases, inbox for each handler, at least once |

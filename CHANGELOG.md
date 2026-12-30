@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+### Added
+- `[CircuitBreaker]` and `CircuitBreakerBehavior`: requests to a service that keeps failing are refused at once for a while, with the failure code `circuit.open` ([guide](docs/guide/ready-made-behaviors.md#circuit-breaker))
+- Guide and sample: a stream query [live in the browser](docs/guide/streams.md#live-in-the-browser-server-sent-events) with server-sent events
+
 ## 1.0.0 - 2026-12-30
 
 The first stable version. From here on, an update within 1.x needs no change in your code. Coming from 1.0.0-preview.4, build your projects again; the database needs no migration.

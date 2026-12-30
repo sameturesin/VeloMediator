@@ -39,7 +39,7 @@ public sealed class RequestResilienceOptions
     internal ConcurrentDictionary<Type, ResiliencePipeline> Pipelines { get; } = new();
 
     // EF Core puts the exception of the database into others.
-    private static bool IsTransient(Exception exception)
+    internal static bool IsTransient(Exception exception)
     {
         for (var e = exception; e is not null; e = e.InnerException)
         {

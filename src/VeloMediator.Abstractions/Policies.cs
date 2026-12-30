@@ -144,6 +144,19 @@ public sealed class ResilienceAttribute : Attribute
 }
 
 /// <summary>
+/// The handler of this request depends on something that can break, such as the service of a payment provider. While it is broken, the
+/// request fails at once instead of waiting for it again. Requests with the same name share one circuit. The attribute does nothing on its
+/// own: a behavior such as <c>CircuitBreakerBehavior</c> carries it out, and the build warns when the application has added none.
+/// </summary>
+/// <param name="circuit">The name of what the handler depends on, for example <c>payments</c>.</param>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
+public sealed class CircuitBreakerAttribute(string circuit) : Attribute
+{
+    /// <summary>The name of what the handler depends on.</summary>
+    public string Circuit { get; } = circuit;
+}
+
+/// <summary>
 /// Written on a behavior: it gives a message attribute its effect. The build reports attributes for which the application has added no
 /// such behavior. Use it on your own behavior when it takes the place of a ready-made one.
 /// </summary>

@@ -7,7 +7,7 @@ Asıl metin İngilizcedir. İkisi farklıysa İngilizcesi geçerlidir.
 1. [Başlangıç](baslangic.md): boş projeden ilk yanıta beş dakika
 2. [Mesajlar, handler'lar ve ömürleri](mesajlar.md)
 3. [Behavior'lar ve başarısız yanıtlar](behaviorlar.md)
-4. [Hazır behavior'lar](hazir-behaviorlar.md): log, doğrulama, yetki, denetim kaydı, önbellek, zaman aşımı ve yeniden deneme
+4. [Hazır behavior'lar](hazir-behaviorlar.md): log, doğrulama, yetki, denetim kaydı, önbellek, zaman aşımı, yeniden deneme ve devre kesici
 5. [EF Core](efcore.md): transaction, domain event, outbox, yinelenen komutlar, idempotency
 6. [ASP.NET Core'da hatalar](aspnetcore.md)
 7. [Bildirimler](bildirimler.md): handler'ları çalıştırmanın dört yolu

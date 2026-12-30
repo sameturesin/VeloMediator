@@ -15,6 +15,7 @@ builder.Services.AddMediator(m => m
     .AddBehavior(typeof(AuthorizationBehavior<,>))  // before the cache, or a stored response would skip it
     .AddBehavior(typeof(FeatureBehavior<,>))        // before the cache, which would answer although the feature is off
     .AddBehavior(typeof(CachingBehavior<,>))        // queries; commands make stored responses invalid
+    .AddBehavior(typeof(CircuitBreakerBehavior<,>)) // after the cache, which can still answer, and before the time limits
     .AddBehavior(typeof(ResilienceBehavior<,>)));   // closest to the handler
 ```
 
@@ -203,6 +204,40 @@ builder.Services.Configure<RequestResilienceOptions>(o => o.QueryRetries = 1);
 ```
 
 All attempts share one scope, and so one `DbContext`. A limit works only if the handler passes its `CancellationToken` on ([VMED017](../diagnostics/VMED017.md)). If EF Core already retries with `EnableRetryOnFailure`, set `QueryRetries` to 0, or the attempts multiply. For stream queries there is [`StreamTimeoutBehavior<,>`](streams.md#logging-and-time-limits).
+
+## Circuit breaker
+
+When a service is down, every request to it waits until its time limit, and the many attempts keep the service from recovering. A circuit breaker (since 1.1.0) notices that and refuses the next requests at once:
+
+```csharp
+[CircuitBreaker("payments")] // the name of what the handler depends on
+public sealed record PayOrder(int OrderId) : ICommand<Result<Unit>>;
+
+[CircuitBreaker("payments")] // the same service, so the same circuit
+public sealed record GetPaymentStatus(int OrderId) : IQuery<Result<PaymentStatus>>;
+```
+
+| Circuit | What happens |
+|---|---|
+| Closed | Everything runs. If at least 10 requests ended within 30 seconds and half of them failed, the circuit opens |
+| Open | For 30 seconds each request fails at once with the kind `Unavailable` and the code `circuit.open`. In ASP.NET Core that is status 503. The handler does not run |
+| Half-open | One request goes through as a test. If it works, the circuit closes; if not, it opens again |
+
+```csharp
+builder.Services.Configure<RequestCircuitBreakerOptions>(o =>
+{
+    o.BreakDuration = TimeSpan.FromSeconds(15);                  // for all circuits
+    o.For("payments", payments => payments.FailureRatio = 0.25); // for one
+});
+```
+
+- **What counts as failed:** a timeout, a lost connection, an HTTP status of 500 and above, a database error that the driver calls transient, and a failure of the kind `Unavailable`. A request that is not valid or finds nothing does not count: the service has answered. For exceptions of other libraries, set `ShouldCount`.
+- **The order matters.** Before `ResilienceBehavior`, a request that took too long counts, and it counts once with all its retries. After `CachingBehavior`, stored responses are still returned while the circuit is open.
+- A request without the attribute is not affected.
+- Each server counts for itself, and a restart closes all circuits.
+- An opened circuit is logged as an error, with its name and the type of the last error.
+- It is not for stream queries.
+- To protect one `HttpClient` instead of whole requests, use `AddStandardResilienceHandler` of Microsoft.Extensions.Http.Resilience, which has a circuit breaker too.
 
 ## Your own behavior for an attribute
 

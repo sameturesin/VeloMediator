@@ -4,7 +4,7 @@
     <IsPackable>true</IsPackable>
     <IsAotCompatible>true</IsAotCompatible>
     <Title>VeloMediator.Behaviors: ready-made behaviors for the VeloMediator mediator</Title>
-    <Description>Mediator pipeline behaviors for VeloMediator: logging, validation, authorization, audit, caching, timeouts and retries.</Description>
+    <Description>Mediator pipeline behaviors for VeloMediator: logging, validation, authorization, audit, caching, timeouts, retries and circuit breaker.</Description>
     <PackageTags>mediator pipeline behaviors validation caching authorization audit resilience cqrs velomediator dotnet</PackageTags>
   </PropertyGroup>
   <ItemGroup>
