@@ -13,7 +13,7 @@ Bu maddeleri proje sahibi tamamlar. Hepsi bitmeden nuget.org'a hiçbir sürüm g
 - [x] **`VeloMediator.*` ad ön eki başvurusu.** nuget.org `VeloMediator` ön ekini `sameturesin` adına ayırdı (2026-12-28). Gönderilen metin aşağıda.
 - [ ] **CLA metni için hukuk onayı.** Onaya kadar dışarıdan gelen pull request birleştirilmez.
 - [ ] **Gerçek projede deneme.** `1.0.0` kararlı sürümden önce en az bir gerçek projede kullanım.
-- [ ] **Sürüme özel onay.** `1.0.0-preview.1` için verildi ve yayımlandı (2026-12-28). `1.0.0-preview.2` için verildi (2026-12-28) ve yayımlandı (2026-12-29). `1.0.0-preview.3` için verildi ve yayımlandı (2026-12-29). `1.0.0-preview.4` için verildi (2026-12-30). Her yeni sürüm için yeniden gerekir. `dotnet nuget push` yalnız o sürüm için açıkça "yayımla" denirse çalışır. nuget.org'dan paket silinemez, yalnız listeden gizlenir.
+- [ ] **Sürüme özel onay.** `1.0.0-preview.1` için verildi ve yayımlandı (2026-12-28). `1.0.0-preview.2` için verildi (2026-12-28) ve yayımlandı (2026-12-29). `1.0.0-preview.3` için verildi ve yayımlandı (2026-12-29). `1.0.0-preview.4` için verildi ve yayımlandı (2026-12-30). Her yeni sürüm için yeniden gerekir. `dotnet nuget push` yalnız o sürüm için açıkça "yayımla" denirse çalışır. nuget.org'dan paket silinemez, yalnız listeden gizlenir.
 - [ ] **Depo tanıtımı (isteğe bağlı).** Deponun ana sayfasında About bölümü: "A mediator for .NET that finds your handlers at compile time". Konular: `dotnet`, `csharp`, `mediator`, `cqrs`, `source-generator`, `aot`.
 
 ## Ad ön eki başvurusunun metni
@@ -44,3 +44,4 @@ Alıcı: `account@nuget.org`. nuget.org hesabına kayıtlı e-posta adresinden g
 4. `publish.yml` onaylayan kişi olduğunu denetler, derler, testleri koşar, paketleri yapar ve boş projelerde dener.
 5. GitHub sizden `nuget` ortamı için onay ister. **Onay verdiğinizde paketler yayımlanır ve geri alınamaz.**
 6. Yayımdan sonra akış, GitHub'daki sürüm sayfasına sürüm notlarını yazar; sayfa yoksa açar.
+7. `1.0.0` yayımlandıktan sonra projelere `EnablePackageValidation` ve `PackageValidationBaselineVersion=1.0.0` eklenir. Böylece 1.x içinde uyumluluğu bozan bir paket derlenmez.

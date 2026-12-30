@@ -5,6 +5,7 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" Version="10.0.0" />
     <ProjectReference Include="../../src/VeloMediator/VeloMediator.csproj" />
+    <ProjectReference Include="../../src/VeloMediator.AI/VeloMediator.AI.csproj" />
     <ProjectReference Include="../../src/VeloMediator.AspNetCore/VeloMediator.AspNetCore.csproj" />
     <ProjectReference Include="../../src/VeloMediator.Behaviors/VeloMediator.Behaviors.csproj" />
     <ProjectReference Include="../../src/VeloMediator.EntityFrameworkCore/VeloMediator.EntityFrameworkCore.csproj" />

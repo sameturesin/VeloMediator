@@ -34,6 +34,7 @@ public sealed class PaymentsDb(DbContextOptions<PaymentsDb> options) : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.AddMediatorTables();
+        modelBuilder.AddAuditTable();
         modelBuilder.Entity<Payment>().Property(static p => p.Amount).HasPrecision(18, 2);
     }
 }
@@ -194,7 +195,7 @@ internal static class DatabaseCosts
         }
     }
 
-    private static async Task Until(Func<bool> condition)
+    internal static async Task Until(Func<bool> condition)
     {
         var start = Stopwatch.GetTimestamp();
         while (!condition())
@@ -208,13 +209,13 @@ internal static class DatabaseCosts
         }
     }
 
-    private static async Task InScope(ServiceProvider provider, Func<IServiceProvider, Task> work)
+    internal static async Task InScope(ServiceProvider provider, Func<IServiceProvider, Task> work)
     {
         await using var scope = provider.CreateAsyncScope();
         await work(scope.ServiceProvider);
     }
 
-    private static ServiceProvider Build(string server, string connection, Action<MediatorDatabaseOptions> configure)
+    internal static ServiceProvider Build(string server, string connection, Action<MediatorDatabaseOptions> configure, Action<MediatorBuilder>? outside = null)
     {
         var services = new ServiceCollection();
         services.AddLogging(static l => l.ClearProviders());
@@ -227,7 +228,13 @@ internal static class DatabaseCosts
                 : o.UseNpgsql(connection, static n => n.EnableRetryOnFailure());
         });
         services.AddMediatorDatabase<PaymentsDb>(configure);
-        services.AddMediator(static m => m.AddModule<AddOnsModule>().AddBehavior(typeof(TransactionBehavior<,>)).AddBehavior(typeof(IdempotencyBehavior<,>)));
+        services.AddAuditWriter<PaymentsDb>();
+        services.AddMediator(m =>
+        {
+            m.AddModule<AddOnsModule>();
+            outside?.Invoke(m);
+            m.AddBehavior(typeof(TransactionBehavior<,>)).AddBehavior(typeof(IdempotencyBehavior<,>));
+        });
         return services.BuildServiceProvider();
     }
 }

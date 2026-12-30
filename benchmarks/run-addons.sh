@@ -9,8 +9,9 @@ out=$(mktemp)
 for ((i = 0; i < ${1:-5}; i++)); do
   run behaviors
   run http
-  if [ -n "${VELOMEDIATOR_TEST_POSTGRESQL:-}" ]; then run database postgresql "$VELOMEDIATOR_TEST_POSTGRESQL"; else echo "NOT MEASURED: PostgreSQL" >&2; fi
-  if [ -n "${VELOMEDIATOR_TEST_SQLSERVER:-}" ]; then run database sqlserver "$VELOMEDIATOR_TEST_SQLSERVER"; else echo "NOT MEASURED: SQL Server" >&2; fi
+  run features
+  if [ -n "${VELOMEDIATOR_TEST_POSTGRESQL:-}" ]; then run database postgresql "$VELOMEDIATOR_TEST_POSTGRESQL"; run features-database postgresql "$VELOMEDIATOR_TEST_POSTGRESQL"; else echo "NOT MEASURED: PostgreSQL" >&2; fi
+  if [ -n "${VELOMEDIATOR_TEST_SQLSERVER:-}" ]; then run database sqlserver "$VELOMEDIATOR_TEST_SQLSERVER"; run features-database sqlserver "$VELOMEDIATOR_TEST_SQLSERVER"; else echo "NOT MEASURED: SQL Server" >&2; fi
 done
 python3 - "$out" <<'P'
 import statistics, sys

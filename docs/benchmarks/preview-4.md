@@ -226,7 +226,7 @@ PostgreSQL 17 (6 processes) and SQL Server 2022 (5 processes), in containers on 
 
 - Single processes were up to twice as slow as others, probably because of other work on the same hardware. That is why only the ratios within one process are compared between the versions.
 - Allocated bytes are exact in the parts without a database.
-- **Not measured are the new features themselves**: ordered messages, tags with a distributed cache, feature switches, recurring commands, the audit table, behaviors for streams, and `VeloMediator.AI`. Not measured either: several application instances, a database over a network, and .NET 11.
+- The new features themselves have [a page of their own](features.md). Not measured: several application instances, a database over a network, and .NET 11.
 
 ## Repeat it
 

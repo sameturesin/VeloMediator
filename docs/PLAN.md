@@ -2,7 +2,7 @@
 
 Mark items when they are done, so that a new session can continue from here. Rules: `CLAUDE.md`. Decisions: `docs/adr`.
 
-**Now: the owner approved `1.0.0-preview.4` on 2026-12-30.** On nuget.org since 2026-12-29: `1.0.0-preview.3`. New in preview.4: sign-in helpers, delayed outbox messages, outbox status and metrics, delivery on demand, kind of failure in telemetry (ADR 0020, 0021; approved by the owner on 2026-12-30). Also approved that day and built: two corrections of the cache (ADR 0022), user and order of outbox messages (ADR 0023), generic handlers (ADR 0024), feature switches (ADR 0013). Approved later that day and built: warnings for changed stored messages (ADR 0025), recurring commands (ADR 0026), an audit table (ADR 0027), logging and time limits for stream queries (ADR 0014), and the package `VeloMediator.AI` (ADR 0028). It needs a migration of the outbox table. The measurements are done (`docs/benchmarks/preview-4.md`): the core is as fast as before, an outbox message costs a little more. All stages and the migration tool are done. Next is feedback from a real project, before a stable version. The owner approved Stage 5 on 2026-12-28. Results: `docs/quality.md`, `docs/benchmarks/preview-4.md`. Before a stable version, the owner completes the rest of `docs/YAYIN-ONCESI.md`.
+**Now: `1.0.0` is being prepared.** On nuget.org since 2026-12-30: `1.0.0-preview.4`, with everything of ADR 0020 to 0028, tried from there with all nine packages. Prepared for `1.0.0`: what stays compatible within 1.x (ADR 0029), `AddToOutbox` returns the identifier (approved by the owner on 2026-12-30), and a correction for slow delivery of ordered messages on PostgreSQL. Results: `docs/quality.md`, `docs/benchmarks/preview-4.md`, `docs/benchmarks/features.md`. Open: use in a real project, and the owner's approval of this version (`docs/YAYIN-ONCESI.md`).
 
 A stage is done when the build has no warnings, all tests pass, and the documents are current. Every stage ends with a short report: what is done, what was verified with command output, what could not be verified, what is next.
 
@@ -72,7 +72,7 @@ The trusted publishing policy on nuget.org uses these values, so the release aut
 ## Known risks
 | Risk | Answer |
 |---|---|
-| A singleton send without behaviors is about 3 ns slower than with Mediator when the compiler does not know the message type | Interceptors, on in optimized builds, cover all other calls (ADR 0004). Published in the README |
+| A singleton send without behaviors is 3 to 4 ns slower than with Mediator without interceptors, for example in debug builds | Interceptors, on in optimized builds, cover all calls (ADR 0004). Published in the README |
 | Behavior order in the brief: resilience is outside the transaction, idempotency inside it | Correct for retries, but the retried attempt must start with a clean `ChangeTracker`. Tested in Stage 5 |
 | Two hosts reference one module but hide `AddModule` in a helper assembly | The warning can be suppressed; see ADR 0001 |
 | "Step into" skips generated code | The attributes are in place and stack traces are short; only a real debugger session can confirm stepping. Manual check by the owner, still open |

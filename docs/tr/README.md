@@ -18,6 +18,7 @@ Asıl metin İngilizcedir. İkisi farklıysa İngilizcesi geçerlidir.
 12. [Performans](performans.md)
 13. [Yapay zekâ modelleri için araçlar](yapay-zeka-araclari.md)
 14. [Sık yapılan hatalar](sik-hatalar.md)
+15. [Sürümler ve uyumluluk](uyumluluk.md)
 
 Bütün özellikleri kullanan tam bir uygulama: [VeloMediator-CleanArchitecture](https://github.com/sameturesin/VeloMediator-CleanArchitecture).
 

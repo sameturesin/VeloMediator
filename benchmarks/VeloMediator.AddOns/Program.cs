@@ -12,8 +12,14 @@ switch (args)
     case ["database", var server, var connection]:
         await DatabaseCosts.Run(server, connection);
         break;
+    case ["features"]:
+        await FeatureCosts.Run();
+        break;
+    case ["features-database", var server, var connection]:
+        await FeatureCosts.RunDatabase(server, connection);
+        break;
     default:
-        Console.Error.WriteLine("behaviors | http | database (postgresql|sqlserver) <connection string without a database>");
+        Console.Error.WriteLine("behaviors | http | features | (database|features-database) (postgresql|sqlserver) <connection string without a database>");
         return 2;
 }
 

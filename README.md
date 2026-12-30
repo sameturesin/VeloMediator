@@ -92,7 +92,7 @@ Read them with care:
 - Mediator is singleton by default and recommends that for speed. The charts configure all three libraries with scoped handlers and transient behaviors, because handlers that use a `DbContext` need a scope.
 - All of this is small next to a database call. Choose a mediator for its API and its safety first.
 - Times come from a shared cloud machine and vary between runs. The memory columns are exact.
-- The numbers above are from `1.0.0-preview.2`. A [comparison with the current code](docs/benchmarks/preview-4.md) on another, slower machine shows the same position against the other libraries. Only a message for later costs a little more now, about 0.04 ms with PostgreSQL there.
+- The numbers above are from `1.0.0-preview.2`. A [comparison with the current code](docs/benchmarks/preview-4.md) on another, slower machine shows the same position against the other libraries. Only a message for later costs a little more now, about 0.04 ms with PostgreSQL there. What the newer features cost is on [a page of its own](docs/benchmarks/features.md).
 
 [All results, the method and how to repeat them](docs/benchmarks/preview-2.md)
 

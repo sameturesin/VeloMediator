@@ -32,3 +32,4 @@ Each record says what was decided, why, and what was measured or left unverified
 | [0026](0026-recurring-commands.md) | Recurring commands use a table and no scheduler library |
 | [0027](0027-audit-table.md) | The audit table is written after the command, on its own |
 | [0028](0028-ai-tools.md) | Queries as tools for AI models |
+| [0029](0029-compatibility.md) | What stays the same within 1.x |

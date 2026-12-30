@@ -16,6 +16,7 @@
 12. [Performance and interceptors](performance.md)
 13. [Tools for AI models](ai-tools.md)
 14. [Common mistakes](common-mistakes.md)
+15. [Versions and compatibility](compatibility.md)
 
 A complete application that uses every feature: [VeloMediator-CleanArchitecture](https://github.com/sameturesin/VeloMediator-CleanArchitecture).
 

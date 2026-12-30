@@ -1,6 +1,6 @@
 # Performans
 
-Hiçbir şey yapmanız gerekmez. Varsayılanlar, scoped servis kullanan bir uygulama için hızlı olanlardır. Veritabanına giden bir istek zaten mediator'dan binlerce kat uzun sürer. Diğer kütüphanelerle karşılaştırma [ölçümlerde](../benchmarks/preview-2.md), güncel kodun önceki sürümle karşılaştırması [yeni ölçümlerde](../benchmarks/preview-4.md) (İngilizce).
+Hiçbir şey yapmanız gerekmez. Varsayılanlar, scoped servis kullanan bir uygulama için hızlı olanlardır. Veritabanına giden bir istek zaten mediator'dan binlerce kat uzun sürer. Diğer kütüphanelerle karşılaştırma [ölçümlerde](../benchmarks/preview-2.md), güncel kodun önceki sürümle karşılaştırması [yeni ölçümlerde](../benchmarks/preview-4.md), yeni özelliklerin maliyeti [ayrı bir sayfada](../benchmarks/features.md) (İngilizce).
 
 Hiç I/O yapmadan milyonlarca kez çalışan bir yolunuz varsa yapabileceğiniz iki şey, kendiliğinden olan bir şey var.
 
