@@ -241,6 +241,21 @@ public sealed class RecurringCommandTests(Databases databases)
     }
 
     [Fact]
+    public async Task The_worker_survives_a_database_that_is_away_for_a_moment()
+    {
+        var connection = await databases.Create(Server.PostgreSql);
+        await Plan(Server.PostgreSql, connection, TimeSpan.FromMinutes(1));
+        await using var shop = Open(Server.PostgreSql, connection);
+        await shop.Read(static db => db.Database.ExecuteSqlRawAsync("ALTER SCHEMA messaging RENAME TO away", Token));
+        await shop.Start();
+        await Shop.Until(() => Task.FromResult(shop.Logs.Entries.Length > 0));
+        Assert.Equal(0, shop.Script.Calls);
+        await shop.Read(static db => db.Database.ExecuteSqlRawAsync("ALTER SCHEMA away RENAME TO messaging", Token));
+        await Shop.Until(async () => (await Entry(shop))!.SucceededAt is not null);
+        Assert.Equal(1, shop.Script.Calls);
+    }
+
+    [Fact]
     public async Task A_program_without_a_worker_runs_nothing()
     {
         await using var shop = Open(Server.PostgreSql, await databases.Create(Server.PostgreSql), database: static o => o.RunWorker = false);

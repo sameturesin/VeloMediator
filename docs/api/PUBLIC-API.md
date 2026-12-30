@@ -147,8 +147,8 @@ services.AddClaimPermissions();                                // IPermissionChe
 services.AddMediatorDatabase<ShopDb>(o => o.MaxAttempts = 20); // in addition to AddDbContext
 modelBuilder.AddMediatorTables();                              // outbox, inbox, idempotent commands, a sequence
 m.AddBehavior(typeof(TransactionBehavior<,>)).AddBehavior(typeof(IdempotencyBehavior<,>));
-db.AddToOutbox(message);
-Guid id = db.AddToOutbox(message, deliverAt);                  // not before this time
+Guid id = db.AddToOutbox(message);
+Guid id2 = db.AddToOutbox(message, deliverAt);                  // not before this time
 await db.CancelOutboxMessageAsync(id, cancellationToken);
 await db.RetryOutboxMessageAsync(id, cancellationToken);       // or RetryAllOutboxMessagesAsync(name)
 OutboxStatus status = await db.GetOutboxStatusAsync(cancellationToken);

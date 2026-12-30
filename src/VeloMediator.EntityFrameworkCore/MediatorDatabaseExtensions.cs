@@ -92,11 +92,12 @@ public static class MediatorDatabaseExtensions
     /// </summary>
     /// <param name="context">The context whose data the message belongs to.</param>
     /// <param name="message">The message.</param>
-    public static void AddToOutbox(this DbContext context, IOutboxMessage message)
+    /// <returns>The identifier, for <see cref="CancelOutboxMessageAsync"/> or to find the message in the table.</returns>
+    public static Guid AddToOutbox(this DbContext context, IOutboxMessage message)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(message);
-        SaveInterceptor.Of(context).Store(context, message, null);
+        return SaveInterceptor.Of(context).Store(context, message, null);
     }
 
     /// <summary>

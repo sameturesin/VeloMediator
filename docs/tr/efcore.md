@@ -173,6 +173,7 @@ await db.CancelOutboxMessageAsync(reminder, cancellationToken);                 
 - Verinizle aynı commit'te saklanır, yeniden başlatmada kaybolmaz, zamanı gelince ilk kontrolde teslim edilir.
 - Event oluşturan entity zaman seçemez. Bir `IDomainEvent` oluşturun ve handler'ında `AddToOutbox` çağırın; ikisi aynı transaction'dadır.
 - `CancelOutboxMessageAsync` sizin transaction'ınıza dahildir. Teslim başladıysa false döner; bu yüzden handler, hatırlatmanın hâlâ gerekli olup olmadığına baksın.
+- Zaman verilmeyen `AddToOutbox` da mesajın kimliğini döner (1.0.0 ve sonrası); örneğin mesajı tabloda aramak için.
 - Her gece tekrarlanan iş için [yinelenen komut](#yinelenen-komutlar) kullanın. Bu özellik, tek bir zamanda tek bir mesaj içindir.
 
 ### İzleme

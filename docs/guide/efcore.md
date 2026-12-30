@@ -173,6 +173,7 @@ await db.CancelOutboxMessageAsync(reminder, cancellationToken);                 
 - It is stored in the same commit as your data, survives a restart, and is delivered by the next poll after its time.
 - An entity that raises events cannot choose a time. Raise an `IDomainEvent`, and call `AddToOutbox` in its handler. It is the same transaction.
 - `CancelOutboxMessageAsync` belongs to your transaction, and answers false when the delivery has started. So let the handler check whether the reminder is still needed.
+- `AddToOutbox` without a time returns the identifier too (since 1.0.0), for example to look for the message in the table.
 - For something that happens every night, use a [recurring command](#recurring-commands). This is for one message at one time.
 
 ### Watching it

@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using VeloMediator.EntityFrameworkCore.TestApp;
 
 namespace VeloMediator.EntityFrameworkCore.Tests;
@@ -11,7 +13,7 @@ public sealed class OutboxOrderTests(Databases databases)
 
     private static Task<int> Add(Shop shop, params IOutboxMessage[] messages) => shop.Read(db =>
     {
-        Array.ForEach(messages, db.AddToOutbox);
+        Array.ForEach(messages, m => db.AddToOutbox(m));
         return db.SaveChangesAsync(Token);
     });
 
@@ -121,6 +123,69 @@ public sealed class OutboxOrderTests(Databases databases)
         await shop.Services.DeliverOutboxAsync(cancellationToken: Token);
         Assert.Equal([1, 2, 3], order);
         Assert.Equal("""{"Product":"pen","Number":1}""", (await shop.Outbox()).OrderBy(static e => e.Position).First().Payload);
+    }
+
+    /// <summary>
+    /// The statistics say here that almost every row belongs to the key, so reading the table from the start looks cheap to PostgreSQL. It did
+    /// that again for each waiting message.
+    /// </summary>
+    [Fact]
+    public async Task PostgreSql_finds_the_earlier_messages_by_index_also_with_old_statistics()
+    {
+        await using var shop = await Shop.Create(databases, Server.PostgreSql, static o => o.RunWorker = false);
+        await Add(shop, [.. Enumerable.Range(0, 2000).Select(static n => new StockChanged("pen", n))]);
+        await shop.Read(static db => db.Database.ExecuteSqlRawAsync("ANALYZE", Token));
+        await shop.Read(static db => db.Set<OutboxEntry>().ExecuteDeleteAsync(Token));
+        await Add(shop, [.. Enumerable.Range(0, 2000).Select(static n => new StockChanged($"ink {n % 100}", n))]);
+
+        // The statement of a worker, as it is sent.
+        string? statement = null;
+        using (DiagnosticListener.AllListeners.Subscribe(new Observer<DiagnosticListener>(l =>
+        {
+            if (l.Name == DbLoggerCategory.Name)
+            {
+                l.Subscribe(new Observer<KeyValuePair<string, object?>>(e =>
+                {
+                    if (e.Value is CommandEventData { Command.CommandText: var text } && text.Contains("SKIP LOCKED", StringComparison.Ordinal))
+                    {
+                        statement = text;
+                    }
+                }));
+            }
+        })))
+        {
+            await using var empty = await Shop.Create(databases, Server.PostgreSql, static o => o.RunWorker = false);
+            await empty.Services.DeliverOutboxAsync(cancellationToken: Token);
+        }
+
+        var plan = await shop.Read(async db =>
+        {
+            await db.Database.OpenConnectionAsync(Token);
+            await using var command = db.Database.GetDbConnection().CreateCommand();
+            command.CommandText = $"EXPLAIN {statement!.Replace("@p0", "16", StringComparison.Ordinal)}";
+            await using var reader = await command.ExecuteReaderAsync(Token);
+            List<string> lines = [];
+            while (await reader.ReadAsync(Token))
+            {
+                lines.Add(reader.GetString(0));
+            }
+
+            return string.Join('\n', lines);
+        });
+        Assert.Contains("\"IX_OutboxMessages_OrderingKey_DeliveredAt_Position\"", plan, StringComparison.Ordinal);
+    }
+
+    private sealed class Observer<T>(Action<T> next) : IObserver<T>
+    {
+        public void OnNext(T value) => next(value);
+
+        public void OnCompleted()
+        {
+        }
+
+        public void OnError(Exception error)
+        {
+        }
     }
 
     [Fact]

@@ -66,13 +66,6 @@ internal abstract class Dialect
 
     protected abstract string Next(string sequence);
 
-    /// <summary>
-    /// Nothing with the same key and a lower position is left to do. A message that was given up is still left: delivering the later ones
-    /// would break the order for good.
-    /// </summary>
-    private protected static string IsNext(Table t, string hint) =>
-        $"(o.{t[nameof(OutboxEntry.OrderingKey)]} IS NULL OR NOT EXISTS (SELECT 1 FROM {t.Name} p {hint} WHERE p.{t[nameof(OutboxEntry.OrderingKey)]} = o.{t[nameof(OutboxEntry.OrderingKey)]} AND p.{t[nameof(OutboxEntry.DeliveredAt)]} IS NULL AND p.{t[nameof(OutboxEntry.Position)]} < o.{t[nameof(OutboxEntry.Position)]}))";
-
     protected abstract string SelectDue(Table outbox);
 
     protected abstract string InsertUnlessExists(string into, string values);
@@ -103,8 +96,15 @@ internal abstract class Dialect
     {
         protected override string Now => "now()";
 
+        // The first undelivered message of the key, and not "there is no earlier one": that looks for any row at all, which PostgreSQL finds
+        // cheap without an index when its statistics are old, and then it reads the table again for each waiting message. The order below
+        // is the one of the index. A message that was given up is undelivered, so it holds back the later ones.
         protected override string SelectDue(Table outbox)
-            => $"SELECT o.* FROM {outbox.Name} o WHERE o.{outbox[nameof(OutboxEntry.DueAt)]} <= now() AND {IsNext(outbox, "")} ORDER BY o.{outbox[nameof(OutboxEntry.DueAt)]}, o.{outbox[nameof(OutboxEntry.Id)]} LIMIT {{0}} FOR UPDATE OF o SKIP LOCKED";
+        {
+            var (key, delivered, position) = (outbox[nameof(OutboxEntry.OrderingKey)], outbox[nameof(OutboxEntry.DeliveredAt)], outbox[nameof(OutboxEntry.Position)]);
+            var isNext = $"(o.{key} IS NULL OR o.{position} <= (SELECT p.{position} FROM {outbox.Name} p WHERE p.{key} = o.{key} AND p.{delivered} IS NULL ORDER BY p.{key}, p.{delivered}, p.{position} LIMIT 1))";
+            return $"SELECT o.* FROM {outbox.Name} o WHERE o.{outbox[nameof(OutboxEntry.DueAt)]} <= now() AND {isNext} ORDER BY o.{outbox[nameof(OutboxEntry.DueAt)]}, o.{outbox[nameof(OutboxEntry.Id)]} LIMIT {{0}} FOR UPDATE OF o SKIP LOCKED";
+        }
 
         protected override string Next(string sequence) => $"SELECT nextval('{sequence.Replace("'", "''", StringComparison.Ordinal)}') AS \"Value\"";
 
@@ -119,8 +119,9 @@ internal abstract class Dialect
         // The messages before are read without waiting, also when a command has not committed them yet: READPAST would overlook a message
         // that another worker is just taking, and a shared lock would stop the worker until that command ends. Seeing too much is
         // harmless here. A message looks delivered only when its handlers have finished.
+        // A message that was given up is still undelivered, so it holds back the later ones.
         protected override string SelectDue(Table outbox)
-            => $"SELECT TOP ({{0}}) o.* FROM {outbox.Name} o WITH (UPDLOCK, READPAST, ROWLOCK) WHERE o.{outbox[nameof(OutboxEntry.DueAt)]} <= SYSDATETIMEOFFSET() AND {IsNext(outbox, "WITH (READUNCOMMITTED)")} ORDER BY o.{outbox[nameof(OutboxEntry.DueAt)]}, o.{outbox[nameof(OutboxEntry.Id)]}";
+            => $"SELECT TOP ({{0}}) o.* FROM {outbox.Name} o WITH (UPDLOCK, READPAST, ROWLOCK) WHERE o.{outbox[nameof(OutboxEntry.DueAt)]} <= SYSDATETIMEOFFSET() AND (o.{outbox[nameof(OutboxEntry.OrderingKey)]} IS NULL OR NOT EXISTS (SELECT 1 FROM {outbox.Name} p WITH (READUNCOMMITTED) WHERE p.{outbox[nameof(OutboxEntry.OrderingKey)]} = o.{outbox[nameof(OutboxEntry.OrderingKey)]} AND p.{outbox[nameof(OutboxEntry.DeliveredAt)]} IS NULL AND p.{outbox[nameof(OutboxEntry.Position)]} < o.{outbox[nameof(OutboxEntry.Position)]})) ORDER BY o.{outbox[nameof(OutboxEntry.DueAt)]}, o.{outbox[nameof(OutboxEntry.Id)]}";
 
         protected override string Next(string sequence) => $"SELECT NEXT VALUE FOR {sequence} AS Value";
 

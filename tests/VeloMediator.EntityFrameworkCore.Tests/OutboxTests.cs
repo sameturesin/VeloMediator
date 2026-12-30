@@ -13,7 +13,7 @@ public sealed class OutboxTests(Databases databases)
 
     private static Task<int> Add(Shop shop, params IOutboxMessage[] messages) => shop.Read(db =>
     {
-        Array.ForEach(messages, db.AddToOutbox);
+        Array.ForEach(messages, m => db.AddToOutbox(m));
         return db.SaveChangesAsync(Token);
     });
 

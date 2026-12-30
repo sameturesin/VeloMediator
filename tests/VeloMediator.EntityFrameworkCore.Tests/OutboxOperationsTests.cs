@@ -12,7 +12,7 @@ public sealed class OutboxOperationsTests(Databases databases)
 
     private static Task<int> Add(Shop shop, params IOutboxMessage[] messages) => shop.Read(db =>
     {
-        Array.ForEach(messages, db.AddToOutbox);
+        Array.ForEach(messages, m => db.AddToOutbox(m));
         return db.SaveChangesAsync(Token);
     });
 
@@ -73,6 +73,21 @@ public sealed class OutboxOperationsTests(Databases databases)
         Assert.False(whileRunning);
         Assert.False(await shop.Read(db => db.CancelOutboxMessageAsync(kept, Token)));
         Assert.Equal(["print kept"], await shop.Notes());
+    }
+
+    [Theory, OnBothServers]
+    public async Task Every_stored_message_has_a_known_identifier(Server server)
+    {
+        await using var shop = await Shop.Create(databases, server, static o => o.RunWorker = false);
+        var id = await shop.Read(async db =>
+        {
+            var stored = db.AddToOutbox(new OrderConfirmed("now"));
+            await db.SaveChangesAsync(Token);
+            return stored;
+        });
+        Assert.Equal(id, Assert.Single(await shop.Outbox()).Id);
+        Assert.True(await shop.Read(db => db.CancelOutboxMessageAsync(id, Token)));
+        Assert.Empty(await shop.Outbox());
     }
 
     [Theory, OnBothServers]

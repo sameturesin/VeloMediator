@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+### Added
+- What stays compatible within 1.x: [versions and compatibility](docs/guide/compatibility.md) (ADR 0029)
+- Measurements of [what the newer features cost](docs/benchmarks/features.md)
+
+### Changed
+- `AddToOutbox(message)` returns the identifier of the message, like the overload with a time. Existing calls stay as they are, but projects that use it must be compiled again. Passed as a method group to an `Action`, it must become a lambda: `m => db.AddToOutbox(m)`
+
+### Fixed
+- PostgreSQL: with old table statistics, ordered outbox messages (`IOrderedMessage`) were delivered more than ten times more slowly ([measurement](docs/benchmarks/features.md#ordered-delivery))
+
 ## 1.0.0-preview.4 - 2026-12-30
 
 Applications with an outbox need a migration: see [moving from 1.0.0-preview.3](docs/guide/efcore.md#moving-from-100-preview3).
