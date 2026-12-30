@@ -4,6 +4,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+### Changed
+- Clearer descriptions and tags on nuget.org, and a page of its own for each add-on package
+
 ## 1.0.0 - 2026-12-30
 
 The first stable version. From here on, an update within 1.x needs no change in your code. Coming from 1.0.0-preview.4, build your projects again; the database needs no migration.

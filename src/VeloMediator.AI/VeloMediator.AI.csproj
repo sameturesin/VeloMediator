@@ -3,11 +3,14 @@
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>true</IsPackable>
     <IsAotCompatible>true</IsAotCompatible>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <Title>VeloMediator.AI: queries of the VeloMediator mediator as tools for AI models</Title>
-    <Description>Offers chosen VeloMediator queries as tools (function calling) for AI models through Microsoft.Extensions.AI, with the permission checks and all other behaviors of the application. Also works for a server of the Model Context Protocol.</Description>
-    <PackageTags>mediator ai tools function-calling microsoft-extensions-ai mcp cqrs velomediator dotnet</PackageTags>
+    <Description>Offers chosen VeloMediator mediator queries as tools (function calling) for AI models through Microsoft.Extensions.AI, with the permission checks and all other behaviors of the application. Also works for a server of the Model Context Protocol.</Description>
+    <PackageTags>mediator cqrs ai llm ai-tools function-calling microsoft-extensions-ai mcp model-context-protocol velomediator csharp dotnet</PackageTags>
   </PropertyGroup>
   <ItemGroup>
+    <None Remove="../PACKAGE.md" />
+    <None Include="README.md" Pack="true" PackagePath="" />
     <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <ProjectReference Include="../VeloMediator.Abstractions/VeloMediator.Abstractions.csproj" />

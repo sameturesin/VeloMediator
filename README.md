@@ -1,10 +1,17 @@
 # VeloMediator
 
 [![CI](https://github.com/sameturesin/VeloMediator/actions/workflows/ci.yml/badge.svg)](https://github.com/sameturesin/VeloMediator/actions/workflows/ci.yml)
+[![NuGet](https://img.shields.io/nuget/v/VeloMediator)](https://www.nuget.org/packages/VeloMediator)
 [![.NET](https://img.shields.io/badge/.NET-10%20%7C%2011-512bd4)](#getting-started)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-A mediator for .NET that finds your handlers at compile time. Commands and queries are part of the type system, mistakes are build errors, and a scoped request costs less time and memory than with the libraries we measured.
+A mediator for .NET that finds your handlers at compile time, and a free, Apache-2.0 alternative to MediatR. Commands and queries are part of the type system, mistakes are build errors, and a scoped request costs less time and memory than with the libraries we measured.
+
+```shell
+dotnet add package VeloMediator
+```
+
+Still on MediatR 12? [A command line tool](#coming-from-mediatr) rewrites most of your code.
 
 [Guide](docs/guide/README.md) · [Türkçe kılavuz](docs/tr/README.md) · [Samples](samples) · [Coming from MediatR](docs/guide/migrating-from-mediatr.md) · [Changelog](CHANGELOG.md)
 

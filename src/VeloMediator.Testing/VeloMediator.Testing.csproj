@@ -2,11 +2,14 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <Title>VeloMediator.Testing: test helpers for the VeloMediator mediator</Title>
-    <Description>Mediator test helpers for VeloMediator: a fake mediator with canned responses, a recorder for real pipelines, and assertions about sent and published messages.</Description>
-    <PackageTags>mediator testing fake mock cqrs velomediator dotnet</PackageTags>
+    <Description>Mediator test helpers for VeloMediator: a fake mediator with prepared responses, a recorder for real pipelines, and assertions about sent and published messages.</Description>
+    <PackageTags>mediator cqrs testing unit-testing integration-testing fake mock test-helpers velomediator csharp dotnet</PackageTags>
   </PropertyGroup>
   <ItemGroup>
+    <None Remove="../PACKAGE.md" />
+    <None Include="README.md" Pack="true" PackagePath="" />
     <ProjectReference Include="../VeloMediator/VeloMediator.csproj" />
   </ItemGroup>
 </Project>

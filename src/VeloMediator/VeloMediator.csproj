@@ -3,9 +3,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>true</IsPackable>
     <IsAotCompatible>true</IsAotCompatible>
-    <Title>VeloMediator: source-generated mediator for .NET</Title>
-    <Description>Source-generated mediator for .NET with CQRS, pipeline behaviors and compile-time checks. A free alternative to MediatR with a familiar API.</Description>
-    <PackageTags>mediator mediatr mediatr-alternative mediator-pattern cqrs pipeline source-generator aot dotnet</PackageTags>
+    <Title>VeloMediator: source-generated mediator for .NET, a MediatR alternative</Title>
+    <Description>Source-generated mediator for .NET with CQRS, pipeline behaviors, notifications, streams and compile-time checks. A free, Apache-2.0 alternative to MediatR with a familiar API and a migration tool. Works with native AOT.</Description>
+    <PackageTags>mediator mediatr mediatr-alternative mediator-pattern cqrs command query handler notifications pipeline pipeline-behavior source-generator aot dependency-injection csharp dotnet</PackageTags>
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackGenerator</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
   <ItemGroup>

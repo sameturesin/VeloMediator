@@ -2,11 +2,14 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <Title>VeloMediator.EntityFrameworkCore: transactions and outbox for the VeloMediator mediator</Title>
-    <Description>Mediator behaviors for EF Core: one transaction for each command, domain events, a transactional outbox and inbox, and idempotent commands. For SQL Server and PostgreSQL.</Description>
-    <PackageTags>mediator efcore outbox inbox idempotency transaction domain-events cqrs velomediator dotnet</PackageTags>
+    <Description>Mediator behaviors for EF Core: one transaction for each command, domain events, a transactional outbox and inbox, idempotent commands and recurring commands. For SQL Server and PostgreSQL.</Description>
+    <PackageTags>mediator cqrs efcore entity-framework-core transaction unit-of-work domain-events ddd outbox outbox-pattern transactional-outbox inbox idempotency sqlserver postgresql velomediator csharp dotnet</PackageTags>
   </PropertyGroup>
   <ItemGroup>
+    <None Remove="../PACKAGE.md" />
+    <None Include="README.md" Pack="true" PackagePath="" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
     <ProjectReference Include="../VeloMediator.Abstractions/VeloMediator.Abstractions.csproj" />

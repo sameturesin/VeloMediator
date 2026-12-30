@@ -3,11 +3,14 @@
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>true</IsPackable>
     <IsAotCompatible>true</IsAotCompatible>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <Title>VeloMediator.Behaviors: ready-made behaviors for the VeloMediator mediator</Title>
-    <Description>Mediator pipeline behaviors for VeloMediator: logging, validation, authorization, audit, caching, timeouts and retries.</Description>
-    <PackageTags>mediator pipeline behaviors validation caching authorization audit resilience cqrs velomediator dotnet</PackageTags>
+    <Description>Ready-made mediator pipeline behaviors for VeloMediator: logging, validation with FluentValidation, authorization, audit, feature switches, caching with HybridCache, timeouts and retries.</Description>
+    <PackageTags>mediator cqrs pipeline pipeline-behavior behaviors logging validation fluentvalidation authorization audit feature-flags caching hybridcache resilience retry timeout velomediator csharp dotnet</PackageTags>
   </PropertyGroup>
   <ItemGroup>
+    <None Remove="../PACKAGE.md" />
+    <None Include="README.md" Pack="true" PackagePath="" />
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Resilience" />

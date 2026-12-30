@@ -1,6 +1,6 @@
 # Plan
 
-Mark items when they are done, so that a new session can continue from here. Rules: `CLAUDE.md`. Decisions: `docs/adr`.
+Mark items when they are done, so that the work can continue from here. Decisions: `docs/adr`.
 
 **Now: `1.0.0` is stable and on nuget.org since 2026-12-30**, tried from there with all nine packages. Within 1.x nothing may break applications (ADR 0029); packing compares each library with `1.0.0`. Results: `docs/quality.md`, `docs/benchmarks/preview-4.md`, `docs/benchmarks/features.md`. Still open: use in an application written by somebody else.
 

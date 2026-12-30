@@ -1,6 +1,10 @@
 # VeloMediator
 
-A mediator for .NET that finds your handlers at compile time. Commands and queries are part of the type system, mistakes are build errors, and there is no reflection-based dispatch. Works with native AOT and trimming.
+A mediator for .NET that finds your handlers at compile time, and a free, Apache-2.0 alternative to MediatR. Commands and queries are part of the type system, mistakes are build errors, and there is no reflection-based dispatch. Works with native AOT and trimming. Requires .NET 10 or later.
+
+```shell
+dotnet add package VeloMediator
+```
 
 ```csharp
 using VeloMediator;
@@ -29,11 +33,25 @@ internal sealed class GetOrderHandler(ShopDbContext db) : IRequestHandler<GetOrd
 - Modules for solutions with several projects; handlers stay `internal`
 - Traces and metrics for OpenTelemetry, without the content of messages
 
+## Coming from MediatR
+
+A command line tool rewrites the messages, handlers, behaviors and registrations of a MediatR 12 solution. It shows the changes first and writes only when you ask:
+
+```shell
+dotnet tool install --global VeloMediator.Migration
+velomediator-migrate            # only shows what would change
+velomediator-migrate --write    # changes the files
+```
+
+[The migration guide](https://github.com/sameturesin/VeloMediator/blob/main/docs/guide/migrating-from-mediatr.md) also lists what behaves differently.
+
+## Packages
+
 | Package | Use it for |
 |---|---|
 | `VeloMediator` | The application, and every project with handlers |
 | `VeloMediator.Abstractions` | Projects that only contain messages |
-| `VeloMediator.Behaviors` | Logging, validation, authorization, audit, caching, timeouts and retries |
+| `VeloMediator.Behaviors` | Logging, validation, authorization, audit, feature switches, caching, timeouts and retries |
 | `VeloMediator.AspNetCore` | Failures as ProblemDetails responses |
 | `VeloMediator.EntityFrameworkCore` | Transactions, domain events, outbox, idempotent commands, recurring commands |
 | `VeloMediator.AI` | Queries as tools for AI models |

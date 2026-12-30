@@ -7,8 +7,8 @@
     <ToolCommandName>velomediator-migrate</ToolCommandName>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <Title>VeloMediator.Migration: moves a solution from MediatR to VeloMediator</Title>
-    <Description>A command line tool that rewrites MediatR 12 messages, handlers, behaviors, registrations and package references for VeloMediator, and lists what needs a person. Not affiliated with MediatR.</Description>
-    <PackageTags>mediator mediatr migration dotnet-tool velomediator dotnet</PackageTags>
+    <Description>A command line tool that migrates a solution from MediatR 12 to VeloMediator, a free mediator under Apache-2.0. It rewrites messages, handlers, behaviors, registrations and package references, and lists what needs a person. Not affiliated with MediatR.</Description>
+    <PackageTags>mediator mediatr mediatr-alternative mediatr-migration migration migrate codemod roslyn cqrs dotnet-tool cli velomediator csharp dotnet</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <None Remove="../PACKAGE.md" />

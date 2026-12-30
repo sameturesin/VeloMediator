@@ -5,7 +5,7 @@
     <PackageType>Template</PackageType>
     <Title>VeloMediator.Templates: item templates for the VeloMediator mediator</Title>
     <Description>Mediator item templates for dotnet new: a module, a command, a query and a notification for VeloMediator, each with its handler.</Description>
-    <PackageTags>mediator template dotnet-new cqrs velomediator dotnet</PackageTags>
+    <PackageTags>mediator cqrs template templates item-template dotnet-new command query velomediator csharp dotnet</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/sameturesin/VeloMediator</PackageProjectUrl>
     <PackageReleaseNotes>https://github.com/sameturesin/VeloMediator/blob/main/CHANGELOG.md</PackageReleaseNotes>
