@@ -44,18 +44,18 @@ VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>.CachingBehavior(Micr
 VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 VeloMediator.Behaviors.IAuditWriter
 VeloMediator.Behaviors.IAuditWriter.Write(VeloMediator.Behaviors.AuditEntry! entry, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
-VeloMediator.Behaviors.IPermissionChecker
-VeloMediator.Behaviors.IPermissionChecker.Check(string! permission, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<VeloMediator.Behaviors.PermissionResult>
+VeloMediator.Behaviors.IPermissionChecker (forwarded, contained in VeloMediator.Abstractions)
+VeloMediator.Behaviors.IPermissionChecker.Check(string! permission, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<VeloMediator.Behaviors.PermissionResult> (forwarded, contained in VeloMediator.Abstractions)
 VeloMediator.Behaviors.IRequestUser (forwarded, contained in VeloMediator.Abstractions)
 VeloMediator.Behaviors.IRequestUser.GroupId.get -> string? (forwarded, contained in VeloMediator.Abstractions)
 VeloMediator.Behaviors.IRequestUser.UserId.get -> string? (forwarded, contained in VeloMediator.Abstractions)
 VeloMediator.Behaviors.LoggingBehavior<TRequest, TResponse>
 VeloMediator.Behaviors.LoggingBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 VeloMediator.Behaviors.LoggingBehavior<TRequest, TResponse>.LoggingBehavior(Microsoft.Extensions.Logging.ILogger<VeloMediator.Behaviors.RequestLog!>! logger, Microsoft.Extensions.Options.IOptions<VeloMediator.Behaviors.RequestLoggingOptions!>! options) -> void
-VeloMediator.Behaviors.PermissionResult
-VeloMediator.Behaviors.PermissionResult.Denied = 0 -> VeloMediator.Behaviors.PermissionResult
-VeloMediator.Behaviors.PermissionResult.Granted = 2 -> VeloMediator.Behaviors.PermissionResult
-VeloMediator.Behaviors.PermissionResult.NotSignedIn = 1 -> VeloMediator.Behaviors.PermissionResult
+VeloMediator.Behaviors.PermissionResult (forwarded, contained in VeloMediator.Abstractions)
+VeloMediator.Behaviors.PermissionResult.Denied = 0 -> VeloMediator.Behaviors.PermissionResult (forwarded, contained in VeloMediator.Abstractions)
+VeloMediator.Behaviors.PermissionResult.Granted = 2 -> VeloMediator.Behaviors.PermissionResult (forwarded, contained in VeloMediator.Abstractions)
+VeloMediator.Behaviors.PermissionResult.NotSignedIn = 1 -> VeloMediator.Behaviors.PermissionResult (forwarded, contained in VeloMediator.Abstractions)
 VeloMediator.Behaviors.RequestLog
 VeloMediator.Behaviors.RequestLoggingOptions
 VeloMediator.Behaviors.RequestLoggingOptions.RequestLoggingOptions() -> void

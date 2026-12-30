@@ -12,8 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddMediatorProblemDetails();
 builder.Services.AddHybridCache();
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<IRequestUser, HttpUser>();
+builder.Services.AddHttpRequestUser(); // the sample has no sign-in, so there is nobody yet
 builder.Services.AddSingleton<IAuditWriter, AuditToLog>();
 builder.Services.AddCatalog();
 builder.Services.AddOrders(builder.Configuration.GetConnectionString("Orders") ?? "Data Source=orders.db");

@@ -1,9 +1,15 @@
 #nullable enable
 VeloMediator.AllowEveryoneAttribute
 VeloMediator.AllowEveryoneAttribute.AllowEveryoneAttribute() -> void
+VeloMediator.Behaviors.IPermissionChecker
+VeloMediator.Behaviors.IPermissionChecker.Check(string! permission, object! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<VeloMediator.Behaviors.PermissionResult>
 VeloMediator.Behaviors.IRequestUser
 VeloMediator.Behaviors.IRequestUser.GroupId.get -> string?
 VeloMediator.Behaviors.IRequestUser.UserId.get -> string?
+VeloMediator.Behaviors.PermissionResult
+VeloMediator.Behaviors.PermissionResult.Denied = 0 -> VeloMediator.Behaviors.PermissionResult
+VeloMediator.Behaviors.PermissionResult.Granted = 2 -> VeloMediator.Behaviors.PermissionResult
+VeloMediator.Behaviors.PermissionResult.NotSignedIn = 1 -> VeloMediator.Behaviors.PermissionResult
 VeloMediator.CacheScope
 VeloMediator.CacheScope.Everyone = 0 -> VeloMediator.CacheScope
 VeloMediator.CacheScope.Group = 2 -> VeloMediator.CacheScope
