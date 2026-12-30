@@ -66,6 +66,9 @@ VeloMediator.ICacheKey.CacheKey.get -> string!
 VeloMediator.ICacheTags
 VeloMediator.ICacheTags.CacheTags.get -> System.Collections.Generic.IEnumerable<string!>!
 VeloMediator.ICommand<TResponse>
+VeloMediator.ICurrentTransaction
+VeloMediator.ICurrentTransaction.AfterCommit(System.Func<System.Threading.Tasks.Task!>! action) -> void
+VeloMediator.ICurrentTransaction.IsOpen.get -> bool
 VeloMediator.IDomainEvent
 VeloMediator.IFailureResult<TSelf>
 VeloMediator.IFailureResult<TSelf>.FromFailure(VeloMediator.Failure! failure) -> TSelf

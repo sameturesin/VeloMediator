@@ -53,8 +53,9 @@ public sealed class CachedAttribute(CacheScope scope) : Attribute
     public int ExpirationSeconds { get; set; }
 
     /// <summary>
-    /// How long one server may keep the response in its own memory. 0 means as long as <see cref="ExpirationSeconds"/>. With several
-    /// servers, this is how long another server may still answer with a response that a command has made invalid.
+    /// How long one server may keep the response in its own memory. 0 means as long as <see cref="ExpirationSeconds"/>. When several
+    /// servers share no distributed cache, this is how long another server may still answer with a response that a command has made
+    /// invalid. With a shared one, the others notice it within a few seconds.
     /// </summary>
     public int LocalExpirationSeconds { get; set; }
 

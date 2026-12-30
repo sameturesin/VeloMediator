@@ -54,6 +54,13 @@ public sealed record GetOurs(string Name) : IQuery<int>, ICacheKey
     public string CacheKey => Name;
 }
 
+// Unlike a Result<int>, JSON can read its response.
+[Cached(CacheScope.Everyone, ExpirationSeconds = 60, LocalExpirationSeconds = 30, Tags = ["prices"])]
+public sealed record GetTagged(string Name) : IQuery<int>, ICacheKey
+{
+    public string CacheKey => Name;
+}
+
 public sealed record Uncached(string Name) : IQuery<Result<int>>, ICacheTags
 {
     public IEnumerable<string> CacheTags => ["prices"];
@@ -86,7 +93,7 @@ public sealed class Script
 internal sealed class Handler(Script script)
     : IRequestHandler<Pay, Result<int>>, IRequestHandler<GetPrice, Result<int>>, IRequestHandler<GetMine, Result<int>>, IRequestHandler<Uncached, Result<int>>,
         IRequestHandler<RepeatableCommand, Result<int>>, IRequestHandler<QuickQuery, Result<int>>, IRequestHandler<NamedPipeline, Result<int>>,
-        IRequestHandler<Plain, int>, IRequestHandler<GetOurs, int>, IStreamQueryHandler<Export, int>
+        IRequestHandler<Plain, int>, IRequestHandler<GetOurs, int>, IRequestHandler<GetTagged, int>, IStreamQueryHandler<Export, int>
 {
     public ValueTask<Result<int>> Handle(Pay request, CancellationToken cancellationToken) => script.Handle(cancellationToken);
 
@@ -105,6 +112,8 @@ internal sealed class Handler(Script script)
     public async ValueTask<int> Handle(Plain request, CancellationToken cancellationToken) => (await script.Handle(cancellationToken)).Value;
 
     public async ValueTask<int> Handle(GetOurs request, CancellationToken cancellationToken) => (await script.Handle(cancellationToken)).Value;
+
+    public async ValueTask<int> Handle(GetTagged request, CancellationToken cancellationToken) => (await script.Handle(cancellationToken)).Value;
 
     public async IAsyncEnumerable<int> Handle(Export query, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {

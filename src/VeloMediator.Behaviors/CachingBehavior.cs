@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Logging;
 
@@ -25,8 +26,12 @@ public sealed class CacheLog
 /// <param name="cache">The cache. Register it with <c>AddHybridCache</c>.</param>
 /// <param name="logger">The logger.</param>
 /// <param name="user">Whose responses these are. Needed only for the scopes <see cref="CacheScope.User"/> and <see cref="CacheScope.Group"/>.</param>
+/// <param name="transaction">
+/// The transaction of the scope. While it is open, queries run without the cache, and responses become invalid after the commit.
+/// </param>
+/// <param name="distributed">The cache that several servers share, if there is one. Only its presence matters here.</param>
 [Honors(typeof(CachedAttribute)), Honors(typeof(InvalidatesCacheAttribute))]
-public sealed partial class CachingBehavior<TRequest, TResponse>(HybridCache cache, ILogger<CacheLog> logger, IRequestUser? user = null) : IPipelineBehavior<TRequest, TResponse>
+public sealed partial class CachingBehavior<TRequest, TResponse>(HybridCache cache, ILogger<CacheLog> logger, IRequestUser? user = null, ICurrentTransaction? transaction = null, IDistributedCache? distributed = null) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : IRequest<TResponse>
 {
     /// <inheritdoc />
@@ -34,7 +39,8 @@ public sealed partial class CachingBehavior<TRequest, TResponse>(HybridCache cac
     {
         if (request is IQuery<TResponse>)
         {
-            return CachePolicy<TRequest>.Cached is { } cached ? Read(cached, request, next, cancellationToken) : next.Invoke(request, cancellationToken);
+            // Inside a transaction, a stored response could be older than the changes of this command, and a new one could be taken back.
+            return CachePolicy<TRequest>.Cached is { } cached && transaction is not { IsOpen: true } ? Read(cached, request, next, cancellationToken) : next.Invoke(request, cancellationToken);
         }
 
         return CachePolicy<TRequest>.Invalidated.Length > 0 || request is ICacheTags ? Change(request, next, cancellationToken) : next.Invoke(request, cancellationToken);
@@ -53,6 +59,11 @@ public sealed partial class CachingBehavior<TRequest, TResponse>(HybridCache cac
         // The length keeps "a" + "b|c" and "a|b" + "c" apart.
         var key = $"{typeof(TRequest).FullName}|{cached.Scope}|{owner.Length}|{owner}|{content}";
         string[] tags = request is ICacheTags t ? [.. cached.Tags, .. t.CacheTags] : cached.Tags;
+        if (tags.Length > 0 && TagStamps.AreNeeded(distributed))
+        {
+            key = await TagStamps.AddTo(key, tags, cache, cancellationToken).ConfigureAwait(false);
+        }
+
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -97,19 +108,32 @@ public sealed partial class CachingBehavior<TRequest, TResponse>(HybridCache cac
         if (Outcome.FailureOf(response) is null)
         {
             string[] tags = request is ICacheTags t ? [.. CachePolicy<TRequest>.Invalidated, .. t.CacheTags] : CachePolicy<TRequest>.Invalidated;
-            try
+            if (transaction is { IsOpen: true })
             {
-                await cache.RemoveByTagAsync(tags, CancellationToken.None).ConfigureAwait(false);
+                // Now, another request could read the old data and store it again.
+                transaction.AfterCommit(() => Forget(tags));
             }
-#pragma warning disable CA1031 // The command has already happened. Reporting a failure would invite the caller to do it again.
-            catch (Exception e)
-#pragma warning restore CA1031
+            else
             {
-                LogStale(logger, e, typeof(TRequest).Name);
+                await Forget(tags).ConfigureAwait(false);
             }
         }
 
         return response;
+    }
+
+    private async Task Forget(string[] tags)
+    {
+        try
+        {
+            await cache.InvalidateTagsAsync(tags, CancellationToken.None).ConfigureAwait(false);
+        }
+#pragma warning disable CA1031 // The command has already happened. Reporting a failure would invite the caller to do it again.
+        catch (Exception e)
+#pragma warning restore CA1031
+        {
+            LogStale(logger, e, typeof(TRequest).Name);
+        }
     }
 
     private string? Owner(CacheScope scope)

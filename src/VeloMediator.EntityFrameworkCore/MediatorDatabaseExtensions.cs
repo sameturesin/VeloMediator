@@ -33,6 +33,8 @@ public static class MediatorDatabaseExtensions
         services.AddSingleton<Database>(static p => p.GetRequiredService<Database<TContext>>());
         services.TryAddSingleton<DatabaseCatalog>();
         services.TryAddSingleton<MessageTypes>();
+        services.TryAddScoped<CurrentTransaction>();
+        services.TryAddScoped<ICurrentTransaction>(static p => p.GetRequiredService<CurrentTransaction>());
         services.ConfigureDbContext<TContext>(static (p, o) => o.AddInterceptors(p.GetRequiredService<Database<TContext>>().Interceptor));
         if (options.RunWorker)
         {

@@ -40,8 +40,9 @@ VeloMediator.Behaviors.CachedResponse<TResponse>.Equals(VeloMediator.Behaviors.C
 VeloMediator.Behaviors.CachedResponse<TResponse>.Response.get -> TResponse
 VeloMediator.Behaviors.CachedResponse<TResponse>.Response.init -> void
 VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>
-VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>.CachingBehavior(Microsoft.Extensions.Caching.Hybrid.HybridCache! cache, Microsoft.Extensions.Logging.ILogger<VeloMediator.Behaviors.CacheLog!>! logger, VeloMediator.Behaviors.IRequestUser? user = null) -> void
+VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>.CachingBehavior(Microsoft.Extensions.Caching.Hybrid.HybridCache! cache, Microsoft.Extensions.Logging.ILogger<VeloMediator.Behaviors.CacheLog!>! logger, VeloMediator.Behaviors.IRequestUser? user = null, VeloMediator.ICurrentTransaction? transaction = null, Microsoft.Extensions.Caching.Distributed.IDistributedCache? distributed = null) -> void
 VeloMediator.Behaviors.CachingBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
+VeloMediator.Behaviors.HybridCacheTagExtensions
 VeloMediator.Behaviors.IAuditWriter
 VeloMediator.Behaviors.IAuditWriter.Write(VeloMediator.Behaviors.AuditEntry! entry, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 VeloMediator.Behaviors.IPermissionChecker (forwarded, contained in VeloMediator.Abstractions)
@@ -92,3 +93,4 @@ static VeloMediator.Behaviors.AuditEntry.operator !=(VeloMediator.Behaviors.Audi
 static VeloMediator.Behaviors.AuditEntry.operator ==(VeloMediator.Behaviors.AuditEntry? left, VeloMediator.Behaviors.AuditEntry? right) -> bool
 static VeloMediator.Behaviors.CachedResponse<TResponse>.operator !=(VeloMediator.Behaviors.CachedResponse<TResponse>? left, VeloMediator.Behaviors.CachedResponse<TResponse>? right) -> bool
 static VeloMediator.Behaviors.CachedResponse<TResponse>.operator ==(VeloMediator.Behaviors.CachedResponse<TResponse>? left, VeloMediator.Behaviors.CachedResponse<TResponse>? right) -> bool
+static VeloMediator.Behaviors.HybridCacheTagExtensions.InvalidateTagsAsync(this Microsoft.Extensions.Caching.Hybrid.HybridCache! cache, System.Collections.Generic.IEnumerable<string!>! tags, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

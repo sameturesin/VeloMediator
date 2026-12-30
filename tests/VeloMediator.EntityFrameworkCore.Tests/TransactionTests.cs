@@ -167,6 +167,90 @@ public sealed class TransactionTests(Databases databases)
     }
 
     [Theory, OnBothServers]
+    public async Task Work_after_the_commit_waits_for_the_outer_command(Server server)
+    {
+        await using var shop = await Shop.Create(databases, server);
+        List<string> events = [];
+        shop.Script.Work = async (call, db, services, ct) =>
+        {
+            var transaction = services.GetRequiredService<ICurrentTransaction>();
+            Assert.True(transaction.IsOpen);
+            transaction.AfterCommit(async () => events.Add($"{call}: {await shop.Orders()} saved, open: {transaction.IsOpen}"));
+            db.Orders.Add(new Order { Product = "outer" });
+            await services.GetRequiredService<ISender>().Send(new WorkInside("x"), ct);
+            events.Add($"{call}: inner is done");
+            return call == 1 ? No : 1;
+        };
+        await shop.Send(new Work("x")); // fails, so its work is forgotten
+        await shop.Send(new Work("x"));
+        Assert.Equal(["1: inner is done", "2: inner is done", "2: 1 saved, open: False"], events);
+
+        await using var scope = shop.Services.CreateAsyncScope();
+        var outside = scope.ServiceProvider.GetRequiredService<ICurrentTransaction>();
+        Assert.False(outside.IsOpen);
+        Assert.Throws<InvalidOperationException>(() => outside.AfterCommit(static () => Task.CompletedTask));
+    }
+
+    [Theory, OnBothServers]
+    public async Task Work_of_an_attempt_that_was_lost_is_forgotten(Server server)
+    {
+        await using var shop = await Shop.Create(databases, server);
+        List<int> done = [];
+        shop.Script.Work = async (call, db, services, ct) =>
+        {
+            services.GetRequiredService<ICurrentTransaction>().AfterCommit(() =>
+            {
+                done.Add(call);
+                return Task.CompletedTask;
+            });
+            if (call == 1)
+            {
+                await shop.Kill(db);
+            }
+
+            db.Orders.Add(new Order { Product = "pen" });
+            await db.SaveChangesAsync(ct);
+            return call;
+        };
+        await shop.Send(new Work("x"));
+        Assert.Equal([2], done);
+    }
+
+    [Theory, OnBothServers]
+    public async Task When_nobody_knows_whether_it_was_committed_the_work_is_done(Server server)
+    {
+        // Clearing a cache too often is harmless. Forgetting it once is not.
+        Shop? shop = null;
+        await using var created = shop = await Shop.Create(databases, server, context: o => o.AddInterceptors(new BeforeCommit(db => shop!.Kill(db))));
+        var done = 0;
+        shop.Script.Work = (_, db, services, _) =>
+        {
+            db.Orders.Add(new Order { Product = "pen" });
+            services.GetRequiredService<ICurrentTransaction>().AfterCommit(() => Task.FromResult(++done));
+            return Task.FromResult<Result<int>>(1);
+        };
+        await Assert.ThrowsAsync<CommitOutcomeUnknownException>(() => shop.Send(new Work("x")));
+        Assert.Equal(1, done);
+    }
+
+    [Theory, OnBothServers]
+    public async Task An_error_after_the_commit_neither_repeats_the_command_nor_stops_the_other_work(Server server)
+    {
+        await using var shop = await Shop.Create(databases, server);
+        var done = 0;
+        shop.Script.Work = (_, db, services, _) =>
+        {
+            db.Orders.Add(new Order { Product = "pen" });
+            var transaction = services.GetRequiredService<ICurrentTransaction>();
+            transaction.AfterCommit(static () => throw new TimeoutException());
+            transaction.AfterCommit(() => Task.FromResult(++done));
+            return Task.FromResult<Result<int>>(1);
+        };
+        await Assert.ThrowsAsync<TimeoutException>(() => shop.Send(new Work("x")));
+        Assert.Equal((1, 1, 1), (shop.Script.Calls, await shop.Orders(), done));
+    }
+
+    [Theory, OnBothServers]
     public async Task A_cancellation_takes_everything_back(Server server)
     {
         await using var shop = await Shop.Create(databases, server);
