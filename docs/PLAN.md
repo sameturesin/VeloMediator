@@ -2,7 +2,7 @@
 
 Mark items when they are done, so that the work can continue from here. Decisions: `docs/adr`.
 
-**Now: `1.0.0` is stable and on nuget.org since 2026-12-30**, tried from there with all nine packages. Within 1.x nothing may break applications (ADR 0029); packing compares each library with `1.0.0`. Results: `docs/quality.md`, `docs/benchmarks/preview-4.md`, `docs/benchmarks/features.md`. Still open: use in an application written by somebody else.
+**Now: `1.1.0` is on nuget.org since 2026-12-31**, tried from there with all nine packages. `1.0.0` was the first stable version. Within 1.x nothing may break applications (ADR 0029); packing compares each library with `1.0.0`. Results: `docs/quality.md`, `docs/benchmarks/preview-4.md`, `docs/benchmarks/features.md`. Still open: use in an application written by somebody else.
 
 A stage is done when the build has no warnings, all tests pass, and the documents are current. Every stage ends with a short report: what is done, what was verified with command output, what could not be verified, what is next.
 
