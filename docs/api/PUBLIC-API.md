@@ -128,6 +128,8 @@ services.AddMediatorProblemDetails();                          // for a RequestF
 result.ToHttpResult(r => TypedResults.Ok(r.Value));            // also failure.ToHttpResult()
 result.ToActionResult(r => Ok(r.Value));                       // also failure.ToActionResult()
 failure.ToProblemDetails(422);
+services.AddHttpRequestUser(o => o.GroupIdClaim = "tenant");   // IRequestUser from the claims
+services.AddClaimPermissions();                                // IPermissionChecker; or AddPolicyPermissions()
 ```
 
 ## VeloMediator.EntityFrameworkCore
@@ -137,7 +139,11 @@ services.AddMediatorDatabase<ShopDb>(o => o.MaxAttempts = 20); // in addition to
 modelBuilder.AddMediatorTables();                              // outbox, inbox, idempotent commands
 m.AddBehavior(typeof(TransactionBehavior<,>)).AddBehavior(typeof(IdempotencyBehavior<,>));
 db.AddToOutbox(message);
-await db.RetryOutboxMessageAsync(id, cancellationToken);
+Guid id = db.AddToOutbox(message, deliverAt);                  // not before this time
+await db.CancelOutboxMessageAsync(id, cancellationToken);
+await db.RetryOutboxMessageAsync(id, cancellationToken);       // or RetryAllOutboxMessagesAsync(name)
+OutboxStatus status = await db.GetOutboxStatusAsync(cancellationToken);
+await services.DeliverOutboxAsync(until, cancellationToken);   // without a worker, and in tests
 
 // In VeloMediator.Abstractions, so that a domain project needs nothing else:
 public interface IDomainEvent : INotification;                 // handled inside the transaction

@@ -56,24 +56,25 @@ Oluşan hatanın türü `Validation`, kodu `validation` olur; her sorun için bi
 
 ## Yetki
 
-İzni mesaj söyler, kararı sizin sınıfınız verir:
+İzni mesaj söyler, kararı bir `IPermissionChecker` verir:
 
 ```csharp
 [RequirePermission("orders.cancel")] // birden çok yazılırsa hepsi gerekir
 public sealed record CancelOrder(int Id) : ICommand<Result<Unit>>;
+```
 
-internal sealed class ClaimPermissions(IHttpContextAccessor accessor) : IPermissionChecker
+`VeloMediator.AspNetCore` paketinde iki hazır denetleyici var: [biri claim, biri policy için](aspnetcore.md#isteği-kim-gönderiyor) (1.0.0-preview.3 sonrası). İzinler başka bir yerden geliyorsa kendiniz yazın:
+
+```csharp
+internal sealed class StoredPermissions(IRequestUser user, PermissionStore store) : IPermissionChecker
 {
-    public ValueTask<PermissionResult> Check(string permission, object request, CancellationToken cancellationToken)
-    {
-        var user = accessor.HttpContext?.User;
-        return new(user?.Identity?.IsAuthenticated != true ? PermissionResult.NotSignedIn
-            : user.HasClaim("permission", permission) ? PermissionResult.Granted
-            : PermissionResult.Denied);
-    }
+    public async ValueTask<PermissionResult> Check(string permission, object request, CancellationToken cancellationToken)
+        => user.UserId is not { } id ? PermissionResult.NotSignedIn
+            : await store.Has(id, permission, cancellationToken) ? PermissionResult.Granted
+            : PermissionResult.Denied;
 }
 
-builder.Services.AddScoped<IPermissionChecker, ClaimPermissions>();
+builder.Services.AddScoped<IPermissionChecker, StoredPermissions>();
 ```
 
 Denetleyici isteği de aldığı için "bu sipariş bu kullanıcının mı" sorusunu yanıtlayabilir. Stream sorguları için `StreamAuthorizationBehavior<,>` ekleyin.
@@ -97,7 +98,7 @@ internal sealed class AuditTable(IDbContextFactory<AuditDbContext> databases) : 
 ```
 
 - Yukarıdaki gibi ayrı bir `DbContext` kullanın. Handler'ınkini kullanırsanız başarısız bir komutun kaydı, o komutun yarım kalan işini de veritabanına yazabilir.
-- Kullanıcının kim olduğunu `IRequestUser` söyler. Bir kez yazarsınız; önbellek de onu kullanır.
+- Kullanıcının kim olduğunu `IRequestUser` söyler; önbellek de onu kullanır. Web uygulamasında [`AddHttpRequestUser`](aspnetcore.md#isteği-kim-gönderiyor) onu kaydeder, başka yerde bir kez kendiniz yazarsınız.
 - Kayıt yazılamazsa komutun sonucu değişmez, çünkü iş olup bitmiştir. Kayıt bu durumda hata loguna düşer.
 
 ## Önbellek

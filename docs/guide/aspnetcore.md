@@ -1,4 +1,4 @@
-# Failures in ASP.NET Core
+# ASP.NET Core: failures and the signed-in user
 
 ```shell
 dotnet add package VeloMediator.AspNetCore --prerelease
@@ -49,6 +49,27 @@ Both give the same answer:
 - `AddMediatorProblemDetails` also answers a `RequestFailedException` this way. It is thrown when a behavior refuses a request whose response type cannot hold a failure. Other exceptions stay status 500 without their text.
 - For another status, use `TypedResults.Problem(failure.ToProblemDetails(422))`.
 - To add fields to every answer, use `CustomizeProblemDetails` of ASP.NET Core.
+
+## Who sends the request?
+
+Audit, caching and idempotency need an `IRequestUser`, and `[RequirePermission]` needs an `IPermissionChecker`. Both can come from the sign-in of ASP.NET Core (after 1.0.0-preview.3):
+
+```csharp
+builder.Services.AddHttpRequestUser(o => o.GroupIdClaim = "tenant");
+builder.Services.AddClaimPermissions();   // or AddPolicyPermissions()
+```
+
+| Method | What it does |
+|---|---|
+| `AddHttpRequestUser` | `UserId` is the claim `NameIdentifier`, or `sub`. Change the list `UserIdClaims` for another one. `GroupId` is null until you choose `GroupIdClaim` |
+| `AddClaimPermissions` | Grants `[RequirePermission("orders.cancel")]` to a user with the claim `permission` = `orders.cancel`. Another claim type: `AddClaimPermissions("scope")` |
+| `AddPolicyPermissions` | The name is an authorization policy. The request is its resource, so an `AuthorizationHandler` can look at the content |
+
+- Only claims of an identity that is signed in count.
+- **A user who is signed in but has no identifier is an exception**, not nobody. Otherwise several users would share their idempotency keys. Choose a claim that never changes, not a name or a mail address.
+- Outside of a web request, for example in an outbox handler, there is no user.
+- Your own class wins if you register it first.
+- Each permission needs a claim of its own. A single claim with several values separated by spaces, as in some `scope` claims, does not match.
 
 [The Clean Architecture sample](../../samples/CleanArchitecture) uses this package and most of the [ready-made behaviors](ready-made-behaviors.md).
 

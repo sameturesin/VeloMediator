@@ -49,6 +49,19 @@ provider.GetRequiredService<MessageRecorder>().ShouldHavePublished<OrderPlaced>(
 
 Handlers are created on demand, so the dependencies of other handlers do not have to be registered. The same helpers work on the `Services` of a `WebApplicationFactory`.
 
+## The outbox
+
+With EF Core, do not wait for the worker. Deliver the messages when the test wants it (`VeloMediator.EntityFrameworkCore`, after 1.0.0-preview.3):
+
+```csharp
+await provider.SendInScope(new PlaceOrder("keyboard"), ct);
+await provider.DeliverOutboxAsync(cancellationToken: ct);          // also what the handlers store
+
+await provider.DeliverOutboxAsync(until: DateTimeOffset.UtcNow.AddDays(2), ct); // the reminder of tomorrow, today
+```
+
+With `until`, messages that a handler schedules during the call wait for the next call. An exception of a handler arrives in the test as an `AggregateException`. For that, set `o.RunWorker = false`; a worker that runs at the same time takes some of the messages and only logs their errors. Use a real SQL Server or PostgreSQL, for example with Testcontainers.
+
 Several providers in one process do not influence each other, so tests can run in parallel.
 
 Next: [performance and interceptors](performance.md)

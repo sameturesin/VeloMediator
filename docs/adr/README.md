@@ -23,3 +23,5 @@ Each record says what was decided, why, and what was measured or left unverified
 | [0017](0017-outbox-and-inbox.md) | Outbox with leases, inbox for each handler, at least once |
 | [0018](0018-idempotency.md) | Idempotency keys in the transaction of the command |
 | [0019](0019-migration-tool.md) | The MediatR migration tool reads syntax only and shows before it writes |
+| [0020](0020-outbox-operations.md) | Delayed messages, numbers and delivery on demand without new tables or dependencies |
+| [0021](0021-http-user.md) | The user and the permissions of a web request |

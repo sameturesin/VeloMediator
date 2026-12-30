@@ -121,11 +121,58 @@ builder.Services.AddMediatorDatabase<ShopDb>(o =>
 
 Aynı süreçten gelen mesaj commit'ten hemen sonra teslim edilir, worker sıradaki kontrolü beklemez. Bu sinyal yalnız behavior commit ettiğinde veya `SaveChanges` transaction olmadan çalıştığında gönderilir. Kendi commit'inizden sonra mesajı sıradaki kontrol bulur.
 
-`GivenUpAt` dolu satırları **izleyin**, örneğin bir health check ile:
+### Şimdi değil, sonra
+
+Bir mesaj zamanını bekleyebilir (1.0.0-preview.3 sonrası): yarınki hatırlatma veya 15 dakika sonra biten rezervasyon.
 
 ```csharp
-var lost = await db.Set<OutboxEntry>().CountAsync(e => e.GivenUpAt != null, cancellationToken);
+var reminder = db.AddToOutbox(new PaymentReminderDue(order.Id), clock.GetUtcNow().AddDays(1)); // mesajın kimliğini döner
+await db.CancelOutboxMessageAsync(reminder, cancellationToken);                                // zamanında ödendiyse
 ```
+
+- Verinizle aynı commit'te saklanır, yeniden başlatmada kaybolmaz, zamanı gelince ilk kontrolde teslim edilir.
+- Event oluşturan entity zaman seçemez. Bir `IDomainEvent` oluşturun ve handler'ında `AddToOutbox` çağırın; ikisi aynı transaction'dadır.
+- `CancelOutboxMessageAsync` sizin transaction'ınıza dahildir. Teslim başladıysa false döner; bu yüzden handler, hatırlatmanın hâlâ gerekli olup olmadığına baksın.
+- Her gece tekrarlanan iş için zamanlayıcı kullanın. Bu özellik, tek bir zamanda tek bir mesaj içindir.
+
+### İzleme
+
+Vazgeçilen mesaj bir insanı bekler, yani birinin haberi olmalıdır (1.0.0-preview.3 sonrası):
+
+```csharp
+var status = await db.GetOutboxStatusAsync(cancellationToken);
+```
+
+| Özellik | Anlamı |
+|---|---|
+| `Waiting`, `OldestWaiting` | Şimdi teslim edilebilir. En eskisi dakikalardır bekliyorsa worker'lar yetişemiyor veya çalışmıyordur |
+| `Running` | Handler'ları çalışıyor |
+| `Retrying` | Hata verdi, sıradaki denemeyi bekliyor |
+| `Scheduled` | İleri bir zaman için |
+| `GivenUp` | Çok kez hata verdi. `db.RetryAllOutboxMessagesAsync()` hepsini, `RetryAllOutboxMessagesAsync("orders.receipt-due.v1")` bu addakileri yeniden teslim eder; `CancelOutboxMessageAsync(id)` birini siler |
+
+ASP.NET Core health check örneği:
+
+```csharp
+internal sealed class OutboxCheck(ShopDb db) : IHealthCheck
+{
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
+    {
+        var status = await db.GetOutboxStatusAsync(cancellationToken);
+        return status.GivenUp == 0 && status.OldestWaiting < TimeSpan.FromMinutes(5)
+            ? HealthCheckResult.Healthy()
+            : HealthCheckResult.Degraded($"{status.GivenUp} mesajdan vazgeçildi, en eskisi {status.OldestWaiting} süredir bekliyor.");
+    }
+}
+
+builder.Services.AddHealthChecks().AddCheck<OutboxCheck>("outbox");
+```
+
+Worker aynı sayıları 15 saniyede bir ve yalnız dinleyen varken [metrik](izleme.md) olarak da bildirir: `velomediator.outbox.state` etiketli `velomediator.outbox.messages` ve saniye olarak `velomediator.outbox.oldest_waiting`. `velomediator.outbox.context` etiketi context'in adıdır. **Her sunucu bütün veritabanının sayılarını bildirir**; sunucular arasında toplamı değil en büyüğü alın.
+
+### Worker olmadan ve testlerde
+
+`DeliverOutboxAsync`, zamanı gelmiş her şeyi hemen teslim eder ve hiçbir şey kalmayınca döner (1.0.0-preview.3 sonrası). Bkz. [test](test.md#outbox). `RunWorker = false` ile arada bir başlatılan programlara da uygundur.
 
 ### Ad ve sürüm
 

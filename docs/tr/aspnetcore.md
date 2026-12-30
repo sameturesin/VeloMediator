@@ -1,4 +1,4 @@
-# ASP.NET Core'da hatalar
+# ASP.NET Core: hatalar ve oturum
 
 ```shell
 dotnet add package VeloMediator.AspNetCore --prerelease
@@ -49,6 +49,27 @@ public async Task<ActionResult<OrderDto>> Get(int id, CancellationToken ct)
 - `AddMediatorProblemDetails`, `RequestFailedException` için de bu yanıtı üretir. Bu istisna, yanıt tipi hata taşıyamayan bir isteği behavior reddettiğinde fırlatılır. Diğer istisnalar metinleri gösterilmeden 500 olarak kalır.
 - Başka bir durum kodu için `TypedResults.Problem(failure.ToProblemDetails(422))` kullanın.
 - Her yanıta alan eklemek için ASP.NET Core'un `CustomizeProblemDetails` ayarını kullanın.
+
+## İsteği kim gönderiyor?
+
+Denetim kaydı, önbellek ve idempotency bir `IRequestUser`, `[RequirePermission]` ise bir `IPermissionChecker` ister. İkisi de ASP.NET Core oturumundan gelebilir (1.0.0-preview.3 sonrası):
+
+```csharp
+builder.Services.AddHttpRequestUser(o => o.GroupIdClaim = "tenant");
+builder.Services.AddClaimPermissions();   // veya AddPolicyPermissions()
+```
+
+| Metot | Ne yapar |
+|---|---|
+| `AddHttpRequestUser` | `UserId`, `NameIdentifier` veya `sub` claim'idir. Başkası için `UserIdClaims` listesini değiştirin. `GroupIdClaim` seçilmedikçe `GroupId` null'dır |
+| `AddClaimPermissions` | `[RequirePermission("orders.cancel")]` iznini, `permission` = `orders.cancel` claim'i olan kullanıcıya verir. Başka claim tipi: `AddClaimPermissions("scope")` |
+| `AddPolicyPermissions` | Ad, bir yetki policy'sidir. İstek policy'ye resource olarak verilir; `AuthorizationHandler` içeriğe bakabilir |
+
+- Yalnız oturum açmış kimliğin claim'leri sayılır.
+- **Oturumu açık ama kimlik numarası olmayan kullanıcı istisnaya yol açar**, "kimse yok" sayılmaz. Yoksa birkaç kullanıcı idempotency anahtarlarını paylaşırdı. Ad veya e-posta değil, hiç değişmeyen bir claim seçin.
+- Web isteği dışında, örneğin outbox handler'ında, kullanıcı yoktur.
+- Kendi sınıfınızı önce kaydederseniz o geçerli olur.
+- Her izin ayrı bir claim olmalıdır. Bazı `scope` claim'lerindeki gibi boşlukla ayrılmış tek değer eşleşmez.
 
 [Clean Architecture örneği](../../samples/CleanArchitecture) bu paketi ve [hazır behavior'ların](hazir-behaviorlar.md) çoğunu kullanır.
 

@@ -18,12 +18,14 @@ builder.Services.AddOpenTelemetry()
 | `Handle OrderPlaced` | arka plandaki her handler, yayımlayanın izi içinde |
 | `Deliver OrderConfirmed` | bir [outbox](efcore.md) mesajının her handler'ı ve transaction'ı, komutun izi içinde |
 
-`velomediator.message.duration` histogramı aynı süreyi saniye olarak ölçer. Etiketler: mesajın tip adı, türü ve hata varsa istisnanın tipi.
+`velomediator.message.duration` histogramı aynı süreyi saniye olarak ölçer. Etiketler: mesajın tip adı, türü, istisna varsa onun tipi (`error.type`) ve başarısız sonucun türü (`velomediator.failure.kind`, örneğin `validation` veya `not_found`; 1.0.0-preview.3 sonrası).
 
 - Dinleyen yoksa hiçbir nesne oluşturulmaz, bellek ayrılmaz.
 - **Mesajın içeriği ve istisnanın metni hiçbir zaman yazılmaz.** İkisinde de kişisel veri olabilir.
 - Çağıranın iptali hata sayılmaz.
-- İstisna atmadan dönen başarısız sonuç, tamamlanmış sayılır. Kütüphane sizin sonuç tipinizi bilmez.
+- Başarısız sonuç, sonuç tipiniz `IHasFailure` uyguluyorsa görülür. Yalnız türü yazılır. `unexpected` ve `unavailable` izi hatalı işaretler; `validation` gibi diğerleri işaretlemez, çünkü bozulan bir şey yoktur.
+
+[Outbox](efcore.md#izleme) worker'ı da teslim edemediklerini bildirir.
 
 ## Mesaj haritası
 

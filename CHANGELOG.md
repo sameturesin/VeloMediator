@@ -4,6 +4,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+### Added
+- `VeloMediator.AspNetCore`: `AddHttpRequestUser` takes the user from the claims, `AddClaimPermissions` and `AddPolicyPermissions` answer `[RequirePermission]`
+- Messages of the outbox for later: `AddToOutbox(message, deliverAt)`, and `CancelOutboxMessageAsync`
+- `GetOutboxStatusAsync` and the metrics `velomediator.outbox.messages` and `velomediator.outbox.oldest_waiting` show what is not delivered
+- `RetryAllOutboxMessagesAsync` revives all messages that were given up
+- `DeliverOutboxAsync` delivers without a worker, for tests and for programs that are started from time to time
+- Tag `velomediator.failure.kind` on traces and metrics for a request that failed without an exception
+
+### Changed
+- `IPermissionChecker` and `PermissionResult` moved to `VeloMediator.Abstractions`. Namespace and compiled programs stay as they are
+- A `RequestFailedException` marks an activity as an error only for the kinds `Unexpected` and `Unavailable`. A request that is not valid is no error of the application
+
 ## 1.0.0-preview.3 - 2026-12-29
 
 The code is the same as in 1.0.0-preview.2.

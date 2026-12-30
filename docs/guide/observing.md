@@ -24,12 +24,15 @@ The histogram `velomediator.message.duration` measures the same in seconds.
 |---|---|
 | `velomediator.message.type` | `Shop.PlaceOrder` |
 | `velomediator.message.kind` | `command`, `query`, `request`, `stream`, `notification` |
+| `velomediator.failure.kind` | `validation`, `not_found`: a [failure](behaviors.md) that was returned without an exception, or a `RequestFailedException` (after 1.0.0-preview.3) |
 | `error.type` | the type of the exception, or `canceled` in the metric when the caller canceled |
 
 - Without a listener nothing is created and nothing is allocated.
 - The **content of a message and the text of an exception are never recorded**. Both may contain personal data.
 - A cancellation by the caller is not marked as an error.
-- A failed result that was returned without an exception counts as completed, because the library does not know your result type.
+- A failed result is seen if your result type implements `IHasFailure`. Only its kind is recorded. `unexpected` and `unavailable` mark the activity as an error; the other kinds, such as `validation`, do not, because nothing is broken then.
+
+The worker of the [outbox](efcore.md#watching-it) also reports what it has not delivered.
 
 ## Message map
 

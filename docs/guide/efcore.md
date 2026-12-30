@@ -121,11 +121,58 @@ builder.Services.AddMediatorDatabase<ShopDb>(o =>
 
 A message from the same process is delivered right after its commit; the worker does not wait for the next poll. That signal is only sent when the behavior commits, or when `SaveChanges` runs without a transaction. After a commit of your own, the next poll finds the message.
 
-**Watch** for rows with `GivenUpAt`, for example with a health check:
+### Later, not now
+
+A message can wait for its time (after 1.0.0-preview.3): a reminder tomorrow, or the end of a reservation in 15 minutes.
 
 ```csharp
-var lost = await db.Set<OutboxEntry>().CountAsync(e => e.GivenUpAt != null, cancellationToken);
+var reminder = db.AddToOutbox(new PaymentReminderDue(order.Id), clock.GetUtcNow().AddDays(1)); // returns the identifier
+await db.CancelOutboxMessageAsync(reminder, cancellationToken);                                // when it was paid in time
 ```
+
+- It is stored in the same commit as your data, survives a restart, and is delivered by the next poll after its time.
+- An entity that raises events cannot choose a time. Raise an `IDomainEvent`, and call `AddToOutbox` in its handler. It is the same transaction.
+- `CancelOutboxMessageAsync` belongs to your transaction, and answers false when the delivery has started. So let the handler check whether the reminder is still needed.
+- For something that happens every night, use a scheduler. This is for one message at one time.
+
+### Watching it
+
+A message that was given up waits for a person, and somebody must hear about it (after 1.0.0-preview.3):
+
+```csharp
+var status = await db.GetOutboxStatusAsync(cancellationToken);
+```
+
+| Property | Meaning |
+|---|---|
+| `Waiting`, `OldestWaiting` | Could be delivered now. If the oldest one has waited for minutes, the workers do not keep up or do not run |
+| `Running` | Handlers are at work |
+| `Retrying` | Failed, and waits for the next attempt |
+| `Scheduled` | Meant for later |
+| `GivenUp` | Failed too often. `db.RetryAllOutboxMessagesAsync()` delivers all of them again, `RetryAllOutboxMessagesAsync("orders.receipt-due.v1")` those with this name, and `CancelOutboxMessageAsync(id)` deletes one |
+
+A health check of ASP.NET Core:
+
+```csharp
+internal sealed class OutboxCheck(ShopDb db) : IHealthCheck
+{
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
+    {
+        var status = await db.GetOutboxStatusAsync(cancellationToken);
+        return status.GivenUp == 0 && status.OldestWaiting < TimeSpan.FromMinutes(5)
+            ? HealthCheckResult.Healthy()
+            : HealthCheckResult.Degraded($"{status.GivenUp} messages were given up, the oldest one waits for {status.OldestWaiting}.");
+    }
+}
+
+builder.Services.AddHealthChecks().AddCheck<OutboxCheck>("outbox");
+```
+
+The worker reports the same as [metrics](observing.md), every 15 seconds and only while somebody listens: `velomediator.outbox.messages` with the tag `velomediator.outbox.state`, and `velomediator.outbox.oldest_waiting` in seconds. The tag `velomediator.outbox.context` is the name of the context. **Every server reports the numbers of the whole database**, so take the maximum over the servers, not the sum.
+
+### Without a worker, and in tests
+
+`DeliverOutboxAsync` delivers everything that is due now and returns when nothing is left (after 1.0.0-preview.3). See [testing](testing.md#the-outbox). It also suits a program that is started from time to time, with `RunWorker = false`.
 
 ### Names and versions
 

@@ -49,6 +49,19 @@ provider.GetRequiredService<MessageRecorder>().ShouldHavePublished<OrderPlaced>(
 
 Handler'lar gerektiğinde oluşturulur; test etmediğiniz handler'ların bağımlılıklarını kaydetmeniz gerekmez. Aynı yardımcılar `WebApplicationFactory` nesnesinin `Services` özelliğinde de çalışır.
 
+## Outbox
+
+EF Core ile worker'ı beklemeyin. Mesajları test istediği anda teslim ettirin (`VeloMediator.EntityFrameworkCore`, 1.0.0-preview.3 sonrası):
+
+```csharp
+await provider.SendInScope(new PlaceOrder("klavye"), ct);
+await provider.DeliverOutboxAsync(cancellationToken: ct);          // handler'ların sakladıkları da dahil
+
+await provider.DeliverOutboxAsync(until: DateTimeOffset.UtcNow.AddDays(2), ct); // yarının hatırlatması, bugün
+```
+
+`until` verildiğinde, handler'ın o çağrı sırasında ileri tarihe koyduğu mesaj sıradaki çağrıyı bekler. Handler'ın istisnası teste `AggregateException` olarak gelir. Bunun için `o.RunWorker = false` yapın; aynı anda çalışan worker mesajların bir kısmını alır ve hatalarını yalnız loglar. Gerçek SQL Server veya PostgreSQL kullanın, örneğin Testcontainers ile.
+
 Aynı süreçteki sağlayıcılar birbirini etkilemez, testler paralel koşabilir.
 
 Sonraki: [performans](performans.md)

@@ -56,24 +56,25 @@ The failure has the kind `Validation`, the code `validation`, and one detail for
 
 ## Authorization
 
-The message states the permission, your class decides:
+The message states the permission, an `IPermissionChecker` decides:
 
 ```csharp
 [RequirePermission("orders.cancel")] // several attributes: all are needed
 public sealed record CancelOrder(int Id) : ICommand<Result<Unit>>;
+```
 
-internal sealed class ClaimPermissions(IHttpContextAccessor accessor) : IPermissionChecker
+`VeloMediator.AspNetCore` has two checkers, [one for claims and one for policies](aspnetcore.md#who-sends-the-request) (after 1.0.0-preview.3). For permissions from somewhere else, write one:
+
+```csharp
+internal sealed class StoredPermissions(IRequestUser user, PermissionStore store) : IPermissionChecker
 {
-    public ValueTask<PermissionResult> Check(string permission, object request, CancellationToken cancellationToken)
-    {
-        var user = accessor.HttpContext?.User;
-        return new(user?.Identity?.IsAuthenticated != true ? PermissionResult.NotSignedIn
-            : user.HasClaim("permission", permission) ? PermissionResult.Granted
-            : PermissionResult.Denied);
-    }
+    public async ValueTask<PermissionResult> Check(string permission, object request, CancellationToken cancellationToken)
+        => user.UserId is not { } id ? PermissionResult.NotSignedIn
+            : await store.Has(id, permission, cancellationToken) ? PermissionResult.Granted
+            : PermissionResult.Denied;
 }
 
-builder.Services.AddScoped<IPermissionChecker, ClaimPermissions>();
+builder.Services.AddScoped<IPermissionChecker, StoredPermissions>();
 ```
 
 The checker gets the request too, so it can ask whether this order belongs to this user. For stream queries add `StreamAuthorizationBehavior<,>`.
@@ -97,7 +98,7 @@ internal sealed class AuditTable(IDbContextFactory<AuditDbContext> databases) : 
 ```
 
 - Use a `DbContext` of its own, as above. With the one of the handler, the entry of a failed command could save the half-finished work of that command.
-- `IRequestUser` says who the user is. You implement it once, and caching uses it too.
+- `IRequestUser` says who the user is. Caching uses it too. In a web application, [`AddHttpRequestUser`](aspnetcore.md#who-sends-the-request) registers it; elsewhere you implement it once.
 - If the entry cannot be written, the command keeps its result, because it has already happened. The entry goes to the error log instead.
 
 ## Caching
