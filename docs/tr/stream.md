@@ -28,6 +28,25 @@ await foreach (var row in sender.Stream(new ExportOrders(2026), cancellationToke
 - Handler'ın kodu ilk kayıt istenince başlar, okuyan durunca biter; ortada durursa da.
 - Scope, son kayıt okunana kadar açık kalmalıdır. Web isteğinde öyledir.
 
+## Log ve süre sınırı
+
+`VeloMediator.Behaviors` paketinde stream için de behavior'lar var (log ve süre sınırı 1.0.0-preview.3 sonrası):
+
+```csharp
+builder.Services.AddMediator(m => m
+    .AddModule<ShopModule>()
+    .AddBehavior(typeof(StreamLoggingBehavior<,>))
+    .AddBehavior(typeof(StreamAuthorizationBehavior<,>))
+    .AddBehavior(typeof(StreamFeatureBehavior<,>))
+    .AddBehavior(typeof(StreamTimeoutBehavior<,>)));
+```
+
+- **`StreamLoggingBehavior`** sonda tek satır yazar: ad, kayıt sayısı, sonuç ve **handler'ın** harcadığı süre. Okuyanın kayıtlarla uğraştığı süre sayılmaz. Erken duran okuyucu hata değildir.
+- **`StreamTimeoutBehavior`** sıradaki kaydı bekleme süresini 30 saniyeyle sınırlar. Yani dışa aktarma bir saat sürebilir ama takılıp kalamaz. Süre dolunca handler iptal edilir ve okuyan `timeout` kodlu bir `RequestFailedException` alır. Süreyi `RequestResilienceOptions.StreamTimeout` ile, tek sorgu için `[Resilience(TimeoutSeconds = 120)]` ile değiştirin.
+- Stream yeniden denenmez, çünkü okuyan kayıtların bir kısmını almıştır. Stream sorgusunda `Retries` veya `Pipeline` istisna fırlatır.
+
+## Kendi behavior'ınız
+
 `IStreamBehavior<TQuery, T>` bütün akışı görür ve aynı `AddBehavior` ile eklenir. [İngilizce sayfada](../guide/streams.md) kayıt sayan bir örnek var.
 
 Sonraki: [çok projeli çözümler](moduller.md)

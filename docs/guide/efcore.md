@@ -173,7 +173,7 @@ await db.CancelOutboxMessageAsync(reminder, cancellationToken);                 
 - It is stored in the same commit as your data, survives a restart, and is delivered by the next poll after its time.
 - An entity that raises events cannot choose a time. Raise an `IDomainEvent`, and call `AddToOutbox` in its handler. It is the same transaction.
 - `CancelOutboxMessageAsync` belongs to your transaction, and answers false when the delivery has started. So let the handler check whether the reminder is still needed.
-- For something that happens every night, use a scheduler. This is for one message at one time.
+- For something that happens every night, use a [recurring command](#recurring-commands). This is for one message at one time.
 
 ### Watching it
 
@@ -220,7 +220,49 @@ The table holds the name from `[MessageName]`, never the name of a class. You ca
 
 Properties may be added if old messages without them still make sense. For any other change, add a class with the next version (`...v2`) and keep the old one until the old messages are gone. During a rolling update an old server may meet a new name. It tries again later, so a new server gets the message.
 
+**The build can watch over this** (after 1.0.0-preview.3). Run this once and commit the file `stored-messages.txt` that it writes beside each project with outbox messages:
+
+```shell
+dotnet build -p:VeloMediatorUpdateStoredMessages=true
+```
+
+From then on, a change that stored messages cannot follow is a warning ([VMED038](../diagnostics/VMED038.md)), for example a new property without a default value, or a renamed one. After a harmless change, the build asks you to run the command again ([VMED039](../diagnostics/VMED039.md)). The command never records a breaking change. What a `JsonConverter` of your own writes is not checked.
+
 Messages are stored as readable JSON until they are cleaned up. Store identifiers rather than personal data. Logs only contain the name, the identifier and the exception. **The exception is logged as your handler threw it**, so do not put content into its text.
+
+## Recurring commands
+
+A command that runs by a schedule, however many servers there are (after 1.0.0-preview.3):
+
+```csharp
+builder.Services.AddRecurringCommand("shop.delete-old-baskets", "0 2 * * *", at => new DeleteOldBaskets(at.AddDays(-30)), o =>
+{
+    o.TimeZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul"); // default UTC
+    o.UserId = "system";                                                 // for IRequestUser; default nobody
+});
+
+protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddMediatorTables().AddRecurringCommandTable(); // then a migration
+```
+
+It is an ordinary command with all behaviors. `at` is the time for which the run was planned, so a late run still works on the right day.
+
+| Schedule | Runs |
+|---|---|
+| `0 2 * * *` | every night at two |
+| `*/15 8-17 * * MON-FRI` | every 15 minutes during office hours |
+| `30 6 1 * *` | on the first of the month at half past six |
+| `@hourly`, `@daily`, `@weekly`, `@monthly`, `@yearly` | at the start of each |
+
+The fields are minute, hour, day of the month, month, day of the week. If both days are given, one of them is enough, as in cron. A schedule that is not valid is an exception when the application starts.
+
+- **One server runs it.** The end of the run is noted in the transaction of the command. So its changes in the database happen once for each run, also when the process crashes in the middle: another server repeats the run after about a minute. Without `TransactionBehavior`, or for calls to other systems, a run may happen twice after a crash.
+- **It never overlaps with itself.** Runs that were missed, because a run took too long or no server was up, count once. With `SkipAfter`, a run that is too late is left out.
+- **A failed run** is repeated: 3 attempts, with pauses of 1 and 2 minutes. Then an error is logged and the schedule goes on. An attempt may take 1 hour (`TimeLimit`).
+- It starts up to 10 seconds after its time.
+- `db.RunRecurringCommandNowAsync("shop.delete-old-baskets")` runs it now, for example from an administration page. The table `RecurringCommands` shows the next time, the last success and the last error.
+- **When the clock changes:** a run at 02:30 in the night without that hour happens at 03:30. In the night with two of them, it runs once.
+- If you change the schedule, the new one counts as soon as a new server starts. An old server that restarts during a rolling update may put its schedule back; the new servers correct that after 10 minutes.
+- With `[RequirePermission]` on the command, your checker must accept the user that you set in `UserId`.
 
 ## Idempotency
 
@@ -259,7 +301,7 @@ A command uses the context of its project. An outbox handler uses the context of
 
 ## Moving from 1.0.0-preview.3
 
-The outbox table gets the columns `UserId`, `GroupId`, `OrderingKey` and `Position`, an index, and the sequence `OutboxPositions`. Add a migration and apply it **before** the new version starts. All new columns are optional, so servers with the old version keep working during a rolling update. Use `IOrderedMessage` only when no old server is left, because an old worker does not know about the order.
+The outbox table gets the columns `UserId`, `GroupId`, `OrderingKey` and `Position`, an index, and the sequence `OutboxPositions`. Add a migration and apply it **before** the new version starts. The tables for recurring commands and the audit are new and only needed if you use them. All new columns are optional, so servers with the old version keep working during a rolling update. Use `IOrderedMessage` only when no old server is left, because an old worker does not know about the order.
 
 ## Limits
 

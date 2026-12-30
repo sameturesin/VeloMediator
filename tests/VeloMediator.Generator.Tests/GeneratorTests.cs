@@ -146,7 +146,7 @@ public sealed class GeneratorTests
         string[] steps = ["Handlers", "Behaviors"];
         Assert.All(steps, step => Assert.All(result.TrackedSteps[step].SelectMany(static s => s.Outputs), static o => Assert.True(o.Reason is IncrementalStepRunReason.Cached or IncrementalStepRunReason.Unchanged)));
         var outputs = result.TrackedOutputSteps.SelectMany(static s => s.Value).SelectMany(static s => s.Outputs).ToArray();
-        Assert.Equal(5, outputs.Length);
+        Assert.Equal(6, outputs.Length);
         Assert.All(outputs, static o => Assert.Equal(IncrementalStepRunReason.Cached, o.Reason));
     }
 

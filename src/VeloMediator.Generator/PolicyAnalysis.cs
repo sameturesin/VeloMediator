@@ -38,6 +38,11 @@ internal static class PolicyAnalysis
             Report(Diagnostics.NoPermissionDeclared);
         }
 
+        if (ToolProblem(type) is { } problem)
+        {
+            Report(problem);
+        }
+
         if (Implements(type, "IDomainEvent") && Discovery.StrategyOf(type) is ("Parallel" or "Background") and var strategy)
         {
             Report(Diagnostics.EventLeavesTransaction, strategy);
@@ -79,6 +84,12 @@ internal static class PolicyAnalysis
                 Report(Diagnostics.RepetitionNotRecognized);
             }
 
+            // A contracts project has no analyzer of its own.
+            if (!SymbolEqualityComparer.Default.Equals(message.Message.ContainingAssembly, context.Compilation.Assembly) && message.Message is INamedTypeSymbol named && ToolProblem(named) is { } problem)
+            {
+                Report(problem);
+            }
+
             foreach (var name in new[] { Permission, Cached, Invalidates, Resilience, Feature }.Where(n => Has(message.Message, n)))
             {
                 if (!IsHonored(name))
@@ -115,6 +126,13 @@ internal static class PolicyAnalysis
             bool Applies(INamedTypeSymbol behavior) => Discovery.Match(context.Compilation, behavior, message) is not null;
         }
     }
+
+    /// <summary>What is wrong with a message that an AI model may call.</summary>
+    private static DiagnosticDescriptor? ToolProblem(INamedTypeSymbol type)
+        => !Has(type, "AIToolAttribute") ? null
+            : !Implements(type, "IQuery`1") ? Diagnostics.NotATool
+            : Discovery.IsConcrete(type) && !Has(type, Permission) && !Has(type, "AllowEveryoneAttribute") ? Diagnostics.ToolIsOpen
+            : null;
 
     private static string[] Honors(INamedTypeSymbol behavior)
         => [.. behavior.GetAttributes().Where(static a => a.AttributeClass is { } c && Discovery.Is(c, "HonorsAttribute") && a.ConstructorArguments.Length == 1)

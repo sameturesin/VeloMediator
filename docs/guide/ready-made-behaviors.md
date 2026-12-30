@@ -38,7 +38,7 @@ Writes the name, the time and the outcome of each request. The content of messag
 builder.Services.Configure<RequestLoggingOptions>(o => o.SlowThreshold = TimeSpan.FromMilliseconds(500)); // default: 1 second
 ```
 
-The behavior does not log the exception itself. Whoever handles it does, for example ASP.NET Core.
+The behavior does not log the exception itself. Whoever handles it does, for example ASP.NET Core. For stream queries there is [`StreamLoggingBehavior<,>`](streams.md#logging-and-time-limits).
 
 ## Validation
 
@@ -107,6 +107,24 @@ builder.Services.AddSingleton<IFeatureSwitches, FeaturesFromConfiguration>();
 ## Audit
 
 Records which command ran, who sent it, when, how long it took and how it ended. The content is never in the entry. Queries are not recorded.
+
+With EF Core, the table is ready (after 1.0.0-preview.3, in `VeloMediator.EntityFrameworkCore`, for every relational provider):
+
+```csharp
+builder.Services.AddAuditWriter<ShopDb>();                                                  // and AddBehavior(typeof(AuditBehavior<,>))
+
+protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddAuditTable(); // then a migration
+
+var failed = await db.Set<AuditTableEntry>()
+    .Where(e => e.UserId == user && e.Outcome == AuditOutcome.Failed)
+    .OrderByDescending(e => e.StartedAt).Take(50).ToListAsync(cancellationToken);
+```
+
+- Each entry is saved on its own, after the command. So refused and failed commands are recorded too, although their transaction was taken back.
+- **A process that dies between the commit and the entry leaves none.** If you must prove every single change, write a history in the transaction of the command as well, for example in the handler of a domain event.
+- Nothing is deleted, unless you set `o.KeepAudit = TimeSpan.FromDays(365)` in `AddMediatorDatabase`. The worker for the outbox then cleans up.
+
+To store entries elsewhere, write an `IAuditWriter`:
 
 ```csharp
 internal sealed class AuditTable(IDbContextFactory<AuditDbContext> databases) : IAuditWriter
@@ -184,7 +202,7 @@ public sealed record ReserveStock(string Product) : ICommand<Result<Unit>>;
 builder.Services.Configure<RequestResilienceOptions>(o => o.QueryRetries = 1);
 ```
 
-All attempts share one scope, and so one `DbContext`. A limit works only if the handler passes its `CancellationToken` on ([VMED017](../diagnostics/VMED017.md)). If EF Core already retries with `EnableRetryOnFailure`, set `QueryRetries` to 0, or the attempts multiply.
+All attempts share one scope, and so one `DbContext`. A limit works only if the handler passes its `CancellationToken` on ([VMED017](../diagnostics/VMED017.md)). If EF Core already retries with `EnableRetryOnFailure`, set `QueryRetries` to 0, or the attempts multiply. For stream queries there is [`StreamTimeoutBehavior<,>`](streams.md#logging-and-time-limits).
 
 ## Your own behavior for an attribute
 

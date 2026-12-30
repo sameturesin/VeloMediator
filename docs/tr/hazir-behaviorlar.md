@@ -38,7 +38,7 @@ Her isteğin adını, süresini ve sonucunu yazar. Mesajın içeriği ile hata v
 builder.Services.Configure<RequestLoggingOptions>(o => o.SlowThreshold = TimeSpan.FromMilliseconds(500)); // varsayılan: 1 saniye
 ```
 
-Behavior istisnanın kendisini loglamaz. Onu yakalayan loglar, örneğin ASP.NET Core.
+Behavior istisnanın kendisini loglamaz. Onu yakalayan loglar, örneğin ASP.NET Core. Stream sorguları için [`StreamLoggingBehavior<,>`](stream.md#log-ve-süre-sınırı) vardır.
 
 ## Doğrulama
 
@@ -107,6 +107,24 @@ builder.Services.AddSingleton<IFeatureSwitches, FeaturesFromConfiguration>();
 ## Denetim kaydı
 
 Hangi komut çalıştı, kim gönderdi, ne zaman, ne kadar sürdü ve nasıl bitti. İçerik kayda asla girmez. Sorgular kaydedilmez.
+
+EF Core kullanıyorsanız tablo hazırdır (1.0.0-preview.3 sonrası, `VeloMediator.EntityFrameworkCore` içinde, bütün ilişkisel sağlayıcılarla):
+
+```csharp
+builder.Services.AddAuditWriter<ShopDb>();                                                  // ve AddBehavior(typeof(AuditBehavior<,>))
+
+protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddAuditTable(); // sonra bir migration
+
+var failed = await db.Set<AuditTableEntry>()
+    .Where(e => e.UserId == user && e.Outcome == AuditOutcome.Failed)
+    .OrderByDescending(e => e.StartedAt).Take(50).ToListAsync(cancellationToken);
+```
+
+- Her kayıt, komuttan sonra tek başına yazılır. Böylece transaction'ı geri alınan reddedilmiş ve başarısız komutlar da kaydedilir.
+- **Süreç commit ile kayıt arasında ölürse kayıt oluşmaz.** Her değişikliği kanıtlamanız gerekiyorsa komutun transaction'ında ayrıca bir geçmiş yazın, örneğin bir domain event handler'ında.
+- `AddMediatorDatabase` içinde `o.KeepAudit = TimeSpan.FromDays(365)` gibi bir süre vermedikçe hiçbir şey silinmez. Verirseniz temizliği outbox worker'ı yapar.
+
+Kayıtları başka yere yazmak için bir `IAuditWriter` yazın:
 
 ```csharp
 internal sealed class AuditTable(IDbContextFactory<AuditDbContext> databases) : IAuditWriter
@@ -184,7 +202,7 @@ public sealed record ReserveStock(string Product) : ICommand<Result<Unit>>;
 builder.Services.Configure<RequestResilienceOptions>(o => o.QueryRetries = 1);
 ```
 
-Bütün denemeler aynı scope'u, yani aynı `DbContext`'i kullanır. Süre sınırı ancak handler `CancellationToken`'ı ilettiğinde işe yarar ([VMED017](../diagnostics/VMED017.md)). EF Core zaten `EnableRetryOnFailure` ile deniyorsa `QueryRetries` değerini 0 yapın; yoksa denemeler birbiriyle çarpılır.
+Bütün denemeler aynı scope'u, yani aynı `DbContext`'i kullanır. Süre sınırı ancak handler `CancellationToken`'ı ilettiğinde işe yarar ([VMED017](../diagnostics/VMED017.md)). EF Core zaten `EnableRetryOnFailure` ile deniyorsa `QueryRetries` değerini 0 yapın; yoksa denemeler birbiriyle çarpılır. Stream sorguları için [`StreamTimeoutBehavior<,>`](stream.md#log-ve-süre-sınırı) vardır.
 
 ## Öznitelik için kendi behavior'ınız
 

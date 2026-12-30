@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.AI" />
+    <!-- Its versions need Microsoft.Extensions.AI.Abstractions 11, so the net10.0 run stays on the lowest version that the library allows. -->
+    <PackageReference Include="ModelContextProtocol.Core" Condition="'$(TargetFramework)' == 'net11.0'" />
+    <ProjectReference Include="../../src/VeloMediator.AI/VeloMediator.AI.csproj" />
+    <ProjectReference Include="../../src/VeloMediator.Behaviors/VeloMediator.Behaviors.csproj" />
+    <ProjectReference Include="../../src/VeloMediator/VeloMediator.csproj" />
+    <ProjectReference Include="../../src/VeloMediator.Generator/VeloMediator.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

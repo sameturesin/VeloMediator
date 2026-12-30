@@ -2,7 +2,7 @@
 
 VeloMediator contains no code copied from other projects.
 
-The packages depend on `Microsoft.Extensions.DependencyInjection.Abstractions` and `Microsoft.Extensions.Hosting.Abstractions` (MIT, Microsoft), which NuGet installs separately. `VeloMediator.Behaviors` also depends on `FluentValidation` (Apache-2.0), `Microsoft.Extensions.Caching.Abstractions` and `Microsoft.Extensions.Resilience` (both MIT, Microsoft); the last one brings `Polly` (BSD-3-Clause). 
+The packages depend on `Microsoft.Extensions.DependencyInjection.Abstractions` and `Microsoft.Extensions.Hosting.Abstractions` (MIT, Microsoft), which NuGet installs separately. `VeloMediator.Behaviors` also depends on `FluentValidation` (Apache-2.0), `Microsoft.Extensions.Caching.Abstractions` and `Microsoft.Extensions.Resilience` (both MIT, Microsoft); the last one brings `Polly` (BSD-3-Clause). `VeloMediator.EntityFrameworkCore` depends on `Microsoft.EntityFrameworkCore.Relational`, and `VeloMediator.AI` on `Microsoft.Extensions.AI.Abstractions` (both MIT, Microsoft).
 
 The tool package `VeloMediator.Migration` contains unchanged binaries of `Microsoft.CodeAnalysis.Common` and `Microsoft.CodeAnalysis.CSharp` 5.0.0 (Roslyn), under the MIT License:
 

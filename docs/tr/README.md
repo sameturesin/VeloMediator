@@ -8,7 +8,7 @@ Asıl metin İngilizcedir. İkisi farklıysa İngilizcesi geçerlidir.
 2. [Mesajlar, handler'lar ve ömürleri](mesajlar.md)
 3. [Behavior'lar ve başarısız yanıtlar](behaviorlar.md)
 4. [Hazır behavior'lar](hazir-behaviorlar.md): log, doğrulama, yetki, denetim kaydı, önbellek, zaman aşımı ve yeniden deneme
-5. [EF Core](efcore.md): transaction, domain event, outbox, idempotency
+5. [EF Core](efcore.md): transaction, domain event, outbox, yinelenen komutlar, idempotency
 6. [ASP.NET Core'da hatalar](aspnetcore.md)
 7. [Bildirimler](bildirimler.md): handler'ları çalıştırmanın dört yolu
 8. [Stream](stream.md)
@@ -16,7 +16,8 @@ Asıl metin İngilizcedir. İkisi farklıysa İngilizcesi geçerlidir.
 10. [İz, ölçüm ve mesaj haritası](izleme.md)
 11. [Test](test.md)
 12. [Performans](performans.md)
-13. [Sık yapılan hatalar](sik-hatalar.md)
+13. [Yapay zekâ modelleri için araçlar](yapay-zeka-araclari.md)
+14. [Sık yapılan hatalar](sik-hatalar.md)
 
 Bütün özellikleri kullanan tam bir uygulama: [VeloMediator-CleanArchitecture](https://github.com/sameturesin/VeloMediator-CleanArchitecture).
 

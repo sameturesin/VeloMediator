@@ -26,7 +26,7 @@ internal delegate (PipelineNode<TResponse> First, bool AllSingleton) PipelineFac
 /// hottest path (ADR 0004).
 /// </summary>
 /// <remarks>One instance for each service provider. Nothing here is static.</remarks>
-internal sealed class DispatchTable(IServiceProvider root, MediatorBuilder builder) : INotificationCatalog
+internal sealed class DispatchTable(IServiceProvider root, MediatorBuilder builder) : INotificationCatalog, IQueryCatalog
 {
     private readonly BehaviorRegistration[] _behaviors = [.. builder.Behaviors];
     private readonly Lock _lock = new();
@@ -38,6 +38,8 @@ internal sealed class DispatchTable(IServiceProvider root, MediatorBuilder build
         => ReferenceEquals(services, root) ? _root ?? Create(ref _root, isRoot: true) : _scoped ?? Create(ref _scoped, isRoot: false);
 
     IReadOnlyCollection<Type> INotificationCatalog.Notifications => [.. builder.Messages.Values.Where(static e => e.IsNotification).Select(static e => e.Message)];
+
+    IReadOnlyDictionary<Type, Type> IQueryCatalog.Queries => builder.Messages.Values.Where(static e => e.Kind == "query").ToDictionary(static e => e.Message, static e => e.Response!);
 
     IReadOnlyList<NotificationListener> INotificationCatalog.ListenersOf(Type notification)
         => TryFind(_scoped ?? Create(ref _scoped, isRoot: false), notification)?.Listeners() ?? [];
@@ -151,6 +153,9 @@ internal abstract class DispatchEntry(Type message, string kind)
 
     public virtual bool IsNotification => false;
 
+    /// <summary>The type of the response of a request, or null.</summary>
+    public virtual Type? Response => null;
+
     /// <summary>The handlers of a notification, each on its own.</summary>
     public virtual IReadOnlyList<NotificationListener> Listeners() => [];
 
@@ -173,6 +178,8 @@ internal sealed class DispatchEntry<TResponse>(Type request, string kind, Pipeli
 {
     private readonly Lock _lock = new();
     private PipelineNode<TResponse>? _first;
+
+    public override Type Response => typeof(TResponse);
 
     /// <summary>The first step of the pipeline. Built on the first send.</summary>
     public PipelineNode<TResponse> First

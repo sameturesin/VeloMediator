@@ -173,7 +173,7 @@ await db.CancelOutboxMessageAsync(reminder, cancellationToken);                 
 - Verinizle aynı commit'te saklanır, yeniden başlatmada kaybolmaz, zamanı gelince ilk kontrolde teslim edilir.
 - Event oluşturan entity zaman seçemez. Bir `IDomainEvent` oluşturun ve handler'ında `AddToOutbox` çağırın; ikisi aynı transaction'dadır.
 - `CancelOutboxMessageAsync` sizin transaction'ınıza dahildir. Teslim başladıysa false döner; bu yüzden handler, hatırlatmanın hâlâ gerekli olup olmadığına baksın.
-- Her gece tekrarlanan iş için zamanlayıcı kullanın. Bu özellik, tek bir zamanda tek bir mesaj içindir.
+- Her gece tekrarlanan iş için [yinelenen komut](#yinelenen-komutlar) kullanın. Bu özellik, tek bir zamanda tek bir mesaj içindir.
 
 ### İzleme
 
@@ -220,7 +220,49 @@ Tabloda sınıfın adı değil, `[MessageName]` içindeki ad durur. Sınıfın a
 
 Eski mesajlar onlarsız da anlamlıysa yeni özellik ekleyebilirsiniz. Başka her değişiklikte sonraki sürümle (`...v2`) yeni bir sınıf ekleyin ve eski mesajlar bitene kadar eskisini tutun. Kademeli güncelleme sırasında eski bir sunucu yeni bir adla karşılaşabilir. Daha sonra yeniden dener, böylece mesajı yeni bir sunucu alır.
 
+**Bunu derleme sizin için izleyebilir** (1.0.0-preview.3 sonrası). Şu komutu bir kez çalıştırın ve outbox mesajı olan her projenin yanına yazdığı `stored-messages.txt` dosyasını depoya ekleyin:
+
+```shell
+dotnet build -p:VeloMediatorUpdateStoredMessages=true
+```
+
+Bundan sonra, saklanan mesajların uyamayacağı bir değişiklik uyarı verir ([VMED038](../diagnostics/VMED038.md)): örneğin varsayılanı olmayan yeni bir özellik veya adı değişen bir özellik. Zararsız bir değişiklikten sonra derleme, komutu yeniden çalıştırmanızı ister ([VMED039](../diagnostics/VMED039.md)). Komut, bozan bir değişikliği asla kaydetmez. Kendi `JsonConverter`'ınızın ne yazdığı denetlenmez.
+
 Mesajlar temizlenene kadar okunabilir JSON olarak saklanır. Kişisel veri yerine kimlik numarası saklayın. Loglarda yalnız ad, kimlik ve exception bulunur. **Exception, handler'ınızın fırlattığı biçimde loglanır**; metnine içerik koymayın.
+
+## Yinelenen komutlar
+
+Kaç sunucu olursa olsun zamanı gelince çalışan komut (1.0.0-preview.3 sonrası):
+
+```csharp
+builder.Services.AddRecurringCommand("shop.delete-old-baskets", "0 2 * * *", at => new DeleteOldBaskets(at.AddDays(-30)), o =>
+{
+    o.TimeZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul"); // varsayılan UTC
+    o.UserId = "system";                                                 // IRequestUser için; varsayılan: kimse
+});
+
+protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddMediatorTables().AddRecurringCommandTable(); // sonra bir migration
+```
+
+Bütün behavior'lardan geçen sıradan bir komuttur. `at`, çalışmanın planlandığı zamandır; geç kalan çalışma da doğru günü işler.
+
+| Zamanlama | Çalışır |
+|---|---|
+| `0 2 * * *` | her gece saat ikide |
+| `*/15 8-17 * * MON-FRI` | mesai saatlerinde 15 dakikada bir |
+| `30 6 1 * *` | ayın birinde altı buçukta |
+| `@hourly`, `@daily`, `@weekly`, `@monthly`, `@yearly` | her birinin başında |
+
+Alanlar sırayla dakika, saat, ayın günü, ay ve haftanın günüdür. İki gün alanı da doluysa cron'daki gibi birinin tutması yeter. Geçersiz zamanlama, uygulama başlarken istisna fırlatır.
+
+- **Tek sunucu çalıştırır.** Çalışmanın bittiği, komutun transaction'ında not edilir. Böylece veritabanındaki değişiklikler, süreç ortada çökse bile her çalışmada bir kez olur: yaklaşık bir dakika sonra başka bir sunucu çalışmayı tekrarlar. `TransactionBehavior` yoksa veya başka sistemlere çağrı varsa, çökmeden sonra bir çalışma iki kez olabilir.
+- **Kendisiyle çakışmaz.** Çalışma uzun sürdüğü veya hiçbir sunucu açık olmadığı için kaçırılan zamanlar bir kez sayılır. `SkipAfter` ile fazla geciken çalışma atlanır.
+- **Başarısız çalışma** tekrarlanır: 1 ve 2 dakika arayla 3 deneme. Sonra bir hata loglanır ve zamanlama devam eder. Bir deneme en çok 1 saat sürebilir (`TimeLimit`).
+- Zamanından en çok 10 saniye sonra başlar.
+- `db.RunRecurringCommandNowAsync("shop.delete-old-baskets")` onu hemen çalıştırır, örneğin bir yönetim sayfasından. `RecurringCommands` tablosu sıradaki zamanı, son başarıyı ve son hatayı gösterir.
+- **Saat değişince:** o saatin olmadığı gecede 02:30 çalışması 03:30'da olur. Saatin iki kez yaşandığı gecede bir kez çalışır.
+- Zamanlamayı değiştirirseniz yenisi, ilk yeni sunucu başlayınca geçerli olur. Kademeli güncelleme sırasında yeniden başlayan eski bir sunucu kendi zamanlamasını geri koyabilir; yeni sunucular bunu 10 dakika sonra düzeltir.
+- Komutta `[RequirePermission]` varsa izin denetleyiciniz `UserId` ile verdiğiniz kullanıcıyı kabul etmelidir.
 
 ## Idempotency
 
@@ -259,7 +301,7 @@ Komut, kendi projesinin context'ini kullanır. Outbox handler'ı, handler'ın bu
 
 ## 1.0.0-preview.3'ten geçiş
 
-Outbox tablosuna `UserId`, `GroupId`, `OrderingKey` ve `Position` sütunları, bir index ve `OutboxPositions` sequence'i eklenir. Bir migration ekleyin ve yeni sürüm başlamadan **önce** uygulayın. Yeni sütunların hepsi boş kalabilir, bu yüzden kademeli güncellemede eski sürümlü sunucular çalışmaya devam eder. `IOrderedMessage`'ı eski sunucu kalmadığında kullanın, çünkü eski worker sırayı bilmez.
+Outbox tablosuna `UserId`, `GroupId`, `OrderingKey` ve `Position` sütunları, bir index ve `OutboxPositions` sequence'i eklenir. Bir migration ekleyin ve yeni sürüm başlamadan **önce** uygulayın. Yinelenen komutların ve denetim kaydının tabloları yenidir ve yalnız kullanırsanız gerekir. Yeni sütunların hepsi boş kalabilir, bu yüzden kademeli güncellemede eski sürümlü sunucular çalışmaya devam eder. `IOrderedMessage`'ı eski sunucu kalmadığında kullanın, çünkü eski worker sırayı bilmez.
 
 ## Sınırlar
 

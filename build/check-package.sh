@@ -100,6 +100,26 @@ sed 's#Include="VeloMediator.Testing"#Include="VeloMediator.EntityFrameworkCore"
   grep -q "In the database: 1 payment, 1 line of history, 1 message" <<<"$output" && echo "The outbox sample works" || { echo "$output"; exit 1; }
 )
 rm -r outbox
+# The form of stored messages: the build writes the file, accepts it, and reports a change that breaks it.
+mkdir stored && cp nuget.config global.json stored && sed '/OutputType/s#<OutputType>Exe</OutputType>##' PackageCheck.csproj >stored/Stored.csproj
+(
+  cd stored
+  message() { echo "using VeloMediator; [MediatorModule] public sealed partial class Module; [MessageName(\"a.v1\")] public sealed record A($1) : IOutboxMessage; internal sealed class H : INotificationHandler<A> { public ValueTask Handle(A n, CancellationToken c) => default; }" >A.cs; }
+  message "int X" && dotnet build -p:VeloMediatorUpdateStoredMessages=true
+  grep -q '^  X: int$' stored-messages.txt && dotnet build
+  message "int X, int? Y"
+  if output=$(dotnet build 2>&1); then echo "VMED039 was not reported"; exit 1; fi
+  grep -q VMED039 <<<"$output" && dotnet build -p:VeloMediatorUpdateStoredMessages=true && grep -q '^  Y: int?$' stored-messages.txt && dotnet build
+  message "string X, int? Y"
+  if output=$(dotnet build 2>&1); then echo "VMED038 was not reported"; exit 1; fi
+  grep -q VMED038 <<<"$output" && echo "The check of stored messages works"
+)
+rm -r stored
+# Queries as tools for an AI model.
+mkdir ai && cp nuget.config global.json "$root/build/Tools.cs" ai
+sed 's#Include="VeloMediator.Testing"#Include="VeloMediator.AI"#; /Extensions.DependencyInjection/a <PackageReference Include="Microsoft.Extensions.AI" Version="10.0.0" /><PackageReference Include="VeloMediator.Behaviors" Version="'"$version"'" />' PackageCheck.csproj >ai/Tools.csproj
+(cd ai && dotnet build && [ "$(dotnet bin/Debug/net10.0/Tools.dll)" = '{"id":7,"product":"keyboard"}' ] && echo "The tools for AI models work")
+rm -r ai
 # The analyzer must be in the package too.
 echo 'public sealed record Lost : VeloMediator.IQuery<int>;' >Lost.cs
 if output=$(dotnet build 2>&1); then echo "VMED001 was not reported"; exit 1; fi

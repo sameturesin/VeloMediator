@@ -1,4 +1,9 @@
 #nullable enable
+VeloMediator.AIToolAttribute
+VeloMediator.AIToolAttribute.AIToolAttribute(string! description) -> void
+VeloMediator.AIToolAttribute.Description.get -> string!
+VeloMediator.AIToolAttribute.Name.get -> string?
+VeloMediator.AIToolAttribute.Name.set -> void
 VeloMediator.AllowEveryoneAttribute
 VeloMediator.AllowEveryoneAttribute.AllowEveryoneAttribute() -> void
 VeloMediator.Behaviors.AuditEntry
@@ -128,6 +133,8 @@ VeloMediator.IPublisher
 VeloMediator.IPublisher.Publish(object! notification, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 VeloMediator.IPublisher.Publish<TNotification>(TNotification notification, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 VeloMediator.IQuery<TResponse>
+VeloMediator.IQueryCatalog
+VeloMediator.IQueryCatalog.Queries.get -> System.Collections.Generic.IReadOnlyDictionary<System.Type!, System.Type!>!
 VeloMediator.IRequest<TResponse>
 VeloMediator.IRequestHandler<TRequest, TResponse>
 VeloMediator.IRequestHandler<TRequest, TResponse>.Handle(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>

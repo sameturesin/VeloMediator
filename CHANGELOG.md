@@ -16,10 +16,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `HybridCache.InvalidateTagsAsync` clears cached responses on all servers that share a distributed cache
 - `ICurrentTransaction`: work that waits for the commit
 - `DeliverOutboxAsync` delivers without a worker, for tests and for programs that are started from time to time
+- **A warning when a change of an outbox message breaks messages that are already stored.** `stored-messages.txt` beside the project holds their form. Diagnostics VMED038 to VMED040
+- **Recurring commands**: `AddRecurringCommand("shop.cleanup", "0 2 * * *", at => new CleanUp())` sends a command by a schedule, on one server at a time. **Needs a new table**
+- A ready-made audit table: `AddAuditWriter<TContext>()` and `modelBuilder.AddAuditTable()`. **Needs a new table**
+- `StreamLoggingBehavior` and `StreamTimeoutBehavior` for stream queries
+- **New package `VeloMediator.AI`**: queries with `[AITool]` are tools for AI models, through Microsoft.Extensions.AI and the Model Context Protocol, with the permissions of the user. Diagnostics VMED041 and VMED042
 - Tag `velomediator.failure.kind` on traces and metrics for a request that failed without an exception
 
 ### Changed
-- `IPermissionChecker` and `PermissionResult` moved to `VeloMediator.Abstractions`. Namespace and compiled programs stay as they are
+- `IPermissionChecker`, `PermissionResult`, `IAuditWriter`, `AuditEntry` and `AuditOutcome` moved to `VeloMediator.Abstractions`. Namespace and compiled programs stay as they are
 - A `RequestFailedException` marks an activity as an error only for the kinds `Unexpected` and `Unavailable`. A request that is not valid is no error of the application
 - Logs, traces, metrics, audit entries and stored keys name the type arguments of a generic message, and no assembly versions. For a generic message, the inbox and the idempotency keys of the old version are not recognized
 

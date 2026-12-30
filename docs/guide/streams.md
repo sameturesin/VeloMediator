@@ -28,6 +28,25 @@ await foreach (var row in sender.Stream(new ExportOrders(2026), cancellationToke
 - The code of the handler starts with the first item and ends when the reader stops, also in the middle.
 - The scope must live until the last item was read. In a web request it does.
 
+## Logging and time limits
+
+`VeloMediator.Behaviors` has versions of its behaviors for streams (logging and time limits after 1.0.0-preview.3):
+
+```csharp
+builder.Services.AddMediator(m => m
+    .AddModule<ShopModule>()
+    .AddBehavior(typeof(StreamLoggingBehavior<,>))
+    .AddBehavior(typeof(StreamAuthorizationBehavior<,>))
+    .AddBehavior(typeof(StreamFeatureBehavior<,>))
+    .AddBehavior(typeof(StreamTimeoutBehavior<,>)));
+```
+
+- **`StreamLoggingBehavior`** writes one line at the end: the name, the number of items, the outcome, and the time that the **handler** needed. The time in which the reader works with the items does not count. A reader that stops early is no error.
+- **`StreamTimeoutBehavior`** limits each wait for the next item to 30 seconds. So an export may take an hour, but not hang. When the limit is reached, the handler is canceled and the reader gets a `RequestFailedException` with the code `timeout`. Change it with `RequestResilienceOptions.StreamTimeout`, or for one query with `[Resilience(TimeoutSeconds = 120)]`.
+- A stream is never repeated, because the reader already has items. `Retries` or `Pipeline` on a stream query is an exception.
+
+## Your own behavior
+
 A behavior sees the whole stream:
 
 ```csharp

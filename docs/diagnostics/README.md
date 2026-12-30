@@ -39,5 +39,10 @@
 | [VMED035](VMED035.md) | Error | Repeated commands are not recognized |
 | [VMED036](VMED036.md) | Error | Module names a handler that cannot be registered |
 | [VMED037](VMED037.md) | Info | Generic handler has no types here |
+| [VMED038](VMED038.md) | Warning | Stored messages cannot be read any more |
+| [VMED039](VMED039.md) | Warning | Form of a stored message is not recorded |
+| [VMED040](VMED040.md) | Warning | Stored message has no class any more |
+| [VMED041](VMED041.md) | Error | Message cannot be a tool |
+| [VMED042](VMED042.md) | Error | Tool does not say who may use it |
 
 Messages appear in Turkish when the build tools run in Turkish.

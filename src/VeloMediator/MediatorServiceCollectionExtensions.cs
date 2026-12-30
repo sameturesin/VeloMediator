@@ -34,6 +34,7 @@ public static class MediatorServiceCollectionExtensions
         services.AddSingleton(provider => new DispatchTable(provider.GetRequiredService<IServiceProvider>(), builder));
 
         services.AddSingleton<INotificationCatalog>(static provider => provider.GetRequiredService<DispatchTable>());
+        services.AddSingleton<IQueryCatalog>(static provider => provider.GetRequiredService<DispatchTable>());
 
         // Transient: it only holds the provider of the scope that it was resolved from (ADR 0005). Registered by type, not by
         // factory, so that the container compiles the constructor call with the table as a constant.

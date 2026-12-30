@@ -3,6 +3,7 @@
     "path": "VeloMediator.slnx",
     "projects": [
       "src\\VeloMediator.Abstractions\\VeloMediator.Abstractions.csproj",
+      "src\\VeloMediator.AI\\VeloMediator.AI.csproj",
       "src\\VeloMediator.AspNetCore\\VeloMediator.AspNetCore.csproj",
       "src\\VeloMediator.Behaviors\\VeloMediator.Behaviors.csproj",
       "src\\VeloMediator.CodeFixes\\VeloMediator.CodeFixes.csproj",
@@ -12,6 +13,7 @@
       "src\\VeloMediator\\VeloMediator.csproj",
       "templates\\VeloMediator.Templates.csproj",
       "src\\VeloMediator.Testing\\VeloMediator.Testing.csproj",
+      "tests\\VeloMediator.AI.Tests\\VeloMediator.AI.Tests.csproj",
       "tests\\VeloMediator.AspNetCore.Tests\\VeloMediator.AspNetCore.Tests.csproj",
       "tests\\VeloMediator.Behaviors.Tests\\VeloMediator.Behaviors.Tests.csproj",
       "tests\\VeloMediator.Generator.Tests\\VeloMediator.Generator.Tests.csproj",

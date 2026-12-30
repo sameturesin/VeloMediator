@@ -214,6 +214,31 @@ public sealed class AnalyzerTests
         Assert.Contains("'Open'", Assert.Single(await Compiler.Analyze(strict)).GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("[AITool(\"x\"), RequirePermission(\"p\")] public sealed record Get : IQuery<int>;", null)]
+    [InlineData("[AITool(\"x\"), AllowEveryone] public sealed record Get : IQuery<int>;", null)]
+    [InlineData("[RequirePermission(\"p\")] public abstract record Closed; [AITool(\"x\")] public sealed record Get : Closed, IQuery<int>;", null)]
+    [InlineData("[AITool(\"x\")] public sealed record Get : IQuery<int>;", "VMED042")]
+    [InlineData("[AllowEveryone] public abstract record Open; [AITool(\"x\")] public sealed record Get : Open, IQuery<int>;", "VMED042")]
+    [InlineData("[AITool(\"x\"), AllowEveryone] public sealed record Do : ICommand<int>;", "VMED041")]
+    [InlineData("[AITool(\"x\"), AllowEveryone] public sealed record Do : IRequest<int>;", "VMED041")]
+    [InlineData("[AITool(\"x\"), AllowEveryone] public sealed record Watch : IStreamQuery<int>;", "VMED041")]
+    public async Task Only_a_query_with_a_rule_for_its_callers_can_be_a_tool(string message, string? expected)
+        => Assert.Equal(expected is null ? [] : [expected], (await Compiler.Analyze(message)).Select(static d => d.Id));
+
+    [Fact]
+    public async Task The_application_checks_the_tools_of_a_project_without_the_analyzer()
+    {
+        var contracts = Compiler.Project("Contracts", true, [], "[AITool(\"x\")] public sealed record Get : IQuery<int>;");
+        var application = Compiler.Create("App", [contracts], [
+            """
+            [MediatorModule] public sealed partial class AppModule;
+            internal sealed class Handler : IRequestHandler<Get, int> { public ValueTask<int> Handle(Get r, CancellationToken c) => new(1); }
+            static class P { static void Main() => new ServiceCollection().AddMediator(m => m.AddModule<AppModule>()); }
+            """], OutputKind.ConsoleApplication);
+        Assert.Equal(["VMED042"], (await Compiler.Analyze(application)).Select(static d => d.Id));
+    }
+
     [Fact]
     public async Task A_circle_of_sends_is_reported_once()
     {

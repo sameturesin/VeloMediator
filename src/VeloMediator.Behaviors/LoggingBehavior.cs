@@ -63,7 +63,8 @@ public sealed partial class LoggingBehavior<TRequest, TResponse>(ILogger<Request
     {
         if (failure is not null)
         {
-            LogFailed(logger, Outcome.LevelOf(failure), RequestName<TRequest>.Short, failure.Kind, failure.Code, elapsed.TotalMilliseconds);
+            var level = Outcome.LevelOf(failure);
+            LogFailed(logger, level, RequestName<TRequest>.Short, failure.Kind, failure.Code, elapsed.TotalMilliseconds);
         }
         else if (elapsed >= options.Value.SlowThreshold)
         {
@@ -158,7 +159,8 @@ public sealed partial class StreamLoggingBehavior<TQuery, T>(ILogger<RequestLog>
         }
         else if (exception is RequestFailedException { Failure: var failure })
         {
-            LogFailed(logger, Outcome.LevelOf(failure), RequestName<TQuery>.Short, failure.Kind, failure.Code, count, elapsed.TotalMilliseconds);
+            var level = Outcome.LevelOf(failure);
+            LogFailed(logger, level, RequestName<TQuery>.Short, failure.Kind, failure.Code, count, elapsed.TotalMilliseconds);
         }
         else
         {

@@ -41,6 +41,22 @@ public sealed class RequireFeatureAttribute(string feature) : Attribute
     public string Feature { get; } = feature;
 }
 
+/// <summary>
+/// An AI model may call this query as a tool. The attribute does nothing on its own: the package <c>VeloMediator.AI</c> makes the tools.
+/// The query also needs a <see cref="RequirePermissionAttribute"/> or an <see cref="AllowEveryoneAttribute"/>, and the build fails without
+/// one. A command cannot be a tool.
+/// </summary>
+/// <param name="description">What the query answers and when to use it, written for the model.</param>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
+public sealed class AIToolAttribute(string description) : Attribute
+{
+    /// <summary>What the query answers and when to use it, written for the model.</summary>
+    public string Description { get; } = description;
+
+    /// <summary>The name of the tool, at most 64 letters, digits, <c>_</c> and <c>-</c>. Null means the name of the class.</summary>
+    public string? Name { get; set; }
+}
+
 /// <summary>Who may get a cached response.</summary>
 public enum CacheScope
 {

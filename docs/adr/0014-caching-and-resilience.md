@@ -19,3 +19,4 @@ Observed with version 10.0.0: `HybridCache` serializes each response even withou
 - The time limit is outside the retries, so it is the limit that the caller sees.
 - Polly gets no telemetry from us, because its events contain the result. A pipeline of the application, which may have telemetry, is called in the form without a result.
 - The pipelines live in the options object, one set for each service provider. Nothing is static.
+- Added on 2026-12-30 for stream queries, `StreamTimeoutBehavior`: the limit is for each wait for an item. A limit for the whole stream would punish a slow reader, such as a download. A stream is not repeated, because the caller already has items; `[Resilience]` with retries or a pipeline on a stream query is an exception and not ignored.

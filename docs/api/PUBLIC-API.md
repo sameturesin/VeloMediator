@@ -106,6 +106,7 @@ await provider.SendInScope(new PlaceOrder("keyboard"));        // PublishInScope
 [Cached(CacheScope.User, ExpirationSeconds = 60, LocalExpirationSeconds = 10, Tags = ["orders"])]
 [InvalidatesCache("orders")]                                   // on a command
 [Resilience(TimeoutSeconds = 5, Retries = 1)]                  // or Pipeline = "name"
+[AITool("Finds one order.", Name = "find_order")]              // on a query, for VeloMediator.AI
 [Honors(typeof(CachedAttribute))]                              // on a behavior: this attribute works here
 
 public interface ICacheKey   { string CacheKey { get; } }
@@ -115,7 +116,7 @@ public interface IHasFailure { Failure? Failure { get; } }     // on your result
 
 ## VeloMediator.Behaviors
 
-`LoggingBehavior`, `AuditBehavior`, `ValidationBehavior`, `AuthorizationBehavior`, `StreamAuthorizationBehavior`, `FeatureBehavior`, `StreamFeatureBehavior`, `CachingBehavior`, `ResilienceBehavior`, and the options `RequestLoggingOptions` and `RequestResilienceOptions`. You implement:
+`LoggingBehavior`, `AuditBehavior`, `ValidationBehavior`, `AuthorizationBehavior`, `StreamLoggingBehavior`, `StreamTimeoutBehavior`, `StreamAuthorizationBehavior`, `FeatureBehavior`, `StreamFeatureBehavior`, `CachingBehavior`, `ResilienceBehavior`, and the options `RequestLoggingOptions` and `RequestResilienceOptions`. You implement:
 
 ```csharp
 public interface IRequestUser       { string? UserId { get; } string? GroupId { get; } }
@@ -153,6 +154,12 @@ await db.RetryOutboxMessageAsync(id, cancellationToken);       // or RetryAllOut
 OutboxStatus status = await db.GetOutboxStatusAsync(cancellationToken);
 await services.DeliverOutboxAsync(until, cancellationToken);   // without a worker, and in tests
 
+modelBuilder.AddRecurringCommandTable();                       // only for recurring commands
+services.AddRecurringCommand("shop.clean-up", "0 2 * * *", at => new CleanUp(at), o => o.UserId = "system");
+await db.RunRecurringCommandNowAsync("shop.clean-up", cancellationToken);
+modelBuilder.AddAuditTable();                                  // only for AuditBehavior
+services.AddAuditWriter<ShopDb>();
+
 // In VeloMediator.Abstractions, so that a domain project needs nothing else:
 public interface IDomainEvent : INotification;                 // handled inside the transaction
 public interface IOutboxMessage : INotification;               // stored, then handled after the commit; needs [MessageName]
@@ -160,6 +167,13 @@ public interface IOrderedMessage : IOutboxMessage { string OrderingKey { get; } 
 public interface ICurrentTransaction { bool IsOpen { get; } void AfterCommit(Func<Task> action); }
 public interface IHasDomainEvents { IReadOnlyCollection<INotification> DomainEvents { get; } void ClearDomainEvents(); }
 public interface IIdempotent { string IdempotencyKey { get; } }
+```
+
+## VeloMediator.AI
+
+```csharp
+services.AddMediatorTools(o => o.SelectResponse = r => r is Result<Order> x ? x.Value : r);
+IReadOnlyList<AIFunction> tools = scope.ServiceProvider.GetMediatorTools(); // the queries with [AITool]
 ```
 
 ## Differences that a MediatR user will notice

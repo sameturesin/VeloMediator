@@ -6,7 +6,7 @@
 2. [Messages, handlers and lifetimes](messages.md)
 3. [Behaviors and failures](behaviors.md)
 4. [Ready-made behaviors](ready-made-behaviors.md): logging, validation, authorization, audit, caching, timeouts and retries
-5. [EF Core](efcore.md): transactions, domain events, outbox, idempotency
+5. [EF Core](efcore.md): transactions, domain events, outbox, recurring commands, idempotency
 6. [Failures in ASP.NET Core](aspnetcore.md)
 7. [Notifications](notifications.md): four ways to run the handlers
 8. [Streams](streams.md)
@@ -14,7 +14,8 @@
 10. [Traces, metrics and the message map](observing.md)
 11. [Testing](testing.md)
 12. [Performance and interceptors](performance.md)
-13. [Common mistakes](common-mistakes.md)
+13. [Tools for AI models](ai-tools.md)
+14. [Common mistakes](common-mistakes.md)
 
 A complete application that uses every feature: [VeloMediator-CleanArchitecture](https://github.com/sameturesin/VeloMediator-CleanArchitecture).
 

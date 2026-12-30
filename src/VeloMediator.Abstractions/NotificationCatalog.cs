@@ -19,6 +19,14 @@ public interface INotificationCatalog
     IReadOnlyList<NotificationListener> ListenersOf(Type notification);
 }
 
+/// <summary>The queries of an application. Infrastructure for packages that offer them in another way, such as tools for an AI model.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public interface IQueryCatalog
+{
+    /// <summary>All types of queries that have a handler, without the stream queries, each with the type of its response.</summary>
+    IReadOnlyDictionary<Type, Type> Queries { get; }
+}
+
 /// <summary>One handler of a notification with the behaviors in front of it.</summary>
 /// <param name="handler">The class of the handler.</param>
 [EditorBrowsable(EditorBrowsableState.Never)]

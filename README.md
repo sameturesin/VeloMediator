@@ -247,6 +247,23 @@ public sealed record ReceiptDue(Guid OrderId) : IOutboxMessage;        // stored
 
 Messages are delivered **at least once**. Several servers share the work, failed handlers are repeated with growing pauses, and the changes that a handler makes in the database happen once. Tested on real SQL Server and PostgreSQL, with processes that are killed in the middle of the work. [More](docs/guide/efcore.md)
 
+A command can also run by a schedule, on one server at a time: `services.AddRecurringCommand("shop.clean-up", "0 2 * * *", at => new CleanUp(at))`. [More](docs/guide/efcore.md#recurring-commands)
+
+### Tools for AI models
+
+`VeloMediator.AI` offers chosen queries to an AI model, with the permissions of the user who talks to it:
+
+```csharp
+[AITool("Finds one order by its number.")]
+[RequirePermission("orders.read")]                 // without a rule for the callers it does not compile
+public sealed record GetOrder(int Id) : IQuery<Result<Order>>;
+
+builder.Services.AddMediatorTools();
+var options = new ChatOptions { Tools = [.. services.GetMediatorTools()] }; // Microsoft.Extensions.AI
+```
+
+[More](docs/guide/ai-tools.md)
+
 ## Notifications
 
 ```csharp
@@ -436,7 +453,7 @@ To read the generated code, set `EmitCompilerGeneratedFiles` to `true` in your p
 | Commands, queries, requests, `Send(object)` | Works |
 | Behaviors, including constraints | Works |
 | Notifications with four strategies, streams, behaviors for both | Works |
-| Build errors and warnings VMED001 to VMED037 | Works |
+| Build errors and warnings VMED001 to VMED042 | Works |
 | Native AOT and trimming | Works |
 | Several projects with internal messages in one application | Works |
 | Failures without exceptions for your own `Result` type | Works |
@@ -446,8 +463,11 @@ To read the generated code, set `EmitCompilerGeneratedFiles` to `true` in your p
 | Test helpers and `dotnet new` templates | Works |
 | Ready-made logging, validation, authorization, feature switches, audit, caching, timeouts and retries | Works |
 | Generic handlers for every type that fits their constraint | Works |
+| Logging and time limits for stream queries | Works |
 | ProblemDetails for ASP.NET Core | Works |
 | EF Core transactions and domain events; outbox with delayed and ordered messages, inbox and idempotency on SQL Server and PostgreSQL | Works |
+| Recurring commands, audit table, warnings for changed stored messages | Works |
+| Queries as tools for AI models | Works |
 | A tool that rewrites a MediatR 12 solution | Works |
 
 Details are in the [plan](docs/PLAN.md) and the [overview of the public API](docs/api/PUBLIC-API.md).

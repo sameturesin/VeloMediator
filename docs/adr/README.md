@@ -28,3 +28,7 @@ Each record says what was decided, why, and what was measured or left unverified
 | [0022](0022-cache-and-commit.md) | Cached responses end after the commit and on all servers |
 | [0023](0023-outbox-user-and-order.md) | The user and the order of outbox messages |
 | [0024](0024-generic-handlers.md) | Generic handlers are closed at compile time |
+| [0025](0025-stored-messages.md) | The form of stored messages is a file in the repository |
+| [0026](0026-recurring-commands.md) | Recurring commands use a table and no scheduler library |
+| [0027](0027-audit-table.md) | The audit table is written after the command, on its own |
+| [0028](0028-ai-tools.md) | Queries as tools for AI models |
