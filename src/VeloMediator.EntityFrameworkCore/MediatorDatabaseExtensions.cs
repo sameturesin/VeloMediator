@@ -32,10 +32,10 @@ public static class MediatorDatabaseExtensions
         services.AddSingleton(_ => new Database<TContext>(options));
         services.AddSingleton<Database>(static p => p.GetRequiredService<Database<TContext>>());
         services.TryAddSingleton<DatabaseCatalog>();
+        services.TryAddSingleton<MessageTypes>();
         services.ConfigureDbContext<TContext>(static (p, o) => o.AddInterceptors(p.GetRequiredService<Database<TContext>>().Interceptor));
         if (options.RunWorker)
         {
-            services.TryAddSingleton<MessageTypes>();
             services.AddSingleton<IHostedService>(static p => ActivatorUtilities.CreateInstance<OutboxWorker>(p, p.GetRequiredService<Database<TContext>>()));
         }
 
@@ -91,7 +91,41 @@ public static class MediatorDatabaseExtensions
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(message);
-        SaveInterceptor.Of(context).Store(context, message);
+        SaveInterceptor.Of(context).Store(context, message, null);
+    }
+
+    /// <summary>
+    /// Stores a message with the next <c>SaveChanges</c> of this context, like <see cref="AddToOutbox(DbContext, IOutboxMessage)"/>, but
+    /// delivers it later: a reminder, or the end of a reservation.
+    /// </summary>
+    /// <param name="context">The context whose data the message belongs to.</param>
+    /// <param name="message">The message.</param>
+    /// <param name="deliverAt">
+    /// The earliest time of the delivery, by the clock of the database. The message follows at the next poll of a worker. A time in the past
+    /// means as soon as possible.
+    /// </param>
+    /// <returns>The identifier, for <see cref="CancelOutboxMessageAsync"/>.</returns>
+    public static Guid AddToOutbox(this DbContext context, IOutboxMessage message, DateTimeOffset deliverAt)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(message);
+        return SaveInterceptor.Of(context).Store(context, message, deliverAt);
+    }
+
+    /// <summary>
+    /// Deletes a saved message that is not needed any more. Inside a transaction, the message is back if that is not committed.
+    /// </summary>
+    /// <param name="context">The context with the outbox.</param>
+    /// <param name="messageId">The identifier of the message.</param>
+    /// <param name="cancellationToken">Stops the operation.</param>
+    /// <returns>
+    /// False when there is no such message, when it was delivered, or when a delivery is running. A message that was given up can be deleted
+    /// too.
+    /// </returns>
+    public static async Task<bool> CancelOutboxMessageAsync(this DbContext context, Guid messageId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return await context.Set<OutboxEntry>().Where(e => e.Id == messageId && e.DeliveredAt == null && e.LeaseId == null).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false) == 1;
     }
 
     /// <summary>Delivers a message again that was given up. Handlers that had succeeded do not run again.</summary>
@@ -102,8 +136,52 @@ public static class MediatorDatabaseExtensions
     public static async Task<bool> RetryOutboxMessageAsync(this DbContext context, Guid messageId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return await context.Set<OutboxEntry>().Where(e => e.Id == messageId && e.GivenUpAt != null).ExecuteUpdateAsync(
-            static s => s.SetProperty(static e => e.GivenUpAt, (DateTimeOffset?)null).SetProperty(static e => e.Attempts, 0).SetProperty(static e => e.DueAt, static e => DateTimeOffset.UtcNow),
-            cancellationToken).ConfigureAwait(false) == 1;
+        return await Revive(context.Set<OutboxEntry>().Where(e => e.Id == messageId && e.GivenUpAt != null), cancellationToken).ConfigureAwait(false) == 1;
     }
+
+    /// <summary>Delivers all messages again that were given up. Handlers that had succeeded do not run again.</summary>
+    /// <param name="context">The context with the outbox.</param>
+    /// <param name="name">Only messages with this <see cref="MessageNameAttribute"/> name, or null for all.</param>
+    /// <param name="cancellationToken">Stops the operation.</param>
+    /// <returns>How many messages there were.</returns>
+    public static async Task<int> RetryAllOutboxMessagesAsync(this DbContext context, string? name = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return await Revive(context.Set<OutboxEntry>().Where(e => e.GivenUpAt != null && (name == null || e.Name == name)), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Counts the messages of an outbox that are not delivered, for a health check or a page for operators.</summary>
+    /// <param name="context">The context with the outbox.</param>
+    /// <param name="cancellationToken">Stops the operation.</param>
+    /// <returns>The numbers at this moment.</returns>
+    public static Task<OutboxStatus> GetOutboxStatusAsync(this DbContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return OutboxStatus.Read(context, cancellationToken);
+    }
+
+    /// <summary>
+    /// Delivers the due messages of all registered contexts now, one after the other, and returns when there are none left. Messages that
+    /// the handlers create are included, and deliveries of a running worker are waited for. For tests, and for programs without a worker
+    /// that are started from time to time.
+    /// </summary>
+    /// <param name="services">The root provider, for example that of a <c>WebApplicationFactory</c>.</param>
+    /// <param name="until">
+    /// Also delivers messages that are already scheduled up to this time, so that a test does not have to wait. What the handlers schedule
+    /// during the call waits for the next one. Null means only what is due.
+    /// </param>
+    /// <param name="cancellationToken">Stops the work. A message that is being delivered is returned.</param>
+    /// <returns>How many messages this call has delivered.</returns>
+    /// <exception cref="AggregateException">
+    /// Handlers have failed; it contains their exceptions. The other messages were delivered, and the failed ones are repeated later as usual.
+    /// </exception>
+    public static Task<int> DeliverOutboxAsync(this IServiceProvider services, DateTimeOffset? until = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        return OutboxWorker.DeliverAll(services, until, cancellationToken);
+    }
+
+    private static Task<int> Revive(IQueryable<OutboxEntry> messages, CancellationToken cancellationToken) => messages.ExecuteUpdateAsync(
+        static s => s.SetProperty(static e => e.GivenUpAt, (DateTimeOffset?)null).SetProperty(static e => e.Attempts, 0).SetProperty(static e => e.DueAt, static e => DateTimeOffset.UtcNow),
+        cancellationToken);
 }

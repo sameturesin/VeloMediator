@@ -53,10 +53,22 @@ VeloMediator.EntityFrameworkCore.OutboxEntry.LeaseId.get -> System.Guid?
 VeloMediator.EntityFrameworkCore.OutboxEntry.Name.get -> string!
 VeloMediator.EntityFrameworkCore.OutboxEntry.Payload.get -> string!
 VeloMediator.EntityFrameworkCore.OutboxEntry.TraceParent.get -> string?
+VeloMediator.EntityFrameworkCore.OutboxStatus
+VeloMediator.EntityFrameworkCore.OutboxStatus.GivenUp.get -> int
+VeloMediator.EntityFrameworkCore.OutboxStatus.OldestWaiting.get -> System.TimeSpan
+VeloMediator.EntityFrameworkCore.OutboxStatus.Retrying.get -> int
+VeloMediator.EntityFrameworkCore.OutboxStatus.Running.get -> int
+VeloMediator.EntityFrameworkCore.OutboxStatus.Scheduled.get -> int
+VeloMediator.EntityFrameworkCore.OutboxStatus.Waiting.get -> int
 VeloMediator.EntityFrameworkCore.TransactionBehavior<TRequest, TResponse>
 VeloMediator.EntityFrameworkCore.TransactionBehavior<TRequest, TResponse>.Handle(TRequest request, VeloMediator.RequestPipeline<TRequest, TResponse> next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<TResponse>
 VeloMediator.EntityFrameworkCore.TransactionBehavior<TRequest, TResponse>.TransactionBehavior(System.IServiceProvider! services) -> void
 static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.AddMediatorDatabase<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<VeloMediator.EntityFrameworkCore.MediatorDatabaseOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.AddMediatorTables(this Microsoft.EntityFrameworkCore.ModelBuilder! model, string? schema = null) -> Microsoft.EntityFrameworkCore.ModelBuilder!
 static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.AddToOutbox(this Microsoft.EntityFrameworkCore.DbContext! context, VeloMediator.IOutboxMessage! message) -> void
+static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.AddToOutbox(this Microsoft.EntityFrameworkCore.DbContext! context, VeloMediator.IOutboxMessage! message, System.DateTimeOffset deliverAt) -> System.Guid
+static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.CancelOutboxMessageAsync(this Microsoft.EntityFrameworkCore.DbContext! context, System.Guid messageId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.DeliverOutboxAsync(this System.IServiceProvider! services, System.DateTimeOffset? until = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.GetOutboxStatusAsync(this Microsoft.EntityFrameworkCore.DbContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<VeloMediator.EntityFrameworkCore.OutboxStatus!>!
+static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.RetryAllOutboxMessagesAsync(this Microsoft.EntityFrameworkCore.DbContext! context, string? name = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static VeloMediator.EntityFrameworkCore.MediatorDatabaseExtensions.RetryOutboxMessageAsync(this Microsoft.EntityFrameworkCore.DbContext! context, System.Guid messageId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

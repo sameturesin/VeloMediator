@@ -11,6 +11,8 @@ namespace VeloMediator.EntityFrameworkCore.Internal;
 internal sealed partial class OutboxWorker(Database database, DatabaseCatalog catalog, INotificationCatalog notifications, MessageTypes types, IServiceProvider services, ILoggerFactory loggers) : BackgroundService
 {
     private static readonly TimeSpan s_cleaningInterval = TimeSpan.FromHours(1);
+    private static readonly TimeSpan s_measuringInterval = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan s_waitForOthers = TimeSpan.FromMilliseconds(20);
     private static readonly TimeSpan s_lastMoment = TimeSpan.FromSeconds(2);
 
     // The same name as in the core, so that an application names one source only.
@@ -43,6 +45,7 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
     {
         await Task.Yield(); // the start of the application does not wait for the database
         var hasOutbox = await HasTable(typeof(OutboxEntry)).ConfigureAwait(false);
+        var metrics = hasOutbox ? Measure(stoppingToken) : Task.CompletedTask;
         var running = new HashSet<Task>();
         var nextCleaning = 0L;
         while (!stoppingToken.IsCancellationRequested)
@@ -85,7 +88,122 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
             }
         }
 
-        await Task.WhenAll(running).ConfigureAwait(false);
+        await Task.WhenAll([metrics, .. running]).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Beside the deliveries, because the numbers matter most when every delivery hangs. The database is only asked while somebody listens.
+    /// </summary>
+    private async Task Measure(CancellationToken stoppingToken)
+    {
+        using var metrics = new OutboxMetrics(database.ContextType.Name);
+        using var timer = new PeriodicTimer(s_measuringInterval);
+        try
+        {
+            do
+            {
+                try
+                {
+                    metrics.Status = metrics.IsOn ? await InContext(OutboxStatus.Read, stoppingToken).ConfigureAwait(false) : null;
+                }
+#pragma warning disable CA1031 // The loop of the worker logs that the database is away. An old number would hide it.
+                catch (Exception) when (!stoppingToken.IsCancellationRequested)
+#pragma warning restore CA1031
+                {
+                    metrics.Status = null;
+                }
+            }
+            while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false));
+        }
+        catch (OperationCanceledException)
+        {
+            // The application stops.
+        }
+    }
+
+    /// <summary>See <see cref="MediatorDatabaseExtensions.DeliverOutboxAsync"/>.</summary>
+    public static async Task<int> DeliverAll(IServiceProvider services, DateTimeOffset? until, CancellationToken cancellationToken)
+    {
+        List<OutboxWorker> workers = [];
+        try
+        {
+            foreach (var database in services.GetServices<Database>())
+            {
+                var worker = ActivatorUtilities.CreateInstance<OutboxWorker>(services, database);
+                workers.Add(worker);
+                if (!await worker.HasTable(typeof(OutboxEntry)).ConfigureAwait(false))
+                {
+                    workers.Remove(worker);
+                    worker.Dispose();
+                }
+            }
+
+            if (workers.Count == 0)
+            {
+                throw new InvalidOperationException("There is no outbox. Call services.AddMediatorDatabase<TContext>() and modelBuilder.AddMediatorTables().");
+            }
+
+            if (until?.ToUniversalTime() is { } limit)
+            {
+                // Once and not in the loop: a handler that schedules its own message again would never end. Only messages that were never
+                // tried: the pause after an error stays.
+                foreach (var worker in workers)
+                {
+                    await worker.InContext(
+                        (c, ct) => c.Set<OutboxEntry>().Where(e => e.DueAt <= limit && e.DueAt > DateTimeOffset.UtcNow && e.LeaseId == null && e.Attempts == 0).ExecuteUpdateAsync(static s => s.SetProperty(static e => e.DueAt, DateTimeOffset.UnixEpoch), ct),
+                        cancellationToken).ConfigureAwait(false);
+                }
+            }
+
+            var delivered = 0;
+            List<Exception> exceptions = [];
+            bool again;
+            do
+            {
+                // A handler may write to the outbox of another context, so one round without any work must go through all of them.
+                again = false;
+                foreach (var worker in workers)
+                {
+                    again |= await worker.DeliverDue(exceptions, () => delivered++, cancellationToken).ConfigureAwait(false);
+                }
+            }
+            while (again);
+
+            return exceptions.Count == 0 ? delivered : throw new AggregateException("Some outbox messages were not delivered.", exceptions);
+        }
+        finally
+        {
+            workers.ForEach(static w => w.Dispose());
+        }
+    }
+
+    /// <summary>Returns true when there was anything to do or to wait for.</summary>
+    private async Task<bool> DeliverDue(List<Exception> exceptions, Action delivered, CancellationToken cancellationToken)
+    {
+        using var stop = cancellationToken.Register(static w => ((OutboxWorker)w!)._abort.Cancel(), this);
+        var worked = false;
+        while (true)
+        {
+            if (await Claim(1, cancellationToken).ConfigureAwait(false) is [var entry])
+            {
+                if (await Deliver(entry, exceptions).ConfigureAwait(false))
+                {
+                    delivered();
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+                worked = true;
+            }
+            else if (await InContext(static (c, ct) => c.Set<OutboxEntry>().AnyAsync(static e => e.LeaseId != null && e.DueAt > DateTimeOffset.UtcNow, ct), cancellationToken).ConfigureAwait(false))
+            {
+                worked = true;
+                await Task.Delay(s_waitForOthers, cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                return worked;
+            }
+        }
     }
 
     private async Task<bool> HasTable(Type entity) => await InContext((c, _) => Task.FromResult(c.Model.FindEntityType(entity) is not null), CancellationToken.None).ConfigureAwait(false);
@@ -117,19 +235,22 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
         cancellationToken);
 
     /// <summary>Runs all handlers of a message that have not finished it yet, and writes down how it went. Never throws.</summary>
-    private async Task Deliver(OutboxEntry entry)
+    /// <returns>True when all handlers have finished the message.</returns>
+    private async Task<bool> Deliver(OutboxEntry entry, List<Exception>? exceptions = null)
     {
         try
         {
             // The handlers end before the lease does, so that no other server works on the message at the same time.
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(_abort.Token);
             limit.CancelAfter(Options.Lease * 0.9);
-            var errors = await Run(entry, limit.Token).ConfigureAwait(false);
+            var errors = await Run(entry, exceptions, limit.Token).ConfigureAwait(false);
             if (errors.Count == 0)
             {
                 await Finish(entry, static s => s.SetProperty(static e => e.DeliveredAt, static e => DateTimeOffset.UtcNow).SetProperty(static e => e.DueAt, (DateTimeOffset?)null)).ConfigureAwait(false);
+                return true;
             }
-            else if (_abort.IsCancellationRequested)
+
+            if (_abort.IsCancellationRequested)
             {
                 // The shutdown is not the fault of the message. Another server may continue at once.
                 await Finish(entry, static s => s.SetProperty(static e => e.Attempts, static e => e.Attempts - 1).SetProperty(static e => e.DueAt, static e => DateTimeOffset.UtcNow)).ConfigureAwait(false);
@@ -144,15 +265,19 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
 #pragma warning restore CA1031
         {
             LogNotRecorded(_logger, e, entry.Id, entry.Name);
+            exceptions?.Add(e);
         }
+
+        return false;
     }
 
-    private async Task<List<string>> Run(OutboxEntry entry, CancellationToken cancellationToken)
+    private async Task<List<string>> Run(OutboxEntry entry, List<Exception>? exceptions, CancellationToken cancellationToken)
     {
         // During a rolling update, an older server may see the message of a newer one. So this is repeated like any other error.
         if (types.Find(entry.Name) is not { } type)
         {
             LogUnknown(_logger, entry.Id, entry.Name);
+            exceptions?.Add(new InvalidOperationException($"Message {entry.Id} has the name '{entry.Name}', but no handler in this application listens to it."));
             return ["Unknown message name"];
         }
 
@@ -165,6 +290,7 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
         {
             // The text of the exception may contain a part of the message.
             LogUnreadable(_logger, entry.Id, entry.Name, type);
+            exceptions?.Add(new InvalidOperationException($"Message {entry.Id} ('{entry.Name}') cannot be read as '{type}'."));
             return [e.GetType().FullName!];
         }
 
@@ -182,6 +308,7 @@ internal sealed partial class OutboxWorker(Database database, DatabaseCatalog ca
 #pragma warning restore CA1031
             {
                 errors.Add(e.GetType().FullName!);
+                exceptions?.Add(e);
                 if (!_abort.IsCancellationRequested)
                 {
                     LogHandlerFailed(_logger, e, listener.Handler, entry.Id, entry.Name, entry.Attempts);

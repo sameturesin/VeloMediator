@@ -37,15 +37,17 @@ internal sealed class SaveInterceptor(Database database) : SaveChangesIntercepto
     /// <summary>A pooled context is used again, so nothing may stay behind.</summary>
     public void Forget(DbContext context) => _states.Remove(context);
 
-    public void Store(DbContext context, IOutboxMessage message)
+    public Guid Store(DbContext context, IOutboxMessage message, DateTimeOffset? deliverAt)
     {
         if (context.Model.FindEntityType(typeof(OutboxEntry)) is null)
         {
             throw new InvalidOperationException($"'{context.GetType().Name}' has no outbox table. Call modelBuilder.AddMediatorTables() in OnModelCreating and add a migration.");
         }
 
-        context.Add(new OutboxEntry(message, MessageTypes.NameOf(message.GetType()), JsonSerializer.Serialize(message, message.GetType(), database.Options.Json), Activity.Current?.Id));
+        var entry = new OutboxEntry(message, MessageTypes.NameOf(message.GetType()), JsonSerializer.Serialize(message, message.GetType(), database.Options.Json), Activity.Current?.Id, deliverAt);
+        context.Add(entry);
         StateOf(context).HasNewMessages = true;
+        return entry.Id;
     }
 
     public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
@@ -138,7 +140,7 @@ internal sealed class SaveInterceptor(Database database) : SaveChangesIntercepto
             case IOutboxMessage and IDomainEvent or not (IOutboxMessage or IDomainEvent):
                 throw new InvalidOperationException($"'{notification.GetType()}' must be either an IDomainEvent (inside the transaction) or an IOutboxMessage (after the commit).");
             case IOutboxMessage message:
-                Store(context, message);
+                Store(context, message, null);
                 return true;
             default:
                 return false;

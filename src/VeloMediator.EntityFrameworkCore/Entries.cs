@@ -7,8 +7,14 @@ public sealed class OutboxEntry
     {
     }
 
-    internal OutboxEntry(IOutboxMessage message, string name, string payload, string? traceParent)
-        => (Message, Name, Payload, TraceParent) = (message, name, payload, traceParent);
+    internal OutboxEntry(IOutboxMessage message, string name, string payload, string? traceParent, DateTimeOffset? deliverAt)
+    {
+        (Message, Name, Payload, TraceParent) = (message, name, payload, traceParent);
+        if (deliverAt > DateTimeOffset.UnixEpoch)
+        {
+            DueAt = deliverAt.Value.ToUniversalTime(); // PostgreSQL stores no other offset
+        }
+    }
 
     /// <summary>The permanent identifier of the message. Later messages have higher ones.</summary>
     public Guid Id { get; private set; } = Guid.CreateVersion7();
@@ -28,7 +34,7 @@ public sealed class OutboxEntry
     /// <summary>How often a delivery was started.</summary>
     public int Attempts { get; private set; }
 
-    /// <summary>When the next delivery may start. While a delivery runs, this is the end of its lease. Null when nothing is left to do.</summary>
+    /// <summary>When the next delivery may start; 1970 means as soon as possible. While a delivery runs, this is the end of its lease. Null when nothing is left to do.</summary>
     public DateTimeOffset? DueAt { get; private set; } = DateTimeOffset.UnixEpoch;
 
     /// <summary>The delivery that is running, or null.</summary>
